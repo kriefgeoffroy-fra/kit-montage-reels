@@ -28,6 +28,9 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | --- | --- | --- |
 | ffmpeg | décodage, filtres, encodage | LGPL ou GPL selon la compilation |
 | Remotion | calques animés (dossier remotion) | Licence Remotion : gratuite pour un particulier, même en usage commercial, et pour une structure de trois personnes au plus ; payante au-delà ; les organismes publics et les établissements d'enseignement ont besoin d'un accord écrit de Remotion. Voir remotion.dev/docs/license. La licence change avec la version 5.0. |
+| HyperFrames (HeyGen) | ouverture et signature en vagues (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
+| GSAP | animation des textes de l'ouverture et de la signature HyperFrames | Licence GSAP standard "No Charge" (Webflow) : gratuite, y compris en usage commercial ; un outil qui permet de créer des animations sans code, en concurrence avec Webflow, demande l'accord écrit de Webflow. Voir gsap.com/standard-license. |
+| three.js | ballons en 3D de l'ouverture et de la signature HyperFrames | MIT |
 | WanGP | génération de plans vidéo sur le PC | WanGP Non-Commercial Evaluation License : logiciel réservé à un usage non commercial, vidéos produites libres d'usage. Le kit ne fait que l'installer depuis github.com/deepbeepmeep/Wan2GP. |
 | Wan 2.1 | modèle vidéo utilisé par WanGP | Apache 2.0 |
 | VoiceStudio | voix par IA (synthèse, clonage) | AGPL-3.0 ; les modèles de voix ont leur propre licence, certains non commerciaux. Voir github.com/debpalash/VoiceStudio. |

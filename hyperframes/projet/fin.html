@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"sport","type":"enum","role":"content","label":"Ballon","default":"foot","options":[{"value":"foot","label":"Foot"},{"value":"tennis","label":"Tennis"},{"value":"aucun","label":"Aucun"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d'aperçu"}]},
+  {"id":"nom","type":"string","role":"content","label":"Nom","default":"Prénom Nom"},
+  {"id":"fonction","type":"string","role":"content","label":"Fonction","default":"Ce que vous faites, et où"},
+  {"id":"site","type":"string","role":"content","label":"Site","default":"votre-site.fr"},
+  {"id":"compte","type":"string","role":"content","label":"Compte","default":"@votre.compte"},
+  {"id":"appel","type":"string","role":"content","label":"Appel","default":"Abonnez-vous"}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/js/balles.js"></script>
+<style>
+@font-face { font-family: "Poppins"; font-weight: 800; src: url("assets/fonts/Poppins-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 700; src: url("assets/fonts/Poppins-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 500; src: url("assets/fonts/Poppins-Medium.ttf") format("truetype"); }
+:root { --couleur-1: #4ECDC4; --couleur-2: #FF6B6B; --encre: #1A1A2E; }   /* serie/serie.json */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Poppins", sans-serif; color: var(--encre); }
+.clip { position: absolute; inset: 0; }
+#apercu, #vagues, #balle { width: 1080px; height: 1920px; }
+#apercu { z-index: 0; } #vagues { z-index: 1; } #textes { z-index: 2; } #balle { z-index: 3; }
+.nom { position: absolute; left: 0; width: 1080px; top: 946px; text-align: center; font-weight: 800; font-size: 95px; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
+.fonction { position: absolute; left: 0; width: 1080px; top: 1064px; text-align: center; font-weight: 500; font-size: 34px; line-height: 1; white-space: nowrap; }
+.pastille { position: absolute; left: 306px; width: 467px; height: 93px; border-radius: 47px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 39px; line-height: 1; }
+.p1 { top: 1161px; background: #fff; box-shadow: inset 0 0 0 4px var(--encre); }
+.p2 { top: 1277px; background: var(--couleur-1); font-size: 38px; }
+.p3 { top: 1392px; background: var(--couleur-2); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="fin" data-start="0" data-duration="3.9" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="3.9" data-track-index="0"></canvas>
+  <canvas id="vagues" class="clip" width="1080" height="1920" data-start="0" data-duration="3.9" data-track-index="1"></canvas>
+  <div id="textes" class="clip" data-start="0" data-duration="3.9" data-track-index="2">
+    <p class="nom" id="nom">Prénom Nom</p>
+    <p class="fonction" id="fonction">Ce que vous faites, et où</p>
+    <p class="pastille p1" id="p1">votre-site.fr</p>
+    <p class="pastille p2" id="p2">@votre.compte</p>
+    <p class="pastille p3" id="p3">Abonnez-vous</p>
+  </div>
+  <canvas id="balle" class="clip" width="1080" height="1920" data-start="0" data-duration="3.9" data-track-index="3"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  var V = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
+  var SPORT = V.sport || "foot", APERCU = V.fond === "apercu";
+  [["nom", "nom"], ["fonction", "fonction"], ["p1", "site"], ["p2", "compte"], ["p3", "appel"]].forEach(function (k) { if (V[k[1]]) document.getElementById(k[0]).textContent = V[k[1]]; });
+
+  // --- les vagues de la signature : même tracé que serie/fin.py, désormais vivantes ---
+  // trois bords ondulés tous les 6 px, mêmes valeurs que serie/fin.py : haut de la vague 1, jonction, bas de la vague 2
+  function onde(base, amp, phase) { var out = []; for (var x = 0; x <= 1080; x += 6) out.push(base + amp * Math.sin(2 * Math.PI * x / 1080 / 1.6 + phase)); return out; }
+  var HB = onde(395, 45, 0.6), JO = onde(600, 45, 0.9), BV = onde(800, 35, 1.2);
+  var D = 820, TI = 1.02, XI = 700;
+  function ressort(t) { return t <= 0 ? 0 : 1 - Math.exp(-8 * t) * Math.cos(6 * t); }
+  function sortie(t) { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); }
+  function houle(x, t, ph) { var a = 7 * Math.max(0, Math.min(1, (t - 0.3) / 0.5)); return a * (Math.sin(0.0062 * x - 2.2 * t + ph) + 0.5 * Math.sin(0.013 * x + 3.1 * t + ph * 1.7)); }
+  function impact(x, t, k) {
+    if (SPORT === "aucun" || t < TI) return 0;
+    var tau = t - TI, dx = Math.abs(x - XI);
+    var creux = -30 * Math.exp(-Math.pow(dx / 110, 2)) * Math.exp(-5 * tau) * Math.cos(11 * tau);
+    var onde = -10 * Math.exp(-2.2 * tau) * Math.exp(-Math.pow((dx - 520 * tau) / 90, 2));
+    return k * (creux + onde);
+  }
+  var cv = document.getElementById("vagues"), g = cv.getContext("2d");
+  var css = getComputedStyle(document.documentElement), C1 = css.getPropertyValue("--couleur-1").trim(), C2 = css.getPropertyValue("--couleur-2").trim();
+  function bande(haut, bas, couleur) {
+    g.beginPath(); g.moveTo(-10, haut[0]);
+    for (var i = 0; i < haut.length; i++) g.lineTo(i * 6, haut[i]);
+    g.lineTo(1090, haut[haut.length - 1]);
+    g.lineTo(1090, bas[bas.length - 1]);
+    for (var j = bas.length - 1; j >= 0; j--) g.lineTo(j * 6, bas[j]);
+    g.lineTo(-10, bas[0]); g.closePath(); g.fillStyle = couleur; g.fill();
+  }
+  function vagues(t) {
+    g.clearRect(0, 0, 1080, 1920);
+    var ob = D * (1 - ressort(t)), ov = D * (1 - ressort(t - 0.06)), op = D * (1 - ressort(t - 0.12));
+    var sb = 0.06 + 0.94 * sortie(t / 0.6), sv = 0.06 + 0.94 * sortie((t - 0.06) / 0.6);
+    var n = HB.length, hb = [], jo = [], bvv = [], hv = [], pa = [], fond = [];
+    for (var i = 0; i < n; i++) {
+      var x = i * 6;
+      var hbE = HB[i] + houle(x, t, 0) + impact(x, t, 1), joE = JO[i] + houle(x, t, 1.3) + impact(x, t, 0.6), bvE = BV[i] + houle(x, t, 2.6) + impact(x, t, 0.3);
+      jo.push(joE + ob); hb.push(joE + ob - sb * (joE - hbE));
+      bvv.push(bvE + ov); hv.push(bvE + ov - sv * (bvE - joE) - 3);
+      pa.push(bvE + op - 3); fond.push(1930);
+    }
+    if (t >= 0.12) { g.globalAlpha = 0.86 * Math.min(1, (t - 0.12) / 0.10); bande(pa, fond, "#ffffff"); g.globalAlpha = 1; }
+    if (t >= 0.06) bande(hv, bvv, C2);
+    bande(hb, jo, C1);
+  }
+
+  // --- fond d'aperçu (pour juger sans rushs) : une salle de sport floutée, lumières qui dérivent ---
+  var ca = document.getElementById("apercu"), ga = ca.getContext("2d");
+  function apercu(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (!APERCU) return;
+    var gr = ga.createLinearGradient(0, 0, 0, 1920);
+    gr.addColorStop(0, "#22303f"); gr.addColorStop(0.45, "#3a4a5c"); gr.addColorStop(0.62, "#8a6a4a"); gr.addColorStop(1, "#b98a5a");
+    ga.fillStyle = gr; ga.fillRect(0, 0, 1080, 1920);
+    var L = [[180, 220, 140, "255,236,200"], [520, 160, 180, "255,244,220"], [880, 260, 150, "255,236,200"], [320, 620, 90, "200,220,255"], [760, 560, 110, "255,250,235"], [600, 1240, 300, "120,70,40"]];
+    L.forEach(function (l, k) {
+      var x = l[0] + 30 * Math.sin(t * 0.6 + k), y = l[1] + 12 * Math.cos(t * 0.5 + k * 2);
+      var rg = ga.createRadialGradient(x, y, 0, x, y, l[2]);
+      rg.addColorStop(0, "rgba(" + l[3] + ",.55)"); rg.addColorStop(1, "rgba(" + l[3] + ",0)");
+      ga.fillStyle = rg; ga.fillRect(x - l[2], y - l[2], l[2] * 2, l[2] * 2);
+    });
+  }
+
+  // --- le ballon passe, rebondit sur la première vague et repart ---
+  var b = Balles.creer(document.getElementById("balle"), 1080, 1920);
+  var R = 104;
+  function yContact() { var i = Math.round(XI / 6); return HB[i] - R; }
+  function trajet(t) {
+    if (t < 0.30) return null;
+    var yc = yContact();
+    if (t <= TI) { var u = t - 0.30, a = (yc - 170 + 250 * 0.72) / (0.72 * 0.72); return { x: -120 + 820 / 0.72 * u, y: 170 - 250 * u + a * u * u, angle: 9 * t }; }
+    var v = t - TI;
+    return { x: XI + 900 * v, y: yc - 900 * v + 900 * v * v, angle: 9 * TI - 7 * v };
+  }
+  function balle(t) {
+    if (SPORT === "aucun") { b.poser([]); b.rendre(); return; }
+    var liste = [];
+    [0.06, 0.048, 0.036, 0.024, 0.012].forEach(function (d, k) {
+      var e = trajet(t - d);
+      if (e && e.x < 1250) liste.push({ x: e.x, y: e.y, r: R, sport: SPORT, angle: e.angle, opacite: [0.04, 0.06, 0.09, 0.12, 0.16][k] });
+    });
+    var e = trajet(t);
+    if (e && e.x < 1300) {
+      var ec = 1 - 0.22 * Math.exp(-Math.pow((t - TI) / 0.035, 2));
+      liste.push({ x: e.x, y: e.y + R * (1 - ec) * 0.9, r: R, sport: SPORT, angle: e.angle, ecrase: ec });
+    }
+    b.poser(liste); b.rendre();
+  }
+  function dessiner(t) { apercu(t); vagues(t); balle(t); }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+
+  // --- textes : mêmes instants que serie/fin.py ---
+  var tl = gsap.timeline({ paused: true });
+  tl.fromTo("#nom", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "expo.out" }, 0.62);
+  tl.fromTo("#fonction", { opacity: 0 }, { opacity: 1, duration: 0.28, ease: "power1.inOut" }, 0.82);
+  ["#p1", "#p2", "#p3"].forEach(function (id, k) {
+    var t0 = 1.0 + 0.14 * k;
+    tl.fromTo(id, { scale: 0.3, opacity: 0 }, { scale: 1.08, opacity: 1, duration: 0.13, ease: "power3.out" }, t0);
+    tl.to(id, { scale: 1, duration: 0.09, ease: "power1.inOut" }, t0 + 0.13);
+  });
+  // la pastille « Abonnez-vous » sursaute quand le ballon frappe la vague
+  tl.to("#p3", { scale: 1.06, duration: 0.07, ease: "power2.out" }, TI + 0.36);
+  tl.to("#p3", { scale: 1, duration: 0.16, ease: "power2.inOut" }, TI + 0.43);
+  window.__timelines = window.__timelines || {};
+  window.__timelines["fin"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>
