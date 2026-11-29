@@ -73,6 +73,7 @@ Mesurer : depuis décembre 2025, Instagram donne pour chaque reel la part des vu
 - Pour retirer la signature de x264 du flux au dernier passage : `-c copy -bsf:v filter_units=remove_types=6`.
 - Une entrée ouverte avec `-ss X -t D` rend un son AAC plus court d'environ 45 ms (deux trames) : dans une concaténation, tout ce qui suit arrive trop tôt. Ouvrir le son sans `-t` et le couper avec `atrim` dans le graphe.
 - L'encodeur AAC de ffmpeg écrit son nom et sa version dans le flux du son, et la copie finale sans métadonnées ne l'enlève pas : il faut `-flags:a +bitexact` à l'encodage. build.py, serie/build_serie.py et remotion/outils/poser.py le font ; un script qui encode le son lui-même doit le faire aussi. Contrôle : la ligne "traces de logiciel" de verify.py.
+- Un son réencodé plusieurs fois prend un fond de souffle : chaque passage en AAC 192 kb/s avec les réglages par défaut de ffmpeg (substitution de bruit, stéréo d'intensité) remplace une partie des aigus par du bruit, et sur un son de gymnase ça s'entend après trois retouches. Garder le son tel quel (`-c:a copy`) quand il ne change pas ; sinon AAC 256 kb/s avec `-aac_pns 0 -aac_is 0`, en repartant de la version la plus ancienne qui reste.
 
 ## Format du plan (prise de parole)
 

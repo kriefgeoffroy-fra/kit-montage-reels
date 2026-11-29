@@ -114,7 +114,7 @@ tmp = f"{OUTDIR}/render.mp4"; OUT = f"{WD}/{P.get('output', 'montage')}.mp4"
 cmd = ["ffmpeg", "-y", "-v", "error", "-stats"] + inputs + ["-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
        "-c:v", "libx264", "-preset", "fast", "-crf", str(P.get("crf", 18)), "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
-       "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-flags:a", "+bitexact", "-movflags", "+faststart", "-map_metadata", "-1", "-t", f"{TOTAL:.3f}", tmp]
+       "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-ar", "48000", "-flags:a", "+bitexact", "-movflags", "+faststart", "-map_metadata", "-1", "-t", f"{TOTAL:.3f}", tmp]
 subprocess.run(cmd, check=True)
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp, "-c", "copy", "-bsf:v", "filter_units=remove_types=6", "-map_metadata", "-1", "-map_metadata:s:v", "-1",
                 "-map_metadata:s:a", "-1", "-fflags", "+bitexact", "-flags", "+bitexact", "-movflags", "+faststart", OUT], check=True)
