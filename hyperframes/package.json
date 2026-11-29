@@ -1,0 +1,10 @@
+{
+  "name": "kit-montage-hyperframes",
+  "private": true,
+  "description": "Ouverture et signature en vagues de la série, rendues avec HyperFrames (version épinglée).",
+  "dependencies": {
+    "hyperframes": "0.9.106",
+    "gsap": "3.13.0",
+    "three": "0.159.0"
+  }
+}

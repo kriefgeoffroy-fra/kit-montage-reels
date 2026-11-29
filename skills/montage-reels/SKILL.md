@@ -119,6 +119,8 @@ Quand un épisode se monte à partir de plusieurs rushs (interview, plans de cou
 - Une idée dite deux fois : n'en garder qu'une, et resserrer la fin plutôt que la laisser durer.
 - Un plan de coupe ne doit pas porter la voix de quelqu'un d'autre : `python3 serie/voix_nette.py --voix RUSH t0 t1` le vérifie.
 - Avant de livrer, regarder une planche du rendu et se demander si un blanc est blanc (chemise, maillot) : sous des lampes jaunes, la conversion habituelle sort une image orange (serie/couleur.py corrige).
+- Ouverture et signature animées : hyperframes (mode d'emploi dans hyperframes/LISEZ-MOI.md). Deux calques rendus avec HyperFrames, deux vagues qui ondulent et un ballon en 3D qui rebondit dessus : l'ouverture (1,9 s) prend la place du titre d'ouverture, au même instant que lui, et la signature (3,9 s) celle de serie/fin.py. Dans un nouveau montage, le plan n'a alors ni `C.titre` ni clé "fin" ; `rendre.py` fait les calques, `poser.py` les pose avec leurs bruitages.
+- Épisode déjà monté, habillage gravé dans l'image : `python3 hyperframes/remplacer.py plan.json` refait les images de l'ancien titre et de l'ancienne signature sur un fond propre et garde le son d'origine. Un plan qui bouge ne se fige jamais sous le nouveau titre : il se refait depuis son rush, avec la conversion et la table de couleur du montage. Si le rush manque, le demander.
 
 ## Trucages, calques et plans générés
 
