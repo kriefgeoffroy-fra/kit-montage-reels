@@ -1,0 +1,5 @@
+{"serie": "NOM DE LA SÉRIE",
+ "chiffres": ["UN CHIFFRE", "UN AUTRE"],
+ "titre": ["TITRE", "EN DEUX LIGNES"],
+ "infos": ["PREMIÈRE INFO", "DEUXIÈME INFO"],
+ "lieu": "LE LIEU"}

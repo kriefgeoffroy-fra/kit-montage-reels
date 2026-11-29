@@ -1,0 +1,87 @@
+# kit-montage-reels
+
+Un kit pour monter des vidéos courtes et verticales (Reels, Shorts, TikTok) avec un agent IA comme Claude, en français. Vous filmez une prise de parole au téléphone, l'agent la transcrit mot à mot, coupe les silences, ajoute zooms, sous-titres dynamiques, bandeaux, chapitres, mots qui passent derrière la tête, une chute et une carte de fin, puis rend un fichier prêt à publier.
+
+Tout tourne avec ffmpeg et Python, sans abonnement ni service payant. Les modèles (transcription, détourage) sont téléchargés une fois et tournent sur le processeur.
+
+Le kit a servi à monter de vraies vidéos publiées chaque semaine, et les réglages comme les pièges notés dans le skill viennent de là.
+
+## Ce qu'il sait faire
+
+- Monter une prise de parole en selfie : coupe des silences et des hésitations, zooms alternés, sous-titres mot à mot avec le mot prononcé en couleur, bandeaux bas de tiers, listes qui s'empilent au rythme de la voix, chapitres, barre de progression, titre d'accroche, chute (flash, boom, tampon), carte de fin, miniature.
+- Choisir l'accroche : trois ouvertures de familles différentes, chacune en trois couches (première image, phrase dite, texte à l'écran), puis un contrôle des trois premières secondes du rendu.
+- Transcrire en français : Parakeet en plusieurs passes, qui garde le bloc le mieux transcrit quand le modèle bascule en anglais, et Whisper en relecture si besoin.
+- Faire passer un mot en grand derrière la personne, grâce à un détourage image par image.
+- Tenir une série d'épisodes à la même charte : titre d'ouverture, cartons de nom, pastilles, signature de fin, miniature, teaser de la veille pour les stories.
+- Rattraper un lieu difficile : gymnase aux lampes jaunes, voix dans le bruit, deux personnes au premier plan avec du monde derrière.
+- Truquer une image (recettes) : un ballon qui rentre dans le panier, un arrêt sur image avec émoji, une affiche détourée, une fin musicale, un clip généré par IA remis au format vertical.
+- Animer des calques avec Remotion : compteurs qui roulent, pastilles qui claquent, éclats et reflets.
+- Poser des bruitages libres de droits (CC0), calés sur l'impact.
+
+## Ce qu'il faut
+
+- Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
+- Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus).
+- En option : Node.js et npm pour les calques Remotion, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
+
+## Installer
+
+```
+git clone <adresse de ce dépôt>
+cd kit-montage-reels
+bash kit/setup.sh ~/models            # ajouter --whisper pour la relecture Whisper
+```
+
+Pour Claude : copiez le dossier `skills/montage-reels` dans vos skills (`~/.claude/skills/` pour Claude Code, ou ajoutez-le comme skill dans l'application). L'agent lit le SKILL.md et suit la procédure.
+
+## Monter une première vidéo
+
+```
+mkdir travail && cp ma_video.mp4 travail/source.mp4 && cd travail
+python3 ../kit/analyze.py source.mp4 .
+python3 ../kit/transcribe.py audio16k.wav silences.json words.json ~/models
+cp ../exemples/prise-de-parole/plan.py plan.py      # puis l'adapter : temps, textes, coupes
+python3 ../kit/cut.py plan.py
+python3 ../kit/captions.py plan.py
+python3 ../kit/build.py plan.py behind
+python3 ../kit/build.py plan.py all
+python3 ../kit/verify.py Ma_video.mp4 "2,10,30" essai
+```
+
+Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, textes, chapitres, chute. Son format est détaillé dans le SKILL.md. Avec un agent, vous n'écrivez rien : vous donnez la vidéo et vos consignes, il écrit le plan.
+
+## Les dossiers
+
+| Dossier | Contenu |
+| --- | --- |
+| kit | Le montage d'une prise de parole : analyse, transcription, coupe, habillage, rendu, contrôle, miniature. |
+| skills/montage-reels | Le skill de l'agent : procédure, réglages, pièges, format du plan. |
+| exemples | Un plan d'exemple pour une prise de parole. |
+| serie | Une série d'épisodes à partir de plusieurs rushs : liste de montage, plans de coupe, charte, signature, teaser, miniature. |
+| recettes | Les trucages, scripts commentés à adapter à chaque plan. |
+| remotion | Les calques animés en code (compteurs, pastilles). |
+| ia | Générer des plans (WanGP, Gemini) et des voix (VoiceStudio). |
+| sfx | Les bruitages CC0 et leur calage. |
+| outils | Chercher, mesurer et ranger de nouveaux bruitages. |
+
+## Mettre vos couleurs
+
+- Prise de parole : `kit/charte.json` (fond, accent, texte, tampon, papier). Un plan peut aussi désigner sa propre charte : `"charte": "ma_charte.json"`.
+- Série : `serie/serie.json` (nom de la série, couleurs, signature de fin, textes du teaser).
+- Calques Remotion : `remotion/src/charte.ts`.
+
+Les couleurs livrées sont neutres, à remplacer par les vôtres.
+
+## Bruitages
+
+`sfx` contient des bruitages trouvés sur Openverse, sous licence CC0 : aucun crédit à mettre dans les vidéos. `sfx/sons.json` donne pour chacun son gain et l'instant de son impact, pour qu'un boom ou un pop tombe pile sur l'image. Pour en ajouter : ajoutez un rôle dans `sfx/commande.json`, puis `python3 outils/openverse.py commande sfx/commande.json candidats`, `python3 outils/sons.py analyser candidats --planches planches` et `python3 outils/sons.py ranger candidats ROLE NUMERO`. Si votre agent ne joint pas api.openverse.org, l'action GitHub "Sons Openverse" fait la recherche à sa place et dépose les candidats sur la branche depot-sons.
+
+## Règles d'usage
+
+- Un plan réaliste généré ou truqué par IA porte une étiquette "généré par IA" à l'image, et se signale comme tel sur la plateforme qui le demande.
+- On ne clone pas la voix de quelqu'un sans son accord.
+- Le kit ne contient aucune musique du commerce. Les droits d'un morceau ajouté à une vidéo restent l'affaire de celui qui publie.
+
+## Licences
+
+Le code du kit est sous licence MIT (fichier LICENSE). Les modèles, logiciels, polices et sons utilisés gardent leur propre licence : voir LICENCES-TIERS.md. Certains ne sont gratuits que pour un usage personnel ou non commercial (WanGP, les voix par défaut de VoiceStudio, Remotion au-delà d'une petite structure).

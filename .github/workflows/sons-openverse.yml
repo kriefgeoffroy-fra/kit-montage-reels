@@ -1,0 +1,48 @@
+# Sons Openverse : télécharge depuis l'API Openverse les sons sous licence libre (CC0 par défaut) demandés dans
+# sfx/commande.json et les dépose sur la branche « depot-sons » du dépôt, écrasée à chaque passage.
+# Utile quand l'agent travaille dans un environnement qui ne joint pas api.openverse.org : l'action fait le coursier,
+# l'agent relit la branche avec git, analyse les candidats et range les meilleurs dans sfx (voir le README, « Bruitages »).
+# Se lance d'elle-même quand commande.json change, sur n'importe quelle branche, ou à la main depuis l'onglet Actions.
+name: Sons Openverse
+
+on:
+  push:
+    paths:
+      - "sfx/commande.json"
+  workflow_dispatch:
+
+concurrency:
+  group: sons-openverse
+  cancel-in-progress: false
+
+permissions:
+  contents: write # écrire la branche depot-sons, rien d'autre
+
+jobs:
+  sons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, épinglé par commit
+        with:
+          sparse-checkout: |
+            outils
+            sfx
+
+      - name: Candidats cherchés et téléchargés sur Openverse
+        run: python3 outils/openverse.py commande sfx/commande.json "$RUNNER_TEMP/depot"
+
+      - name: Dépôt sur la branche depot-sons
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/depot"
+          git init -q -b depot-sons
+          git config user.name "Sons Openverse"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '%s\n' "Candidats déposés par l'action « Sons Openverse » le $(TZ=Europe/Paris date '+%d/%m/%Y à %H:%M'), commande lue sur ${GITHUB_REF_NAME}." \
+            "candidats.json : chaque son, son auteur, sa licence et sa page d'origine ; un dossier par rôle." > LISEZMOI.txt
+          git add -A
+          git commit -q -m "Candidats Openverse du $(TZ=Europe/Paris date +%F)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/depot-sons
+          echo "Déposé sur la branche depot-sons : $(git ls-files | wc -l) fichiers, $(du -sh --exclude=.git . | cut -f1)"

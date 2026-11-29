@@ -1,0 +1,13 @@
+{
+ "mode_emploi": "Sons à chercher sur Openverse. Chaque rôle : quelques recherches en anglais, le nombre de candidats à télécharger, la durée maximale en secondes. Modifier ce fichier et le pousser lance l'action « Sons Openverse », qui dépose les candidats sur la branche depot-sons (ou : python3 outils/openverse.py commande sfx/commande.json dossier). Licence cc0 : aucun crédit obligatoire dans les vidéos.",
+ "licence": "cc0",
+ "sons": [
+  {"role": "boom", "requetes": ["cinematic boom", "deep impact", "sub boom", "bass drop hit"], "nombre": 12, "duree_max": 6},
+  {"role": "whoosh", "requetes": ["whoosh", "swoosh", "fast whoosh transition", "air swish"], "nombre": 12, "duree_max": 2.5},
+  {"role": "pop", "requetes": ["pop", "mouth pop", "bubble pop", "cork pop"], "nombre": 10, "duree_max": 1.5},
+  {"role": "tampon", "requetes": ["rubber stamp", "stamp paper", "stamping", "stamp hit"], "nombre": 10, "duree_max": 2.5},
+  {"role": "porte", "requetes": ["cabinet door open", "wooden door opening", "small door creak", "door open creak"], "nombre": 12, "duree_max": 3},
+  {"role": "clochette", "requetes": ["magic chime", "sleigh bells", "sparkle chime", "bell twinkle"], "nombre": 12, "duree_max": 4},
+  {"role": "toc", "requetes": ["door knock", "knocking on wood", "knock knock"], "nombre": 8, "duree_max": 2}
+ ]
+}

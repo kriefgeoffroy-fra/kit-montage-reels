@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+node_modules/
+remotion/out/
+remotion/public/polices/
+travail/
+*.mp4
+*.mov
+*.npy
+*.pkl
+look/

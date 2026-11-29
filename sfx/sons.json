@@ -1,0 +1,173 @@
+{
+ "note": "Bruitages du kit de montage, rangés par outils/sons.py. gain : calage sur la sonie de l'ancien bruitage synthétisé du même rôle. attaque : instant de l'impact dans le fichier, en secondes ; au montage, l'impact d'un boom, d'un pop ou d'un tampon tombe pile sur l'instant demandé.",
+ "sons": [
+  {
+   "role": "boom",
+   "fichier": "boom-1.wav",
+   "duree": 1.6,
+   "attaque": 0.05,
+   "gain": 2.3491,
+   "titre": "Cinematic Alarm Hit",
+   "auteur": "Rizzard",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Rizzard/sounds/560157",
+   "openverse": "e8d1cc6d-6272-4612-83d2-f9d7f5fdbf1a"
+  },
+  {
+   "role": "boom",
+   "fichier": "boom-2.wav",
+   "duree": 1.898,
+   "attaque": 0.15,
+   "gain": 1.7919,
+   "titre": "Soft Cinematic Impact",
+   "auteur": "Rizzard",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Rizzard/sounds/560156",
+   "openverse": "10342426-5513-47bd-9c73-635b2e2db687"
+  },
+  {
+   "role": "clochette",
+   "fichier": "clochette-1.wav",
+   "duree": 2.426,
+   "attaque": 0.013,
+   "gain": 0.0881,
+   "titre": "Crystal Twinkle",
+   "auteur": "LaurenPonder",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/LaurenPonder/sounds/639429",
+   "openverse": "957f2cc6-2eae-41df-b974-7a5150e7ae74"
+  },
+  {
+   "role": "clochette",
+   "fichier": "clochette-2.wav",
+   "duree": 1.017,
+   "attaque": 0.04,
+   "gain": 0.2747,
+   "titre": "Sleigh Bell Long 01.wav",
+   "auteur": "JoshuaPomeroy",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/JoshuaPomeroy/sounds/541354",
+   "openverse": "e41c4083-47c0-420b-afa9-ccab62636c5f"
+  },
+  {
+   "role": "pop",
+   "fichier": "pop-1.wav",
+   "duree": 0.143,
+   "attaque": 0.005,
+   "gain": 0.7591,
+   "titre": "Mouth pop",
+   "auteur": "fleurescence",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/fleurescence/sounds/573153",
+   "openverse": "d789256d-1482-4e3e-bc1c-fcd95b399726"
+  },
+  {
+   "role": "pop",
+   "fichier": "pop-2.wav",
+   "duree": 0.126,
+   "attaque": 0.007,
+   "gain": 0.7448,
+   "titre": "Pop 5",
+   "auteur": "greenvwbeetle",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/greenvwbeetle/sounds/244657",
+   "openverse": "6ff2d0e8-8713-4190-931c-6e66b3daa6eb"
+  },
+  {
+   "role": "porte",
+   "fichier": "porte-1.wav",
+   "duree": 0.906,
+   "attaque": 0.435,
+   "gain": 0.6059,
+   "titre": "Wooden Door Open 1.wav",
+   "auteur": "NicholasJudy567",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/NicholasJudy567/sounds/672517",
+   "openverse": "93351e75-ac56-4b07-82cb-93afc08d4dfe"
+  },
+  {
+   "role": "porte",
+   "fichier": "porte-2.wav",
+   "duree": 0.96,
+   "attaque": 0.482,
+   "gain": 0.5489,
+   "titre": "Door - Creak.wav",
+   "auteur": "JarredGibb",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/JarredGibb/sounds/219499",
+   "openverse": "132a382d-5a82-4d69-8fb8-11b174fb35a4"
+  },
+  {
+   "role": "tampon",
+   "fichier": "tampon-1.wav",
+   "duree": 0.573,
+   "attaque": 0.062,
+   "gain": 1.0398,
+   "titre": "Stamp + Thump.mp3",
+   "auteur": "kermite607 + mpuffenbarger",
+   "licence": "cc0 + cc0",
+   "page": "https://freesound.org/people/kermite607/sounds/362624 + https://freesound.org/people/mpuffenbarger/sounds/683031",
+   "openverse": "bb6f404c-d98b-4181-836e-cc216c845c53 + f65de1b6-13d5-4a1e-a99a-6f00ce0be2c7"
+  },
+  {
+   "role": "tampon",
+   "fichier": "tampon-2.wav",
+   "duree": 0.513,
+   "attaque": 0.058,
+   "gain": 1.2969,
+   "titre": "piecz_17.wav + hits_bathroomStom3.wav",
+   "auteur": "radwoc + jasinski",
+   "licence": "cc0 + cc0",
+   "page": "https://freesound.org/people/radwoc/sounds/256757 + https://freesound.org/people/jasinski/sounds/113150",
+   "openverse": "f65d8f39-9338-4c8b-a581-ac5c1ed72e80 + 8012aa76-5be2-4a3e-8325-ac7f1250dc40"
+  },
+  {
+   "role": "toc",
+   "fichier": "toc-1.wav",
+   "duree": 0.45,
+   "attaque": 0.128,
+   "gain": 0.6875,
+   "titre": "Door Knocking",
+   "auteur": "rcproductions54",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/rcproductions54/sounds/265044",
+   "openverse": "8a90e63b-2210-4ef6-b13d-07cc6b8afea4"
+  },
+  {
+   "role": "whoosh",
+   "fichier": "whoosh-1.wav",
+   "duree": 0.49,
+   "attaque": 0.068,
+   "gain": 0.4619,
+   "titre": "Swosh swoosh whoosh air sound, free, high quality",
+   "auteur": "qubodup",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/qubodup/sounds/60026",
+   "openverse": "f1dc6045-7965-41de-87f8-4731d2583fd2"
+  },
+  {
+   "role": "whoosh",
+   "fichier": "whoosh-2.wav",
+   "duree": 0.448,
+   "attaque": 0.058,
+   "gain": 0.8978,
+   "titre": "Swipe Whoosh",
+   "auteur": "qubodup",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/qubodup/sounds/60007",
+   "openverse": "b7ae7822-8ec5-4a82-b6f8-d539b51caa61"
+  },
+  {
+   "role": "whoosh",
+   "fichier": "whoosh-3.wav",
+   "duree": 0.414,
+   "attaque": 0.083,
+   "gain": 0.7871,
+   "titre": "Swoosh 15 Windy",
+   "auteur": "qubodup",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/qubodup/sounds/60002",
+   "openverse": "7843f159-6886-426c-9d36-85f0d8d775f9"
+  }
+ ]
+}
