@@ -27,7 +27,9 @@ Le plan :
   }
 }
 Si la fenêtre dépasse le calque, la dernière image du calque reste affichée (fin) ; sinon le fond seul continue (ouverture).
-Sortie : H.264 (CRF du plan, 19 par défaut), son AAC 192 kb/s, fichier nettoyé (ni nom d'encodeur ni métadonnées d'outil)."""
+Sortie : H.264 (CRF du plan, 19 par défaut), son AAC 256 kb/s sans substitution de bruit ni stéréo d'intensité (les
+réglages par défaut de ffmpeg mettent du souffle dans les aigus à chaque passage), fichier nettoyé (ni nom d'encodeur ni
+métadonnées d'outil)."""
 import json
 import os
 import subprocess
@@ -207,7 +209,7 @@ def main():
                 print("  %s baissé (crête %.2f)" % (fichier, crete))
             a[i0:i1] = zone
             print("  %s à %.3f s (volume %.2f)" % (fichier, i0 / SR, vol))
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "aac", "-b:a", "192k",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0",
                     "-flags:a", "+bitexact", tmpa], input=a.astype(np.float32).tobytes(), check=True)
 
     # --- assemblage et nettoyage : ni nom d'encodeur ni métadonnées d'outil ---

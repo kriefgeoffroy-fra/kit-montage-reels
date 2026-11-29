@@ -52,7 +52,7 @@ with wave.open(f"{TMP}/mix.wav", "wb") as w:
 
 # 3. l'image du rendu est gardée telle quelle, seul le son est remplacé
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", VIDEO, "-i", f"{TMP}/mix.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                "-af", "volume=4.0,alimiter=limit=0.86:level=false:attack=3:release=60", "-c:a", "aac", "-b:a", "192k", "-ar", str(SR),
+                "-af", "volume=4.0,alimiter=limit=0.86:level=false:attack=3:release=60", "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-ar", str(SR),
                 "-map_metadata", "-1", "-map_metadata:s:v", "-1", "-map_metadata:s:a", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact",
                 "-movflags", "+faststart", "-t", f"{MAIN:.3f}", OUT], check=True)
 print("fini ->", OUT)

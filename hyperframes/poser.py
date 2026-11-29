@@ -98,7 +98,7 @@ def main():
                     "-map", "[vout]", "-map", "[aout]", "-t", "%.3f" % duree,
                     "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-r", "30",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
-                    "-c:a", "aac", "-b:a", "192k", "-flags:a", "+bitexact", tmp], check=True)
+                    "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-flags:a", "+bitexact", tmp], check=True)
     # nettoyage : ni nom d'encodeur ni métadonnées d'outil dans le fichier livré
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-map", "0", "-c", "copy", "-map_metadata", "-1",
                     "-map_metadata:s", "-1", "-metadata:s:v", "handler_name=", "-metadata:s:a", "handler_name=",

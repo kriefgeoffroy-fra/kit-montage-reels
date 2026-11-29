@@ -280,7 +280,7 @@ OUT = f"{WD}/{getattr(T, 'SORTIE', 'Teaser')}.mp4"; tmp = f"{OUTDIR}/rendu.mp4"
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", BASE, "-i", f"{OUTDIR}/son.wav", "-filter_complex",
                 f"[0:v]ass={ASS}:fontsdir={C.FONTS}[v];[1:a]aresample={SR}[s]", "-map", "[v]", "-map", "[s]",
                 "-c:v", "libx264", "-preset", "fast", "-crf", str(getattr(T, "CRF", 18)), "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
-                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "192k", "-ar", str(SR), "-flags:a", "+bitexact",
+                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-ar", str(SR), "-flags:a", "+bitexact",
                 "-movflags", "+faststart", "-map_metadata", "-1", "-t", f"{TOTAL:.3f}", tmp], check=True)
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp, "-c", "copy", "-bsf:v", "filter_units=remove_types=6", "-map_metadata", "-1",
                 "-map_metadata:s:v", "-1", "-map_metadata:s:a", "-1", "-fflags", "+bitexact", "-flags", "+bitexact", "-movflags", "+faststart", OUT], check=True)

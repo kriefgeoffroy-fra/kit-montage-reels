@@ -83,7 +83,7 @@ def poser(video, reglages, sortie, crf=18):
         audio.astype(np.float32).tofile(wav)
         entrees += ["-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", wav]
         # bitexact à l'encodage : sinon l'encodeur AAC écrit « Lavc » et sa version dans le son, que le remux laisse
-        son = ["-map", f"{len(calques) + 1}:a", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-flags:a", "+bitexact"]
+        son = ["-map", f"{len(calques) + 1}:a", "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-ar", "48000", "-flags:a", "+bitexact"]
     brut = os.path.join(tmp, "brut.mp4")
     cmd = ["ffmpeg", "-v", "error", "-y"] + entrees
     if filtres:

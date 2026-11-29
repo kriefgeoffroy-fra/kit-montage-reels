@@ -211,7 +211,7 @@ def main():
     # ---- assemblage : image recopiée, son en AAC, ni métadonnées ni signature d'encodeur
     tmp = os.path.join(wd, "assemble.mp4")
     run(["ffmpeg", "-y", "-v", "error", "-i", video, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-         "-af", "alimiter=limit=0.84:attack=5:release=50:level=false:latency=1", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-flags:a", "+bitexact",
+         "-af", "alimiter=limit=0.84:attack=5:release=50:level=false:latency=1", "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-ar", "48000", "-flags:a", "+bitexact",
          "-shortest", "-map_metadata", "-1", "-movflags", "+faststart", tmp])
     run(["ffmpeg", "-y", "-v", "error", "-i", tmp, "-map", "0", "-c", "copy", "-bsf:v", "filter_units=remove_types=6",
          "-map_metadata", "-1", "-map_metadata:s:v", "-1", "-map_metadata:s:a", "-1", "-fflags", "+bitexact",
