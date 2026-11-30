@@ -2,11 +2,13 @@
 <html lang="fr" data-resolution="portrait" data-composition-variables='[
   {"id":"sport","type":"enum","role":"content","label":"Ballon","default":"foot","options":[{"value":"foot","label":"Foot"},{"value":"tennis","label":"Tennis"},{"value":"aucun","label":"Aucun"}]},
   {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d'aperçu"}]},
+  {"id":"fermeture","type":"enum","role":"content","label":"Fermeture","default":"rebond","options":[{"value":"rebond","label":"Le ballon rebondit sur la vague, puis sur la pastille de l'appel"}]},
   {"id":"nom","type":"string","role":"content","label":"Nom","default":"Prénom Nom"},
   {"id":"fonction","type":"string","role":"content","label":"Fonction","default":"Ce que vous faites, et où"},
   {"id":"site","type":"string","role":"content","label":"Site","default":"votre-site.fr"},
   {"id":"compte","type":"string","role":"content","label":"Compte","default":"@votre.compte"},
-  {"id":"appel","type":"string","role":"content","label":"Appel","default":"Abonnez-vous"}
+  {"id":"appel","type":"string","role":"content","label":"Appel","default":"Abonnez-vous"},
+  {"id":"suite","type":"string","role":"content","label":"Suite de l'appel, qui apparaît quand la pastille saute","default":", à bientôt"}
 ]'>
 <head>
 <meta charset="UTF-8" />
@@ -30,7 +32,10 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
 .pastille { position: absolute; left: 306px; width: 467px; height: 93px; border-radius: 47px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 39px; line-height: 1; }
 .p1 { top: 1161px; background: #fff; box-shadow: inset 0 0 0 4px var(--encre); }
 .p2 { top: 1277px; background: var(--couleur-1); font-size: 38px; }
-.p3 { top: 1392px; background: var(--couleur-2); }
+.p3 { top: 1392px; background: var(--couleur-2); --ombre: 0; isolation: isolate; }
+#p3a, #p3b { display: block; flex: none; white-space: pre; }
+#p3b { width: 0; opacity: 0; overflow: hidden; padding: 14px 0; margin: -14px 0; }   /* la marge garde la virgule et le j entiers */
+.p3::before { content: ""; position: absolute; inset: 0; border-radius: 47px; box-shadow: 0 16px 30px rgba(26, 26, 46, .30); opacity: var(--ombre); z-index: -1; }
 </style>
 </head>
 <body>
@@ -42,7 +47,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     <p class="fonction" id="fonction">Ce que vous faites, et où</p>
     <p class="pastille p1" id="p1">votre-site.fr</p>
     <p class="pastille p2" id="p2">@votre.compte</p>
-    <p class="pastille p3" id="p3">Abonnez-vous</p>
+    <p class="pastille p3" id="p3"><span id="p3a">Abonnez-vous</span><span id="p3b">, à bientôt</span></p>
   </div>
   <canvas id="balle" class="clip" width="1080" height="1920" data-start="0" data-duration="3.9" data-track-index="3"></canvas>
 </div>
@@ -51,7 +56,11 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
   "use strict";
   var V = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
   var SPORT = V.sport || "foot", APERCU = V.fond === "apercu";
-  [["nom", "nom"], ["fonction", "fonction"], ["p1", "site"], ["p2", "compte"], ["p3", "appel"]].forEach(function (k) { if (V[k[1]]) document.getElementById(k[0]).textContent = V[k[1]]; });
+  // la fermeture : comment la signature finit sur l'appel à s'abonner. « rebond », la seule pour l'instant : le ballon
+  // rebondit sur la vague, puis retombe sur la pastille de l'appel, qui saute. Sans ballon, la pastille sursaute seule.
+  var FERMETURE = V.fermeture || "rebond", REBOND = FERMETURE === "rebond" && SPORT !== "aucun";
+  [["nom", "nom"], ["fonction", "fonction"], ["p1", "site"], ["p2", "compte"], ["p3a", "appel"]].forEach(function (k) { if (V[k[1]]) document.getElementById(k[0]).textContent = V[k[1]]; });
+  if (V.suite != null) document.getElementById("p3b").textContent = V.suite;      // une suite vide : la pastille saute sans s'élargir
 
   // --- les vagues de la signature : même tracé que serie/fin.py, désormais vivantes ---
   // trois bords ondulés tous les 6 px, mêmes valeurs que serie/fin.py : haut de la vague 1, jonction, bas de la vague 2
@@ -93,6 +102,47 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     if (t >= 0.12) { g.globalAlpha = 0.86 * Math.min(1, (t - 0.12) / 0.10); bande(pa, fond, "#ffffff"); g.globalAlpha = 1; }
     if (t >= 0.06) bande(hv, bvv, C2);
     bande(hb, jo, C1);
+    if (REBOND) eclat(t);
+  }
+
+  // --- le rebond : après la vague, le ballon retombe sur l'épaule droite de la pastille de l'appel et ricoche ---
+  // TP tombe sur une image (66e) ; les effets partent 5 ms plus tôt, pour ne pas dépendre de l'arrondi du temps d'une image
+  var TP = 2.2, PESANTEUR = 2600, TETA = 22 * Math.PI / 180, REPRISE = 0.6;
+  var EL3 = document.getElementById("p3");                           // la pastille, là où la feuille de style la pose :
+  var P3 = { x: EL3.offsetLeft, y: EL3.offsetTop, w: EL3.offsetWidth, h: EL3.offsetHeight };   // le point de chute la suit si elle bouge
+  var BOUT = { x: P3.x + P3.w - P3.h / 2, y: P3.y + P3.h / 2 };      // centre de son bout rond, à droite
+  var NX = Math.sin(TETA), NY = -Math.cos(TETA);                     // normale au point de contact
+  // quand elle saute, la pastille s'élargit pour montrer la suite de l'appel (« , à bientôt ») ; RETRAIT : ce qu'elle rend de
+  // marge, pour qu'une fois grossie elle fasse la largeur du nom au-dessus. La suite se mesure au premier besoin, polices chargées.
+  var RETRAIT = 36, SUITE = null;
+  function suite() { if (SUITE == null) SUITE = Math.ceil(document.getElementById("p3b").scrollWidth); return SUITE; }
+  function large() { return suite() > 0 ? P3.w + suite() - RETRAIT : P3.w; }
+  function trait(x0, y0, x1, y1) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+  function pilule(cx, cy, dw, dh) {
+    var r = dh; g.beginPath(); g.moveTo(cx - dw + r, cy - dh); g.lineTo(cx + dw - r, cy - dh); g.arc(cx + dw - r, cy, r, -Math.PI / 2, Math.PI / 2);
+    g.lineTo(cx - dw + r, cy + dh); g.arc(cx - dw + r, cy, r, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.stroke();
+  }
+  function eclat(t) {
+    var tau = t - TP + 0.005;
+    if (tau < 0 || tau > 0.5) return;
+    var cx = P3.x + P3.w / 2, cy = P3.y + P3.h / 2, u = sortie(tau / 0.42), a = Math.pow(1 - Math.min(1, tau / 0.42), 1.4), L = large();
+    // une onde qui s'écarte de la pastille
+    g.save(); g.lineCap = "round";
+    g.globalAlpha = 0.85 * a; g.strokeStyle = C2; g.lineWidth = 8 - 5 * u;
+    pilule(cx, cy, L / 2 * 1.14 + 8 + 40 * u, P3.h / 2 * 1.14 + 8 + 40 * u);
+    // des traits qui partent des deux bouts et du dessous (au-dessus, il y a la pastille du compte)
+    var v = sortie(tau / 0.34), b = Math.pow(1 - Math.min(1, tau / 0.36), 1.2);
+    g.globalAlpha = b; g.strokeStyle = "#1A1A2E"; g.lineWidth = 7;
+    var d0 = 24 + 46 * v, d1 = d0 + 30 * (1 - 0.6 * v);
+    [[-1, -0.62], [-1, 0], [-1, 0.62], [1, 0.62], [1, 0]].forEach(function (k) {       // bouts : angle autour de l'horizontale
+      var ax = Math.cos(k[1]) * k[0], ay = Math.sin(k[1]), ox = cx + k[0] * (L / 2 * 1.14 - 46), oy = cy;
+      trait(ox + ax * (53 + d0), oy + ay * (53 + d0), ox + ax * (53 + d1), oy + ay * (53 + d1));
+    });
+    [-0.32, -0.107, 0.107, 0.32].forEach(function (k) {                                    // dessous : éventail vers le bas
+      var dx = k * L, ang = Math.PI / 2 - dx / 520, ax = Math.cos(ang), ay = Math.sin(ang), ox = cx + dx, oy = cy + P3.h / 2 * 1.14 - 6;
+      trait(ox + ax * d0, oy + ay * d0, ox + ax * d1, oy + ay * d1);
+    });
+    g.restore();
   }
 
   // --- fond d'aperçu (pour juger sans rushs) : une salle de sport floutée, lumières qui dérivent ---
@@ -112,7 +162,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     });
   }
 
-  // --- le ballon passe, rebondit sur la première vague et repart ---
+  // --- le ballon passe, rebondit sur la première vague, puis sur la pastille de l'appel ---
   var b = Balles.creer(document.getElementById("balle"), 1080, 1920);
   var R = 104;
   function yContact() { var i = Math.round(XI / 6); return HB[i] - R; }
@@ -121,7 +171,16 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     var yc = yContact();
     if (t <= TI) { var u = t - 0.30, a = (yc - 170 + 250 * 0.72) / (0.72 * 0.72); return { x: -120 + 820 / 0.72 * u, y: 170 - 250 * u + a * u * u, angle: 9 * t }; }
     var v = t - TI;
-    return { x: XI + 900 * v, y: yc - 900 * v + 900 * v * v, angle: 9 * TI - 7 * v };
+    var c = chute(yc);
+    if (t <= TP) return { x: XI + c.vx * v, y: yc + c.vy * v + 0.5 * PESANTEUR * v * v, angle: 9 * TI - 5 * v };
+    var w = t - TP;
+    return { x: c.x + c.sx * w, y: c.y + c.sy * w + 0.5 * PESANTEUR * w * w, angle: 9 * TI - 5 * (TP - TI) + 11 * w };
+  }
+  // la chute de la vague à la pastille (une parabole qui arrive pile au contact à TP), puis le ricochet sur la normale
+  function chute(yc) {
+    var T = TP - TI, x = BOUT.x + (R + P3.h / 2) * NX, y = BOUT.y + (R + P3.h / 2) * NY;
+    var vx = (x - XI) / T, vy = (y - yc - 0.5 * PESANTEUR * T * T) / T, wy = vy + PESANTEUR * T, d = vx * NX + wy * NY;
+    return { x: x, y: y, vx: vx, vy: vy, sx: vx - (1 + REPRISE) * d * NX, sy: wy - (1 + REPRISE) * d * NY };
   }
   function balle(t) {
     if (SPORT === "aucun") { b.poser([]); b.rendre(); return; }
@@ -133,7 +192,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     var e = trajet(t);
     if (e && e.x < 1300) {
       var ec = 1 - 0.22 * Math.exp(-Math.pow((t - TI) / 0.035, 2));
-      liste.push({ x: e.x, y: e.y + R * (1 - ec) * 0.9, r: R, sport: SPORT, angle: e.angle, ecrase: ec });
+      var o = { x: e.x, y: e.y + R * (1 - ec) * 0.9, r: R, sport: SPORT, angle: e.angle, ecrase: ec };
+      if (Math.abs(t - TP) < 0.15) {                     // au contact de la pastille : écrasé le long de la normale
+        var ep = 1 - 0.26 * Math.exp(-Math.pow((t - TP) / 0.035, 2));
+        o = { x: e.x - NX * R * (1 - ep) * 0.9, y: e.y - NY * R * (1 - ep) * 0.9, r: R, sport: SPORT, angle: e.angle, ecrase: ep, axe: TETA };
+      }
+      liste.push(o);
     }
     b.poser(liste); b.rendre();
   }
@@ -150,9 +214,21 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     tl.fromTo(id, { scale: 0.3, opacity: 0 }, { scale: 1.08, opacity: 1, duration: 0.13, ease: "power3.out" }, t0);
     tl.to(id, { scale: 1, duration: 0.09, ease: "power1.inOut" }, t0 + 0.13);
   });
-  // la pastille « Abonnez-vous » sursaute quand le ballon frappe la vague
-  tl.to("#p3", { scale: 1.06, duration: 0.07, ease: "power2.out" }, TI + 0.36);
-  tl.to("#p3", { scale: 1, duration: 0.16, ease: "power2.inOut" }, TI + 0.43);
+  if (!REBOND) {
+    // sans ballon : la pastille « Abonnez-vous » sursaute seule
+    tl.to("#p3", { scale: 1.06, duration: 0.07, ease: "power2.out" }, TI + 0.36);
+    tl.to("#p3", { scale: 1, duration: 0.16, ease: "power2.inOut" }, TI + 0.43);
+  } else {
+    // le ballon lui tombe sur l'épaule : elle s'enfonce et penche, puis saute, grossit et reste devant les deux autres
+    var t1 = TP - 0.005;
+    tl.to("#p3", { rotation: 5, y: 11, scaleX: 1.05, scaleY: 0.84, duration: 0.05, ease: "power2.out" }, t1);
+    tl.to("#p3", { rotation: 0, y: 0, scaleX: 1.14, scaleY: 1.14, duration: 0.8, ease: "elastic.out(1.15, 0.36)" }, t1 + 0.05);
+    tl.set("#p3", { backgroundColor: "#FFC9C9" }, t1);
+    tl.to("#p3", { backgroundColor: "#FF6B6B", duration: 0.26, ease: "power1.out" }, t1 + 0.002);
+    tl.to("#p3", { "--ombre": 1, duration: 0.25, ease: "power2.out" }, t1 + 0.05);
+    tl.to("#p3", { width: large, left: function () { return P3.x - (large() - P3.w) / 2; }, duration: 0.3, ease: "power3.out" }, t1 + 0.05);
+    tl.to("#p3b", { width: suite, opacity: 1, duration: 0.3, ease: "power3.out" }, t1 + 0.05);
+  }
   window.__timelines = window.__timelines || {};
   window.__timelines["fin"] = tl;
   tl.seek(0);
