@@ -12,6 +12,8 @@ Usage :
   python3 rendre.py pastille --reglages pastille.json [-o pastille.mov]       (réglages : reglages.py pastille)
 
 Ballons : foot, tennis, ou aucun (pas de ballon). Un autre se peint dans projet/assets/js/balles.js.
+Fermeture de la signature (--fermeture) : rebond, la seule pour l'instant. Avec un ballon, il rebondit sur la vague puis
+retombe sur la pastille de l'appel, qui saute et reste en avant ; sans ballon, la pastille sursaute seule.
 Le compteur et la pastille durent ce que disent leurs réglages (duree).
 Préalable : bash preparer.sh (une fois par session)."""
 import argparse
@@ -25,6 +27,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 PROJET = os.path.join(ICI, "projet")
 HF = os.path.join(ICI, "node_modules", ".bin", "hyperframes")
 SPORTS = ["foot", "tennis", "aucun"]
+FERMETURES = ["rebond"]          # façons de finir la signature sur l'appel à s'abonner ; une nouvelle s'ajoute ici et dans fin.html
 
 
 def page_a_la_duree(quoi, duree):
@@ -36,8 +39,8 @@ def page_a_la_duree(quoi, duree):
     return nom
 
 
-def rendre(quoi, sortie, sport="foot", club=None, info=None, reglages=None, apercu=False, images=False):
-    """Rend un calque et renvoie son chemin. reglages : dictionnaire (compteur, pastille)."""
+def rendre(quoi, sortie, sport="foot", club=None, info=None, reglages=None, apercu=False, images=False, fermeture="rebond"):
+    """Rend un calque et renvoie son chemin. reglages : dictionnaire (compteur, pastille). fermeture : celle de la signature (fin)."""
     if not os.path.exists(HF):
         sys.exit("HyperFrames n'est pas prêt : lancer d'abord bash " + os.path.join(ICI, "preparer.sh"))
     page, temporaire = quoi + ".html", None
@@ -48,6 +51,10 @@ def rendre(quoi, sortie, sport="foot", club=None, info=None, reglages=None, aper
             variables["club"] = club
         if info:
             variables["info"] = info
+        if quoi == "fin":
+            if fermeture not in FERMETURES:
+                sys.exit("fermeture inconnue : %s (connues : %s)" % (fermeture, ", ".join(FERMETURES)))
+            variables["fermeture"] = fermeture
     else:
         if not reglages:
             sys.exit("--reglages est obligatoire pour le %s (fichier de reglages.py %s)" % (quoi, quoi))
@@ -83,6 +90,7 @@ def main():
     p.add_argument("--sport", choices=SPORTS, default="foot")
     p.add_argument("--club", help="nom du club pour l'ouverture, tel qu'il doit s'afficher (mis en capitales)")
     p.add_argument("--info", help="ouverture : ligne facultative sous les vagues, en capitales (la date du match annoncé, par exemple)")
+    p.add_argument("--fermeture", choices=FERMETURES, default="rebond", help="fin : la façon de finir sur l'appel à s'abonner")
     p.add_argument("--reglages", help="compteur, pastille : fichier JSON de reglages.py (ou de kit-montage/remotion/outils)")
     p.add_argument("--apercu", action="store_true", help="MP4 sur fond d'essai au lieu du calque transparent")
     p.add_argument("--images", action="store_true", help="dossier d'images PNG transparentes au lieu du MOV")
@@ -93,7 +101,7 @@ def main():
     reglages = json.load(open(a.reglages, encoding="utf-8")) if a.reglages else None
     ext = "" if a.images else ("mp4" if a.apercu else "mov")
     sortie = a.sortie or ("%s%s%s" % ("apercu_" if a.apercu else "", a.quoi, "." + ext if ext else ""))
-    sortie = rendre(a.quoi, sortie, a.sport, a.club, a.info, reglages, a.apercu, a.images)
+    sortie = rendre(a.quoi, sortie, a.sport, a.club, a.info, reglages, a.apercu, a.images, a.fermeture)
     print("%s%s -> %s" % (a.quoi, " (%s)" % a.sport if a.quoi in ("fin", "ouverture") else "", sortie))
 
 

@@ -101,7 +101,10 @@
       return peaux[sport];
     }
     var AXE = new T.Vector3(0.35, 1, 0.2).normalize(), Z = new T.Vector3(0, 0, 1), qa = new T.Quaternion(), qb = new T.Quaternion();
+    var m1 = new T.Matrix4(), m2 = new T.Matrix4(), m3 = new T.Matrix4();
     // poser(liste) : chaque entrée { x, y, r, sport, angle, ecrase (1 = rond), opacite } en pixels de l'image
+    // axe (facultatif) : direction de l'écrasement dans l'image, en radians depuis la verticale, vers la droite ;
+    // sans lui, l'écrasement suit l'axe de la balle, qui tourne avec elle
     function poser(liste) {
       while (balles.length < liste.length) { var m = new T.Mesh(geo, peau("foot")); scene.add(m); balles.push(m); }
       balles.forEach(function (m, i) {
@@ -117,6 +120,12 @@
         m.scale.set(s / Math.sqrt(ec), s * ec, s / Math.sqrt(ec));
         qa.setFromAxisAngle(Z, e.penche || 0); qb.setFromAxisAngle(AXE, e.angle || 0);
         m.quaternion.copy(qa).multiply(qb);
+        m.matrixAutoUpdate = e.axe == null;
+        if (e.axe != null) {
+          m.matrix.makeTranslation(m.position.x, m.position.y, m.position.z).multiply(m1.makeRotationZ(-e.axe))
+            .multiply(m2.makeScale(m.scale.x, m.scale.y, m.scale.z)).multiply(m3.makeRotationZ(e.axe)).multiply(m1.makeRotationFromQuaternion(m.quaternion));
+          m.matrixWorldNeedsUpdate = true;
+        }
         m.renderOrder = e.opacite != null && e.opacite < 1 ? -1 : 0;
       });
     }

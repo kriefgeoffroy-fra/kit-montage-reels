@@ -5,7 +5,8 @@ Usage :
   (le nombre après @ : l'instant du montage, en secondes, où le calque démarre ; l'un ou l'autre peut manquer)
 
 Sous la signature, le plan continue de jouer et se floute de 0,45 à 0,85 s après son départ, comme avec serie/fin.py.
-Bruitages du kit (whoosh, pops, et un toc quand le ballon touche la vague) ; --sans-ballon si le calque n'en a pas.
+Bruitages du kit (whoosh, pops, un toc quand le ballon touche la vague, puis un toc et un pop quand il retombe sur la
+pastille de l'appel) ; --sans-ballon si le calque n'en a pas.
 Le son est remis à -14 LUFS, l'image en H.264 CRF 18, puis le fichier est nettoyé (aucun nom d'encodeur)."""
 import argparse
 import json
@@ -14,9 +15,13 @@ import subprocess
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-# (fichier, décalage en secondes depuis le départ du calque, volume)
-SONS_OUVERTURE = [("whoosh-2.wav", 0.00, 0.8), ("pop-1.wav", 0.18, 0.7), ("toc-1.wav", 0.62, 0.9), ("whoosh-1.wav", 1.40, 0.6)]
-SONS_FIN = [("whoosh-3.wav", 0.00, 0.8), ("pop-1.wav", 1.00, 0.6), ("toc-1.wav", 1.02, 1.0), ("pop-2.wav", 1.14, 0.6), ("pop-1.wav", 1.28, 0.6)]
+# (fichier, instant en secondes depuis le départ du calque, volume[, "ballon"]) ; "ballon" : son qui n'existe qu'avec le ballon
+SONS_OUVERTURE = [("whoosh-2.wav", 0.00, 0.8), ("pop-1.wav", 0.18, 0.7), ("toc-1.wav", 0.62, 0.9, "ballon"), ("whoosh-1.wav", 1.40, 0.6)]
+SONS_FIN = [("whoosh-3.wav", 0.00, 0.8), ("pop-1.wav", 1.00, 0.6), ("toc-1.wav", 1.02, 1.0, "ballon"), ("pop-2.wav", 1.14, 0.6), ("pop-1.wav", 1.28, 0.6),
+            ("toc-1.wav", 2.20, 1.0, "ballon"), ("pop-1.wav", 2.215, 0.9, "ballon")]      # le ballon retombe sur la pastille, qui saute
+# Un toc tombe sur l'instant donné : toc-1.wav a son coup à 0,128 s du début du fichier et un second coup, plus faible, à 0,33 s.
+# Le fichier est donc avancé de 0,128 s et coupé à 0,30 s (mesuré le 30/11/2026 ; avant, le toc s'entendait quatre images après le contact).
+TOC_ATTAQUE, TOC_COUPE = 0.128, 0.30
 
 
 def dossier_sons():
@@ -82,12 +87,17 @@ def main():
     for c, liste in ((ouv, SONS_OUVERTURE), (fin, SONS_FIN)):
         if not c:
             continue
-        for fichier, dec, vol in liste:
-            if a.sans_ballon and fichier.startswith("toc"):
+        for son in liste:
+            fichier, dec, vol = son[:3]
+            if a.sans_ballon and "ballon" in son[3:]:
                 continue
             entrees += ["-i", os.path.join(sons, fichier)]
-            ms = int(round((c[1] + dec) * 1000))
-            graphe.append("[%d:a]aresample=48000,adelay=%d|%d,volume=%.2f[s%d]" % (n, ms, ms, vol, n))
+            coupe = ""
+            if fichier.startswith("toc"):
+                dec -= TOC_ATTAQUE
+                coupe = "atrim=0:%.2f,afade=t=out:st=%.2f:d=0.06," % (TOC_COUPE, TOC_COUPE - 0.06)
+            ms = max(0, int(round((c[1] + dec) * 1000)))
+            graphe.append("[%d:a]aresample=48000,%sadelay=%d|%d,volume=%.2f[s%d]" % (n, coupe, ms, ms, vol, n))
             pistes.append("[s%d]" % n)
             n += 1
     graphe.append("%samix=inputs=%d:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]"

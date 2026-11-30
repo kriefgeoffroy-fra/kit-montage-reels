@@ -18,7 +18,9 @@ Le plan :
     "images": [146, 237],               images de la source refaites, bornes comprises
     "fond": {"gel": 146, "zoom": [1.0, 1.07], "centre": [540, 1000]},
              ou {"fichier": "fond.npy"} : une image RGB 1080 x 1920 par image refaite
-    "sons": [["toc-1.wav", 0.62, 0.9]]  bruitage, décalage depuis le départ du calque (s), volume
+    "sons": [["toc-1.wav", 0.62, 0.9]]  bruitage, décalage depuis le départ du calque (s), volume ; un quatrième nombre
+                                        coupe le fichier à cette durée (s), avec un fondu : ["toc-1.wav", 2.072, 0.5, 0.30]
+                                        ne garde que le premier coup du toc, qui tombe à 2,2 s (le coup est à 0,128 s du début)
   },
   "fin": {
     "calque": "fin.mov", "depart": 3600,      première image de l'ancienne signature ; refaite jusqu'à la dernière
@@ -198,8 +200,12 @@ def main():
     a = son(src)
     sons = dossier_sons()
     for f in fen:
-        for fichier, dec_s, vol in f.c.get("sons", []):
+        for fichier, dec_s, vol, *coupe in f.c.get("sons", []):
             s = son(os.path.join(sons, fichier)) * float(vol)
+            if coupe:                                              # ne garder que le début du fichier, fondu de 60 ms
+                s = s[:int(round(float(coupe[0]) * SR))].copy()
+                k = min(len(s), int(0.06 * SR))
+                s[len(s) - k:] *= np.linspace(1.0, 0.0, k, dtype=np.float32)[:, None]
             i0 = int(round((f.depart / FPS + dec_s) * SR)); i1 = min(len(a), i0 + len(s))
             zone = a[i0:i1] + s[:i1 - i0]
             crete = float(np.abs(zone).max())
