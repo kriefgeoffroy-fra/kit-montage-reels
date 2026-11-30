@@ -16,14 +16,14 @@ Le kit a servi à monter de vraies vidéos publiées chaque semaine, et les rég
 - Animer l'ouverture et la signature de la série avec HyperFrames : deux vagues qui ondulent et un ballon en 3D qui rebondit dessus. Elles se posent aussi sur un épisode déjà monté, à la place de l'ancien habillage.
 - Rattraper un lieu difficile : gymnase aux lampes jaunes, voix dans le bruit, deux personnes au premier plan avec du monde derrière.
 - Truquer une image (recettes) : un ballon qui rentre dans le panier, un arrêt sur image avec émoji, une affiche détourée, une fin musicale, un clip généré par IA remis au format vertical.
-- Animer des calques avec Remotion : compteurs qui roulent, pastilles qui claquent, éclats et reflets.
+- Animer des calques avec HyperFrames : compteurs qui roulent, pastilles qui claquent, éclats et reflets. Les mêmes existent en Remotion (dossier remotion).
 - Poser des bruitages libres de droits (CC0), calés sur l'impact.
 
 ## Ce qu'il faut
 
 - Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
 - Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus).
-- En option : Node.js et npm pour les calques Remotion, Node.js 22 ou plus récent avec Chrome ou Chromium pour l'ouverture et la signature HyperFrames, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
+- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles), Node.js et npm pour les calques Remotion, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
 
 ## Installer
 
@@ -59,9 +59,9 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 | skills/montage-reels | Le skill de l'agent : procédure, réglages, pièges, format du plan. |
 | exemples | Un plan d'exemple pour une prise de parole. |
 | serie | Une série d'épisodes à partir de plusieurs rushs : liste de montage, plans de coupe, charte, signature, teaser, miniature. |
-| hyperframes | L'ouverture et la signature de la série en vagues animées, rendues avec HyperFrames. |
+| hyperframes | Les calques animés, rendus avec HyperFrames : ouverture et signature de la série en vagues, compteurs, pastilles. |
 | recettes | Les trucages, scripts commentés à adapter à chaque plan. |
-| remotion | Les calques animés en code (compteurs, pastilles). |
+| remotion | Les mêmes compteurs et pastilles en Remotion, pour les vidéos qui en ont déjà. |
 | ia | Générer des plans (WanGP, Gemini) et des voix (VoiceStudio). |
 | sfx | Les bruitages CC0 et leur calage. |
 | outils | Chercher, mesurer et ranger de nouveaux bruitages. |
@@ -70,6 +70,7 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 
 - Prise de parole : `kit/charte.json` (fond, accent, texte, tampon, papier). Un plan peut aussi désigner sa propre charte : `"charte": "ma_charte.json"`.
 - Série : `serie/serie.json` (nom de la série, couleurs, signature de fin, textes du teaser).
+- Compteurs et pastilles HyperFrames : en tête de `hyperframes/projet/assets/js/serie.js`.
 - Calques Remotion : `remotion/src/charte.ts`.
 - Ouverture et signature en vagues : en tête de `hyperframes/projet/ouverture.html` et de `hyperframes/projet/fin.html` (`:root`).
 
