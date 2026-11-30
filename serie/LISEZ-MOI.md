@@ -20,7 +20,7 @@ RUSHS est le dossier des rushs (par défaut le sous-dossier rushs du dossier cou
 
 Un rush se désigne par l'heure de son nom de fichier : 120000 pour 20260101_120000.mp4. Beaucoup de téléphones filment en 4K, 60 images par seconde, HEVC 10 bits en HDR (HLG) : les scripts convertissent en SDR, 1080x1920, 30 images par seconde.
 
-Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés.
+Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés. Le .bat se relance à chaque nouvel envoi : un rush déjà découpé (tous ses morceaux là, de la bonne taille au total, plus récents que lui) est sauté, et FINI.txt s'efface au début de chaque passage. Garder tous les rushs jusqu'à la version finale : chaque retouche repart alors des rushs.
 
 ## Monter un épisode
 
