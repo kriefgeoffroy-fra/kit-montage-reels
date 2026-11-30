@@ -1,0 +1,52 @@
+{
+ "titre": "Exemple : un compteur qui grimpe jusqu'à 250, posé à 8 s, puis une pastille dont le nombre roule de 0 à 12, posée à 20 s",
+ "note": "t = instant de la première image du calque dans la vidéo. Les réglages de chaque calque sont ceux de reglages.py. Pour refaire un élément déjà gravé, t = première image de l'ancien élément, avec marge 8 et enveloppe 0.0334.",
+ "calques": [
+  {
+   "nom": "compteur-adherents",
+   "t": 8.0,
+   "compteur": {
+    "etapes": [
+     {
+      "t": 0,
+      "de": 0,
+      "a": 250,
+      "duree": 0.72
+     }
+    ],
+    "libelle": "ADHÉRENTS",
+    "couleur_nombre": "couleur_2",
+    "couleur_libelle": "couleur_1",
+    "duree": 2.4
+   }
+  },
+  {
+   "nom": "pastille-nombre",
+   "t": 20.0,
+   "pastille": {
+    "texte": "12 PAR ÉQUIPE",
+    "couleur": "couleur_2",
+    "duree": 1.4,
+    "nombre": {
+     "ligne": 0,
+     "t": 0,
+     "de": 0,
+     "a": 12,
+     "duree": 0.4
+    }
+   }
+  }
+ ],
+ "sons": [
+  {
+   "t": 8.72,
+   "role": "pop",
+   "gain": 0.24
+  },
+  {
+   "t": 20.4,
+   "role": "pop",
+   "gain": 0.2
+  }
+ ]
+}

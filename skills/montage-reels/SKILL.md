@@ -1,11 +1,11 @@
 ---
 name: montage-reels
-description: Monter une vidéo courte et verticale (Reel, Short, TikTok) à partir d'une prise de parole filmée au téléphone ou de rushs d'un tournage, avec le kit kit-montage-reels (ffmpeg et Python) : coupes, zooms, sous-titres mot à mot, texte derrière la tête, bandeaux, chapitres, chute, carte de fin, miniature, teaser, trucages, calques Remotion.
+description: Monter une vidéo courte et verticale (Reel, Short, TikTok) à partir d'une prise de parole filmée au téléphone ou de rushs d'un tournage, avec le kit kit-montage-reels (ffmpeg et Python) : coupes, zooms, sous-titres mot à mot, texte derrière la tête, bandeaux, chapitres, chute, carte de fin, miniature, teaser, trucages, calques animés (HyperFrames).
 ---
 
 # Monter un reel avec kit-montage-reels
 
-Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rushs), recettes (trucages), remotion (calques animés), ia (plans et voix générés), sfx (bruitages). Les scripts existent déjà : on les lance, on ne les réécrit pas. Ce qu'on écrit à chaque vidéo, c'est le plan (plan.py), et pour une série la liste de montage (edl.py).
+Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rushs), recettes (trucages), hyperframes (calques animés : vagues, compteurs, pastilles), remotion (les mêmes compteurs et pastilles, ancienne version), ia (plans et voix générés), sfx (bruitages). Les scripts existent déjà : on les lance, on ne les réécrit pas. Ce qu'on écrit à chaque vidéo, c'est le plan (plan.py), et pour une série la liste de montage (edl.py).
 
 ## Ce que la personne attend en général
 
@@ -129,7 +129,7 @@ Quand un épisode se monte à partir de plusieurs rushs (interview, plans de cou
 ## Trucages, calques et plans générés
 
 - Trucages : recettes/LISEZ-MOI.md. Chaque recette est calée sur un plan précis : reprendre la technique et régler les chiffres pour le nouveau plan.
-- Calques animés (compteurs qui roulent, pastilles) : remotion/LISEZ-MOI.md.
+- Calques animés (compteurs qui roulent, pastilles) : hyperframes/LISEZ-MOI.md. La version Remotion, plus ancienne, est décrite dans remotion/LISEZ-MOI.md.
 - Plans et voix générés par IA : ia/LISEZ-MOI.md. Un plan réaliste généré se livre en variante, dans un fichier à part, avec une étiquette "généré par IA" à l'image pendant tout le plan. Une voix ne se clone qu'avec l'accord de la personne.
 
 ## Trends

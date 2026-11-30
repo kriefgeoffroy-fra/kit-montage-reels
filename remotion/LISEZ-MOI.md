@@ -4,6 +4,10 @@ Remotion fabrique des vidéos en code (React) : chaque animation est écrite, do
 
 Le montage reste celui du kit (ffmpeg et Python) : Remotion rend des calques transparents, poser.py les pose sur la vidéo aux bons instants, avec leurs bruitages.
 
+## Remplacé par HyperFrames pour le compteur et la pastille
+
+Le compteur (CompteurSerie) et le mot qui pope (PastilleSerie) existent aussi dans le dossier hyperframes, portés à l'identique : mêmes réglages, mêmes fichiers d'épisode, mêmes images à quelques pixels de bord près (compteur.html, pastille.html, reglages.py, episode.py). HyperFrames est sous licence libre et rend déjà l'ouverture et la signature : pour un nouveau montage, il suffit. Ce dossier reste pour les vidéos qui ont déjà des calques Remotion.
+
 ## La licence de Remotion
 
 Remotion n'est pas sous licence libre. Il est gratuit pour un particulier, même en usage commercial, et pour une structure de trois personnes au plus ; une entreprise plus grande a besoin d'une licence payante, et les organismes publics comme les établissements d'enseignement ont besoin d'un accord écrit de Remotion. Voir remotion.dev/docs/license avant de vous en servir. La licence change avec la version 5.0 : la relire avant toute montée de version.
