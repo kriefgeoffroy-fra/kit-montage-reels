@@ -191,7 +191,8 @@ fc.append(f"[a0][{idx_sfx}:a]amix=inputs=2:normalize=0:duration=first,alimiter=l
 tmp = f"{OUTDIR}/render.mp4"; OUT = f"{WD}/{P.get('output', P.get('name', 'montage'))}.mp4"
 cmd = ["ffmpeg", "-y", "-v", "error", "-stats"] + inputs + ["-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
        "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
-       "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-flags:a", "+bitexact", "-movflags", "+faststart", "-map_metadata", "-1",
+       "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-ar", "48000", "-flags:a", "+bitexact", "-movflags", "+faststart",
+       "-map_metadata", "-1",
        "-t", f"{TOTAL:.3f}", tmp]
 subprocess.run(cmd, check=True)
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp, "-c", "copy", "-map_metadata", "-1", "-map_metadata:s:v", "-1",
