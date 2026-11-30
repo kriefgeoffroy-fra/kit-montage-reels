@@ -1,5 +1,7 @@
 ﻿# Découpe des rushs trop lourds pour le transfert vers Claude (plus de 400 Mo par fichier).
 # Lancé par « Decouper les gros rushs.bat », posé à côté de lui dans le dossier des rushs : on double-clique sur le .bat.
+# Les rushs peuvent être dans ce dossier ou dans ses sous-dossiers (un par club, par exemple) ; le dossier morceaux et les
+# dossiers Montage final sont laissés de côté.
 # Chaque rush de plus de 400 Mo est copié, sans réencodage, en morceaux de 410 000 000 octets dans le sous-dossier morceaux
 # (20260101_120000.part00.mp4, 20260101_120000.part01.mp4...). Les rushs d'origine ne sont pas modifiés.
 # Les rushs restent dans le dossier jusqu'à la version finale : un rush déjà découpé (tous ses morceaux là, de la bonne
@@ -8,7 +10,11 @@
 $taille = 410000000
 $dest = (New-Item -ItemType Directory -Force -Path morceaux).FullName
 Remove-Item -LiteralPath (Join-Path $dest 'FINI.txt') -ErrorAction SilentlyContinue
-Get-ChildItem -File | Where-Object { $_.Extension -match '^\.(mp4|mov)$' -and $_.Length -gt 400MB } | ForEach-Object {
+Get-ChildItem -File -Recurse | Where-Object {
+  $_.Extension -match '^\.(mp4|mov)$' -and $_.Length -gt 400MB -and
+  -not $_.FullName.StartsWith($dest + '\', [System.StringComparison]::OrdinalIgnoreCase) -and
+  $_.DirectoryName -notmatch '\\Montage final(\\|$)'
+} | ForEach-Object {
   $rush = $_
   $nb = [int][Math]::Ceiling($rush.Length / $taille)
   $total = [long]0
