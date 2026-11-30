@@ -20,7 +20,7 @@ RUSHS est le dossier des rushs (par défaut le sous-dossier rushs du dossier cou
 
 Un rush se désigne par l'heure de son nom de fichier : 120000 pour 20260101_120000.mp4. Beaucoup de téléphones filment en 4K, 60 images par seconde, HEVC 10 bits en HDR (HLG) : les scripts convertissent en SDR, 1080x1920, 30 images par seconde.
 
-Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés. Le .bat se relance à chaque nouvel envoi : un rush déjà découpé (tous ses morceaux là, de la bonne taille au total, plus récents que lui) est sauté, et FINI.txt s'efface au début de chaque passage. Garder tous les rushs jusqu'à la version finale : chaque retouche repart alors des rushs.
+Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés. Les rushs peuvent rester dans un sous-dossier (un par club, par exemple) : le .bat cherche aussi dans les sous-dossiers, sauf morceaux et Montage final. Il se relance à chaque nouvel envoi : un rush déjà découpé (tous ses morceaux là, de la bonne taille au total, plus récents que lui) est sauté, et FINI.txt s'efface au début de chaque passage. Garder tous les rushs jusqu'à la version finale : chaque retouche repart alors des rushs.
 
 ## Monter un épisode
 
@@ -61,6 +61,7 @@ assemble.py garde chaque morceau d'image converti dans pieces/. On fabrique ses 
 - Options de son d'un segment : `gain_abs` (niveau imposé), `son_fin` (le son s'arrête alors que l'image continue) et `son_fondu` (durée de ce fondu, 0,12 s par défaut).
 - Avant de relancer assemble.py sur un montage déjà transcrit, copier timemap.json et words_raw.json dans un autre dossier : transcrire.py en a besoin pour reprendre les segments déjà relus, et assemble.py les écrase.
 - Un rush d'ambiance se relit à la machine avant de servir de nappe (`python3 serie/tw.py RUSH t0 t1`) : une voix inconnue sous l'interview s'entend tout de suite.
+- Une nappe bouclée s'entend comme une boucle dans les moments calmes, et elle sonne faux sous un plan tourné ailleurs (une scène dehors à la fin, par exemple). Prendre un extrait long, garder la nappe basse et l'arrêter avant un tel plan.
 
 ## Pièges
 
