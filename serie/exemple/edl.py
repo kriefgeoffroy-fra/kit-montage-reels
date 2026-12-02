@@ -6,7 +6,7 @@ L = "120000"   # grand rush : l'interview
 SEGS = [
     dict(id="hook",  clip="120500", a=4.00, b=7.60),                                    # ouverture : le geste le plus fort des rushs
     dict(id="title", clip="120800", a=20.00, b=23.30, kind="nat", gain=3.0),             # plan large sous le titre d'ouverture
-    dict(id="intro", clip=L, a=30.00, b=44.80),                                          # la poignée de main va au bout, puis la phrase d'ouverture
+    dict(id="intro", clip=L, a=30.00, b=44.80),                                          # le geste en cours va au bout, puis la phrase d'ouverture
     dict(id="rep1",  clip=L, a=60.00, b=65.50),
     dict(id="rep2",  clip=L, a=70.00, b=81.40, v=dict(z=1.15, cx=0.5, cy=0.15)),        # v : zoom et centre du cadre
     dict(id="suite1", clip=L, a=120.00, b=125.30),

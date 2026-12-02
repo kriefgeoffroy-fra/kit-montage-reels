@@ -44,7 +44,7 @@ Le nombre après @ est l'instant du montage, en secondes, où le calque démarre
 Compteur et mot qui pope :
 
 ```bash
-python3 reglages.py compteur c.json --etape 0:0:250:0.72 --libelle "ADHÉRENTS" --couleur-nombre couleur_2 --couleur-libelle couleur_1 --duree 3
+python3 reglages.py compteur c.json --etape 0:0:250:0.72 --libelle "LIBELLÉ" --couleur-nombre couleur_2 --couleur-libelle couleur_1 --duree 3
 python3 rendre.py compteur --reglages c.json -o compteur.mov            # calque transparent, MOV ProRes 4444
 python3 reglages.py pastille p.json --texte "12 PAR ÉQUIPE" --couleur couleur_2 --duree 1.45 --nombre 0:0:0:12:0.36
 python3 rendre.py pastille --reglages p.json --apercu -o apercu.mp4     # aperçu sur fond d'essai
@@ -64,7 +64,7 @@ Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE e
 - Sur un épisode déjà monté, le nouveau calque ne cache pas l'ancien habillage : l'ancien titre n'est pas au même endroit que la nouvelle ouverture, et le panneau blanc de la signature laisse voir 14 % de ce qu'il y a dessous. D'où le fond propre de remplacer.py, jamais l'ancien habillage sous le nouveau.
 - Quand l'ancien titre est posé sur un plan qui bouge, aucune image propre de ce plan n'existe sous le titre. On refait le plan depuis son rush, avec la conversion et la table de couleur du montage (serie/assemble.py, serie/couleur.py), recalé image par image. Ne jamais figer le plan à la place : l'arrêt se voit. Si le rush manque, le demander.
 - Les bruitages de l'ancien habillage restent dans le son : poser le nouveau calque au même instant que l'ancien, pour que ses pops tombent avec les nouveaux textes, et n'ajouter que ce qui manque.
-- Le son se réencode le moins possible : chaque passage en AAC 192 kb/s avec les réglages par défaut de ffmpeg (substitution de bruit, stéréo d'intensité) remplace une partie des aigus par du souffle, et après trois retouches d'un même épisode un son de gymnase prend un fond bruyant. Les scripts encodent en AAC 256 kb/s avec `-aac_pns 0 -aac_is 0` ; pour une retouche de plus, repartir du son de la version la plus ancienne qui reste.
+- Le son se réencode le moins possible : chaque passage en AAC 192 kb/s avec les réglages par défaut de ffmpeg (substitution de bruit, stéréo d'intensité) remplace une partie des aigus par du souffle, et après trois retouches d'un même épisode un son d'ambiance chargé prend un fond bruyant. Les scripts encodent en AAC 256 kb/s avec `-aac_pns 0 -aac_is 0` ; pour une retouche de plus, repartir du son de la version la plus ancienne qui reste.
 - toc-1.wav contient deux coups : le premier à 0,128 s du début du fichier, un second plus faible à 0,33 s. Posé tel quel à l'instant du contact, le toc s'entend quatre images trop tard. poser.py avance donc le fichier de 0,128 s et le coupe à 0,30 s ; dans un plan de remplacer.py, un quatrième nombre fait la coupe (`["toc-1.wav", 2.072, 0.5, 0.30]` pour un coup à 2,2 s).
 - Un effet qui doit tomber sur une image précise (le contact du ballon à 2,2 s, la 66e image) part 5 ms plus tôt dans la ligne de temps : le temps d'une image peut arriver un cheveu avant sa valeur ronde.
 - Le point de chute du ballon se lit dans la page (place et taille de la pastille `#p3`) : si vous déplacez la signature, il suit la pastille. Le départ du ballon (y = 170 dans `trajet`) est une constante, à déplacer avec les vagues.

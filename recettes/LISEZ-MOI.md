@@ -28,7 +28,7 @@ Prendre l'image qui suit la dernière image du segment précédent, sur la même
 
 ## affiche-detouree : affiche plein écran
 
-affiche.py : l'image se fige, le fond devient flou, couleur 1 à gauche d'une diagonale et couleur 2 à droite, les deux personnes restent nettes avec un liseré blanc, les noms en capitales Anton, la date et l'heure en pastilles. matte.py détoure les deux personnes (u2net passé sur l'image entière puis sur chaque moitié, pour plus de détail). Les retouches du détourage (une personne du fond collée à une épaule, un reflet du parquet) sont propres à l'image d'origine : à refaire à chaque fois.
+affiche.py : l'image se fige, le fond devient flou, couleur 1 à gauche d'une diagonale et couleur 2 à droite, les deux personnes restent nettes avec un liseré blanc, les noms en capitales Anton, la date et l'heure en pastilles. matte.py détoure les deux personnes (u2net passé sur l'image entière puis sur chaque moitié, pour plus de détail). Les retouches du détourage (une personne du fond collée à une épaule, un reflet du sol) sont propres à l'image d'origine : à refaire à chaque fois.
 
 ## fin-musicale : un extrait de musique seul, après la chute
 
@@ -40,7 +40,7 @@ Piège : le limiteur d'ffmpeg retarde le son de la durée de son attaque (5 ms) 
 
 ## clip-ia-au-format : un plan généré, remis à la verticale
 
-Les générateurs de vidéo sortent souvent un clip horizontal (ici 1280x720, 24 images par seconde). suivi.py détoure la personne image par image et écrit une boîte et un centre par image (clip/boites.json) ; recadrer.py en tire un cadre vertical qui suit la personne et garde l'objet de l'action (le panier), agrandit en 1080x1920, cale la vitesse et le son, et pose un éclair blanc sur la coupe. Le segment se pose comme un rush nommé clipia.
+Les générateurs de vidéo sortent souvent un clip horizontal (ici 1280x720, 24 images par seconde). suivi.py détoure la personne image par image et écrit une boîte et un centre par image (clip/boites.json) ; recadrer.py en tire un cadre vertical qui suit la personne et garde la cible du geste, agrandit en 1080x1920, cale la vitesse et le son, et pose un éclair blanc sur la coupe. Le segment se pose comme un rush nommé clipia.
 
 texte-modele.txt est un modèle de texte pour le générateur, avec l'image de départ : décrire l'action pas à pas, la vitesse réelle, la personne (coiffure, vêtements) pour qu'elle reste la même du début à la fin, personne d'autre dans le champ, les sons, ni musique ni texte.
 

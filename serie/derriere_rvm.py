@@ -1,5 +1,5 @@
 """Textes qui passent derrière les têtes, avec un détourage vidéo de personnes (Robust Video Matting, modèle ONNX) à la place
-de u2net : u2net cherche « le » sujet de l'image et décroche dès qu'il y a deux personnes au premier plan et des joueurs
+de u2net : u2net cherche « le » sujet de l'image et décroche dès qu'il y a deux personnes au premier plan et du monde
 derrière. RVM suit les personnes d'une image à l'autre, donc le masque ne clignote plus.
 Écrit les fichiers derriere_<cle>.mp4 attendus par build_serie.py, qui les reprend tels quels s'ils existent.
 À préférer dès qu'il y a deux personnes à l'image. Le modèle (107 Mo) est pris une fois sur GitHub, dans ~/models/rvm.

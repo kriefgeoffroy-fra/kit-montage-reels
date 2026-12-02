@@ -91,7 +91,7 @@ def main():
     p.add_argument("--club", help="nom du club pour l'ouverture, tel qu'il doit s'afficher (mis en capitales)")
     p.add_argument("--info", help="ouverture : ligne facultative sous les vagues, en capitales (la date du match annoncé, par exemple)")
     p.add_argument("--fermeture", choices=FERMETURES, default="rebond", help="fin : la façon de finir sur l'appel à s'abonner")
-    p.add_argument("--reglages", help="compteur, pastille : fichier JSON de reglages.py (ou de kit-montage/remotion/outils)")
+    p.add_argument("--reglages", help="compteur, pastille : fichier JSON de reglages.py (ou de remotion/outils)")
     p.add_argument("--apercu", action="store_true", help="MP4 sur fond d'essai au lieu du calque transparent")
     p.add_argument("--images", action="store_true", help="dossier d'images PNG transparentes au lieu du MOV")
     p.add_argument("-o", "--sortie")

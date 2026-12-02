@@ -1,5 +1,5 @@
 """Plan du teaser : le vrai tir, raté, dans le même cadre que l'épisode (le cadre se resserre sur le panier, sans correction),
-puis la réplique du tireur et un rire hors champ. Image et son du rush, de 1,00 s à 6,07 s."""
+puis la suite du plan. Image et son du rush, de 1,00 s à 6,07 s."""
 import os
 TRAVAIL = os.environ.get("TRAVAIL", os.getcwd())   # dossier de travail de la recette
 import subprocess, numpy as np, sys, wave

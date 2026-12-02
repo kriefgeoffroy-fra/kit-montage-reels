@@ -40,9 +40,9 @@ jobs:
           git init -q -b depot-sons
           git config user.name "Sons Openverse"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          printf '%s\n' "Candidats déposés par l'action « Sons Openverse » le $(TZ=Europe/Paris date '+%d/%m/%Y à %H:%M'), commande lue sur ${GITHUB_REF_NAME}." \
+          printf '%s\n' "Candidats déposés par l'action « Sons Openverse » le $(date -u '+%d/%m/%Y à %H:%M UTC'), commande lue sur ${GITHUB_REF_NAME}." \
             "candidats.json : chaque son, son auteur, sa licence et sa page d'origine ; un dossier par rôle." > LISEZMOI.txt
           git add -A
-          git commit -q -m "Candidats Openverse du $(TZ=Europe/Paris date +%F)"
+          git commit -q -m "Candidats Openverse du $(date -u +%F)"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/depot-sons
           echo "Déposé sur la branche depot-sons : $(git ls-files | wc -l) fichiers, $(du -sh --exclude=.git . | cut -f1)"

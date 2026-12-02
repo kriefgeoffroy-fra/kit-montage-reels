@@ -1,7 +1,7 @@
 ﻿# Installation de WanGP (génération vidéo locale) sur un PC Windows avec carte graphique NVIDIA.
 # Ce script vit dans un dossier WanGP, à côté de « Installer WanGP.bat » : il y écrit son journal (installation.log,
-# etat.txt, installation.json), qu'un agent peut suivre à distance. Les clips générés vont dans « Plans IA », à côté.
-# WanGP lui-même s'installe dans C:\IA (ou D:\IA si C: manque de place).
+# etat.txt, installation.json), qu'un agent peut suivre à distance. Les clips générés vont dans « Clips IA », à côté.
+# WanGP lui-même s'installe dans C:\Outils-IA (ou D:\Outils-IA si C: manque de place).
 # Relançable sans risque : chaque étape déjà faite est sautée ou refaite proprement.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -12,7 +12,7 @@ $Here   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Hub    = Split-Path -Parent $Here
 $Log    = Join-Path $Here 'installation.log'
 $Status = Join-Path $Here 'etat.txt'
-$OutDir = Join-Path $Hub 'Plans IA'
+$OutDir = Join-Path $Hub 'Clips IA'
 $Port   = 7870
 
 $MinGitUrl = 'https://github.com/git-for-windows/git/releases/download/v2.54.0.windows.1/MinGit-2.54.0-64-bit.zip'
@@ -88,17 +88,17 @@ try {
 
     $cDisk = $disks | Where-Object { $_.DeviceID -eq 'C:' }
     $dDisk = $disks | Where-Object { $_.DeviceID -eq 'D:' }
-    $existing = @('C:\IA\WanGP', 'D:\IA\WanGP') | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $existing = @('C:\Outils-IA\WanGP', 'D:\Outils-IA\WanGP') | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($existing) { $Root = Split-Path $existing -Parent }
-    elseif ($cDisk -and $cDisk.FreeSpace -ge 60GB) { $Root = 'C:\IA' }
-    elseif ($dDisk -and $dDisk.FreeSpace -ge 60GB) { $Root = 'D:\IA' }
+    elseif ($cDisk -and $cDisk.FreeSpace -ge 60GB) { $Root = 'C:\Outils-IA' }
+    elseif ($dDisk -and $dDisk.FreeSpace -ge 60GB) { $Root = 'D:\Outils-IA' }
     else {
         $best = $disks | Sort-Object FreeSpace -Descending | Select-Object -First 1
         if ($best.FreeSpace -lt 40GB) {
             Set-State 'ERREUR : pas assez de place sur les disques (40 Go minimum)'
             throw ('Pas assez de place : il faut au moins 40 Go libres (le plus grand espace libre est de {0} Go sur {1}).' -f [math]::Round($best.FreeSpace / 1GB), $best.DeviceID)
         }
-        $Root = $best.DeviceID + '\IA'
+        $Root = $best.DeviceID + '\Outils-IA'
     }
     Write-Log ('Dossier d''installation : {0}' -f $Root)
     $Tools = Join-Path $Root 'outils'
@@ -158,7 +158,7 @@ try {
         Invoke-Step 'Téléchargement du code de WanGP' ('git clone --depth 1 {0} "{1}"' -f $RepoUrl, $W)
     }
 
-    # 4. Installation automatique officielle (profil RTX 30 : PyTorch CUDA 13, Triton, SageAttention, noyaux)
+    # 4. Installation automatique officielle (PyTorch avec CUDA, Triton, SageAttention, noyaux)
     Set-State 'EN COURS : installation de PyTorch et des dépendances (10 à 20 min)'
     Invoke-Step 'Installation automatique de WanGP (la plus longue étape)' ('cd /d "{0}" && "{1}" setup.py install --env uv --auto' -f $W, $Py)
 
@@ -187,7 +187,7 @@ raise SystemExit(0 if ok else 3)
     [IO.File]::WriteAllText($check, $checkCode, $Utf8NoBom)
     Invoke-Step 'Vérification PyTorch et carte graphique' ('"{0}" "{1}"' -f $EnvPy, $check)
 
-    # 6. Dossier de sortie des vidéos : "Plans IA", à côté du dossier WanGP
+    # 6. Dossier de sortie des vidéos : "Clips IA", à côté du dossier WanGP
     $cfgTool = Join-Path $Tools 'regler_sorties.py'
     $cfgCode = @'
 import json, sys

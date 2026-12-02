@@ -11,7 +11,7 @@ Usage : python3 remplacer.py plan.json
 
 Le plan :
 {
-  "source": "Episode_Instagram.mp4", "sortie": "Episode_Instagram_vagues.mp4", "crf": 19,
+  "source": "episode.mp4", "sortie": "episode_vagues.mp4", "crf": 19,
   "ouverture": {
     "calque": "ouverture.mov",          rendu par rendre.py
     "depart": 150,                      image de la source où le calque démarre
@@ -158,7 +158,7 @@ def dossier_sons():
     for d in (os.environ.get("SFX"), os.path.expanduser("~/sfx"), os.path.join(ICI, "..", "sfx")):
         if d and os.path.exists(os.path.join(d, "toc-1.wav")):
             return d
-    sys.exit("bruitages introuvables (~/sfx ou kit-montage/sfx)")
+    sys.exit("bruitages introuvables (~/sfx ou dossier sfx du kit)")
 
 
 def main():

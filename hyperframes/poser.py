@@ -20,7 +20,7 @@ SONS_OUVERTURE = [("whoosh-2.wav", 0.00, 0.8), ("pop-1.wav", 0.18, 0.7), ("toc-1
 SONS_FIN = [("whoosh-3.wav", 0.00, 0.8), ("pop-1.wav", 1.00, 0.6), ("toc-1.wav", 1.02, 1.0, "ballon"), ("pop-2.wav", 1.14, 0.6), ("pop-1.wav", 1.28, 0.6),
             ("toc-1.wav", 2.20, 1.0, "ballon"), ("pop-1.wav", 2.215, 0.9, "ballon")]      # le ballon retombe sur la pastille, qui saute
 # Un toc tombe sur l'instant donné : toc-1.wav a son coup à 0,128 s du début du fichier et un second coup, plus faible, à 0,33 s.
-# Le fichier est donc avancé de 0,128 s et coupé à 0,30 s (mesuré le 30/11/2026 ; avant, le toc s'entendait quatre images après le contact).
+# Le fichier est donc avancé de 0,128 s et coupé à 0,30 s (mesuré sur un rendu ; avant, le toc s'entendait quatre images après le contact).
 TOC_ATTAQUE, TOC_COUPE = 0.128, 0.30
 
 

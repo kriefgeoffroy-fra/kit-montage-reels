@@ -1,4 +1,4 @@
-"""Couleurs d'un lieu à l'éclairage très coloré (gymnase aux lampes jaunes) : conversion HLG (BT.2020) -> SDR (BT.709) avec
+"""Couleurs d'un lieu à l'éclairage très coloré (des lampes jaunes, par exemple) : conversion HLG (BT.2020) -> SDR (BT.709) avec
 balance des blancs, rangée dans une table 3D (.cube) que assemble.py et teaser.py appliquent par rush (LUTS dans l'EDL).
 La conversion habituelle des scripts garde la dominante du lieu et sature les jaunes ; celle-ci neutralise le blanc, calme
 les jaunes, ramène au blanc les zones brûlées. rendre() sert aux aperçus comme à la table : ce qu'on voit est ce qui sera rendu.
@@ -6,7 +6,7 @@ Usage :
   python3 couleur.py mesurer RUSH SECONDES x0 y0 x1 y1     zone qui devrait être blanche (fractions de l'image) -> rapports R/V et B/V
   python3 couleur.py table SORTIE.cube RV BV [--part 0.92] [--jaune 0.38] [--expo 0.82] [--brule 0.86 0.97] [--rouge 1.0]
   python3 couleur.py apercu RUSH SECONDES TABLE.cube SORTIE.jpg
-Réglages rodés sur un gymnase aux lampes jaunes (RV 1.28, BV 0.40) : ce sont les valeurs par défaut.
+Réglages rodés sous des lampes jaunes (RV 1.28, BV 0.40) : ce sont les valeurs par défaut.
 --rouge multiplie le gain du rouge, pour un rush que le téléphone a réglé autrement que les autres (par exemple 0.84).
 --brule a b : niveaux du signal d'origine entre lesquels une zone brûlée redevient blanche (0.78 0.91 pour un visage très éclairé)."""
 import os, sys, subprocess

@@ -2,7 +2,7 @@
 
 Usage :
   python3 outils/pastille.py reglages.json --texte "12 PAR GROUPE" --couleur couleur_2 --duree 1.4 \
-      [--nombre 0:0:0:14:0.5] [--cy 1130] [options]
+      [--nombre 0:0:0:12:0.5] [--cy 1130] [options]
 
 --nombre LIGNE:T:DE:A:DUREE fait rouler le nombre de la ligne LIGNE de DE à A, à partir de T (secondes depuis
 le début du calque), en DUREE secondes. Plusieurs lignes : séparer par \\n dans --texte.
