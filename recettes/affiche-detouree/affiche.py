@@ -14,7 +14,7 @@ COULEUR_1, COULEUR_2, ENCRE, ETIQUETTE, BLANC = (78, 205, 196), (255, 107, 107),
 # ------------------------------------------------------------------ les textes (à remplacer)
 NIVEAU = "NIVEAU"
 EQUIPE, CONTRE, ADVERSAIRE = "ÉQUIPE A", "CONTRE", "ÉQUIPE B"
-DATE, HEURE, MENTION = "JOUR ET DATE", "HEURE", "À DOMICILE"
+DATE, HEURE, MENTION = "JOUR ET DATE", "HEURE", "LIEU"
 SRC, MATTE = f"{TRAVAIL}/affiche/image.png", f"{TRAVAIL}/affiche/matte.png"
 
 
@@ -105,8 +105,8 @@ class Affiche:
         self.src = cv2.imread(SRC).astype(np.float32)
         m = cv2.imread(MATTE, cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
         lum = cv2.cvtColor(self.src.astype(np.uint8), cv2.COLOR_BGR2GRAY)
-        b1 = m[355:505, 262:345]; b1[lum[355:505, 262:345] > 75] = 0       # une personne du fond, collée à l'épaule de l'invité (lui est en sombre)
-        m[918:966, 655:742] = 0                                            # un reflet du parquet collé à la hanche de l'autre personne
+        b1 = m[355:505, 262:345]; b1[lum[355:505, 262:345] > 75] = 0       # une personne du fond, collée à une épaule
+        m[918:966, 655:742] = 0                                            # un reflet du sol, collé à une hanche
         nb, lab, st, _ = cv2.connectedComponentsWithStats((m > 0.5).astype(np.uint8), 8)
         garde = np.zeros(m.shape, np.uint8)
         for k in sorted(range(1, nb), key=lambda k: -st[k, cv2.CC_STAT_AREA])[:2]: garde |= (lab == k).astype(np.uint8)

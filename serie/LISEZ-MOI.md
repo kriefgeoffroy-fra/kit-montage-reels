@@ -20,7 +20,7 @@ RUSHS est le dossier des rushs (par défaut le sous-dossier rushs du dossier cou
 
 Un rush se désigne par l'heure de son nom de fichier : 120000 pour 20260101_120000.mp4. Beaucoup de téléphones filment en 4K, 60 images par seconde, HEVC 10 bits en HDR (HLG) : les scripts convertissent en SDR, 1080x1920, 30 images par seconde.
 
-Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés. Les rushs peuvent rester dans un sous-dossier (un par club, par exemple) : le .bat cherche aussi dans les sous-dossiers, sauf morceaux et Montage final. Il se relance à chaque nouvel envoi : un rush déjà découpé (tous ses morceaux là, de la bonne taille au total, plus récents que lui) est sauté, et FINI.txt s'efface au début de chaque passage. Garder tous les rushs jusqu'à la version finale : chaque retouche repart alors des rushs.
+Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés. Les rushs peuvent rester dans un sous-dossier (un par tournage, par exemple) : le .bat cherche aussi dans les sous-dossiers, sauf morceaux et Exports (les vidéos finies). Il se relance à chaque nouvel envoi : un rush déjà découpé (tous ses morceaux là, de la bonne taille au total, plus récents que lui) est sauté, et FINI.txt s'efface au début de chaque passage. Garder tous les rushs jusqu'à la version finale : chaque retouche repart alors des rushs.
 
 ## Monter un épisode
 
@@ -34,7 +34,7 @@ Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie 
 
 ## Le teaser
 
-Une story verticale de huit secondes, à publier la veille de la sortie avec le sticker compte à rebours d'Instagram.
+Une story verticale de huit secondes, à publier avant la sortie, par exemple avec le sticker compte à rebours d'Instagram.
 
 - Les plans viennent des rushs, pas du montage final, qui porte déjà les sous-titres, les chapitres et la barre de progression. Trois plans d'action d'une seconde et demie, puis un plan large d'au moins 3,2 secondes qui continue sous le carton de fin.
 - Le sujet de l'épisode n'apparaît pas. L'accroche se règle dans serie.json ou dans ep/teaser.py (ACCROCHE).
@@ -46,7 +46,7 @@ Une story verticale de huit secondes, à publier la veille de la sortie avec le 
 
 ## Quand le lieu complique l'image ou le son
 
-- Image trop jaune (gymnase, éclairage coloré). `python3 serie/couleur.py mesurer RUSH SECONDES x0 y0 x1 y1` mesure une zone qui devrait être blanche, `python3 serie/couleur.py table ep/couleur/lieu.cube RV BV` fabrique la table de couleur, `python3 serie/couleur.py apercu RUSH SECONDES TABLE.cube image.jpg` la montre sur une image. L'EDL la donne par rush : `LUTS = {"120000": "/chemin/lieu.cube"}`. Comparer les rushs entre eux : le téléphone ne règle pas toujours sa balance des blancs de la même façon (`--rouge`). Regarder un visage très éclairé avant de valider (`--brule 0.78 0.91`).
+- Image trop jaune (éclairage coloré). `python3 serie/couleur.py mesurer RUSH SECONDES x0 y0 x1 y1` mesure une zone qui devrait être blanche, `python3 serie/couleur.py table ep/couleur/lieu.cube RV BV` fabrique la table de couleur, `python3 serie/couleur.py apercu RUSH SECONDES TABLE.cube image.jpg` la montre sur une image. L'EDL la donne par rush : `LUTS = {"120000": "/chemin/lieu.cube"}`. Comparer les rushs entre eux : le téléphone ne règle pas toujours sa balance des blancs de la même façon (`--rouge`). Regarder un visage très éclairé avant de valider (`--brule 0.78 0.91`).
 - Voix dans un lieu bruyant. `python3 serie/voix_nette.py RUSH [RUSH ...]` écrit c<rush>/audio48k_net.wav : crêtes écrêtées réparées, bruit baissé de 18 dB au plus, timbre rééquilibré. Avec `VOIX_NETTE = True` dans l'EDL, les segments de parole prennent ce fichier. Le son final se fait alors avec `python3 serie/mixage.py ep SORTIE.mp4`, après le rendu.
 - Voix sur un plan de coupe. Le son d'un plan de coupe passe sous l'interview. `python3 serie/voix_nette.py --voix RUSH t0 t1` dit si quelqu'un parle près du téléphone ; dans ce cas, garder l'image et prendre le son d'un autre plan (`nat_clip`, `nat_a`).
 - Texte derrière les têtes quand il y a du monde. Le détourage du kit cherche un seul sujet. Avec deux personnes au premier plan et d'autres derrière, `python3 serie/derriere_rvm.py ep/plan.py` calcule les mêmes fichiers avec un détourage vidéo stable d'une image à l'autre (Robust Video Matting, GPL-3.0, téléchargé à la première utilisation), puis `build_serie.py ... fin` pour la signature.
@@ -61,7 +61,7 @@ assemble.py garde chaque morceau d'image converti dans pieces/. On fabrique ses 
 - Options de son d'un segment : `gain_abs` (niveau imposé), `son_fin` (le son s'arrête alors que l'image continue) et `son_fondu` (durée de ce fondu, 0,12 s par défaut).
 - Avant de relancer assemble.py sur un montage déjà transcrit, copier timemap.json et words_raw.json dans un autre dossier : transcrire.py en a besoin pour reprendre les segments déjà relus, et assemble.py les écrase.
 - Un rush d'ambiance se relit à la machine avant de servir de nappe (`python3 serie/tw.py RUSH t0 t1`) : une voix inconnue sous l'interview s'entend tout de suite.
-- Une nappe bouclée s'entend comme une boucle dans les moments calmes, et elle sonne faux sous un plan tourné ailleurs (une scène dehors à la fin, par exemple). Prendre un extrait long, garder la nappe basse et l'arrêter avant un tel plan.
+- Une nappe bouclée s'entend comme une boucle dans les moments calmes, et elle sonne faux sous un plan tourné ailleurs. Prendre un extrait long, garder la nappe basse et l'arrêter avant un tel plan.
 
 ## Pièges
 

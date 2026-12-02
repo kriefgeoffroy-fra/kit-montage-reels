@@ -4,7 +4,7 @@ Un kit pour monter des vidéos courtes et verticales (Reels, Shorts, TikTok) ave
 
 Tout tourne avec ffmpeg et Python, sans abonnement ni service payant. Les modèles (transcription, détourage) sont téléchargés une fois et tournent sur le processeur.
 
-Le kit a servi à monter de vraies vidéos publiées chaque semaine, et les réglages comme les pièges notés dans le skill viennent de là.
+Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les pièges notés dans le skill viennent de là.
 
 ## Ce qu'il sait faire
 
@@ -12,9 +12,9 @@ Le kit a servi à monter de vraies vidéos publiées chaque semaine, et les rég
 - Choisir l'accroche : trois ouvertures de familles différentes, chacune en trois couches (première image, phrase dite, texte à l'écran), puis un contrôle des trois premières secondes du rendu.
 - Transcrire en français : Parakeet en plusieurs passes, qui garde le bloc le mieux transcrit quand le modèle bascule en anglais, et Whisper en relecture si besoin.
 - Faire passer un mot en grand derrière la personne, grâce à un détourage image par image.
-- Tenir une série d'épisodes à la même charte : titre d'ouverture, cartons de nom, pastilles, signature de fin, miniature, teaser de la veille pour les stories.
+- Tenir une série d'épisodes à la même charte : titre d'ouverture, cartons de nom, pastilles, signature de fin, miniature, teaser pour les stories.
 - Animer l'ouverture et la signature de la série avec HyperFrames : deux vagues qui ondulent et un ballon en 3D qui rebondit dessus. Elles se posent aussi sur un épisode déjà monté, à la place de l'ancien habillage.
-- Rattraper un lieu difficile : gymnase aux lampes jaunes, voix dans le bruit, deux personnes au premier plan avec du monde derrière.
+- Rattraper un lieu difficile : lampes jaunes, voix dans le bruit, deux personnes au premier plan avec du monde derrière.
 - Truquer une image (recettes) : un ballon qui rentre dans le panier, un arrêt sur image avec émoji, une affiche détourée, une fin musicale, un clip généré par IA remis au format vertical.
 - Animer des calques avec HyperFrames : compteurs qui roulent, pastilles qui claquent, éclats et reflets. Les mêmes existent en Remotion (dossier remotion).
 - Poser des bruitages libres de droits (CC0), calés sur l'impact.

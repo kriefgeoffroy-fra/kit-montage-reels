@@ -15,7 +15,7 @@ const dureePastille: CalculateMetadataFunction<PastilleSerieProps> = ({props}) =
 
 // Exemple affiché dans le studio : un mot avec un nombre qui roule.
 const exemplePastille: PastilleSerieProps = {
-  lignes: [{texte: '12 PAR GROUPE', largeur: 807}],
+  lignes: [{texte: '12 PAR GROUPE', largeur: 776}],
   hauteur: 140,
   pas: 131,
   couleur: 'couleur_2',
@@ -26,7 +26,7 @@ const exemplePastille: PastilleSerieProps = {
   marge: 0,
   enveloppe: 0,
   decalLigne: 0.07,
-  nombre: {ligne: 0, t: 0, de: 0, a: 14, duree: 0.5},
+  nombre: {ligne: 0, t: 0, de: 0, a: 12, duree: 0.5},
   fin: 1.6,
   sortie: 0.16,
   eclat: true,
@@ -44,9 +44,9 @@ const exemple: CompteurSerieProps = {
   cyLibelle: 1189,
   size: 150,
   sizeLibelle: 74,
-  largeur: 400,
+  largeur: 381,
   hauteur: 219,
-  largeurLibelle: 486,
+  largeurLibelle: 307,
   hauteurLibelle: 108,
   rot: -3,
   rotLibelle: 1.8,

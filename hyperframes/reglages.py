@@ -5,7 +5,7 @@ Remotion qu'ils remplacent (remotion/outils/compteur.py et pastille.py) : un fic
 pour l'un sert à l'autre.
 
 Usage :
-  python3 reglages.py compteur reglages.json --etape 0:0:250:0.72 --libelle "ADHÉRENTS" \\
+  python3 reglages.py compteur reglages.json --etape 0:0:250:0.72 --libelle "LIBELLÉ" \\
       --couleur-nombre couleur_2 --couleur-libelle couleur_1 --duree 3.0 [--fin 2.84] [options]
   python3 reglages.py pastille reglages.json --texte "12 PAR ÉQUIPE" --couleur couleur_2 --duree 1.4 \\
       [--nombre 0:0:0:12:0.5] [--cy 1130] [options]

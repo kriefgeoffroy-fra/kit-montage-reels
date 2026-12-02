@@ -7,7 +7,7 @@ Même fichier d'épisode que l'outil Remotion qu'il remplace (remotion/outils/ep
 a son nom, l'instant de sa première image dans la vidéo (t, en secondes) et les réglages d'un compteur ou d'une
 pastille (ceux de reglages.py) ; "sons" liste les bruitages du kit à ajouter (rôle, instant de l'impact, gain).
 Exemples dans episodes/. Les calques ne se rendent qu'une fois (rendus/<épisode>/<calque>.mov), puis se posent sur
-chaque vidéo : la version Instagram et la version LinkedIn d'un épisode ont les mêmes temps jusqu'à la fin.
+chaque vidéo : deux versions d'un même épisode (une par réseau, par exemple) ont les mêmes temps jusqu'à la fin.
 
 Le son d'origine est gardé tel quel s'il n'y a pas de bruitage à ajouter, sinon il est réencodé une seule fois en
 AAC 256 kb/s sans substitution de bruit. Export du kit : H.264 high, CRF 18, 30 i/s, puis remux sans métadonnées

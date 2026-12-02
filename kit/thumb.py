@@ -23,7 +23,7 @@ zw, zh = int(W * Z), int(H * Z); x0 = (zw - W) // 2
 rgb = cv2.resize(rgb, (zw, zh), interpolation=cv2.INTER_LANCZOS4)[0:H, x0:x0 + W]
 m8 = cv2.resize(m8, (zw, zh))[0:H, x0:x0 + W]
 occ = np.asarray(Image.fromarray(m8).filter(ImageFilter.GaussianBlur(1.0))).astype(np.float32) / 255.0
-band = occ[:, 340:740]                                   # bande centrale : évite le siège et les montants
+band = occ[:, 340:740]                                   # bande centrale : évite les bords de l'image
 rows = np.where((band > 0.5).sum(axis=1) > 40)[0]; head_top = int(rows.min()) if len(rows) else 600
 print("haut de la tête à y =", head_top, "(si < 420 : choisir une autre image ou augmenter le zoom)")
 head_top = max(head_top, 420)

@@ -1,4 +1,4 @@
-"""Teaser d'un épisode de série : une story verticale de huit secondes, pour la veille de la sortie.
+"""Teaser d'un épisode de série : une story verticale de huit secondes, à publier avant la sortie.
 Trois ou quatre plans d'action pris dans les rushs, donc sans sous-titres ni habillage, et sans dévoiler le sujet. Une accroche en
 pastilles, puis le dernier plan continue, se floute et laisse la place au carton de fin (serie.json, « teaser »). Un sticker Instagram reste affiché
 pendant toute la story : la place du compte à rebours, sous le milieu de l'image, ne reçoit donc aucun texte du début à la fin.
@@ -33,8 +33,8 @@ OUTDIR = f"{WD}/teaser"; os.makedirs(OUTDIR, exist_ok=True)
 
 # ------------------------------------------------------------------ ce qui ne change pas d'un teaser à l'autre
 SERIE = C.NOM_SERIE
-FIN = [tuple(l) for l in C.REGLAGES.get("teaser", {}).get("fin", [("RENDEZ-VOUS", 150), ("DEMAIN", 300)])]   # gabarit du titre d'ouverture
-ACCROCHE = getattr(T, "ACCROCHE", C.REGLAGES.get("teaser", {}).get("accroche", "DEVINEZ\nOÙ ON EST ?"))
+FIN = [tuple(l) for l in C.REGLAGES.get("teaser", {}).get("fin", [("RENDEZ-VOUS", 150), ("BIENTÔT", 300)])]   # gabarit du titre d'ouverture
+ACCROCHE = getattr(T, "ACCROCHE", C.REGLAGES.get("teaser", {}).get("accroche", "NOUVEL\nÉPISODE"))
 FIN_DUR = getattr(T, "FIN_DUR", 2.8)             # durée du carton de fin
 POUSSEE = 0.05                                   # zoom avant de chaque plan, sur sa durée
 MARGE = 1.10                                     # les plans sont lus 10 % plus grands : la poussée ne grossit jamais un pixel

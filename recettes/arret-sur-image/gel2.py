@@ -1,10 +1,10 @@
-"""Arrêt sur image de la fin : la personne vient de rater son tir et se retourne en riant, l'image se fige sous la pastille de la chute.
-Entrée : gel2/fin_1080.npy (images du rush 120100 à partir de 486,585 s, même grille que le segment s8b). Sortie : gel2/gel2.npy (27 images).
+"""Arrêt sur image de la fin, sur un rire : l'image se fige sous la pastille de la chute.
+Entrée : gel2/fin_1080.npy (images du rush 120100 à partir de 486,585 s, même grille que le segment précédent). Sortie : gel2/gel2.npy (27 images).
 Lancer depuis le dossier de travail : python3 gel2/gel2.py"""
 import numpy as np, cv2
 
 W, H, N = 1080, 1920, 27
-K = 30                                   # image figée : 486,585 + 30/30 = 487,585 s, celle qui suit la dernière image de s8b
+K = 30                                   # image figée : 486,585 + 30/30 = 487,585 s, celle qui suit la dernière image du segment précédent
 AX, AY = 800.0, 855.0                    # le visage : le cadre se resserre autour
 SRC = np.load("gel2/fin_1080.npy", mmap_mode="r")[K]
 

@@ -1,6 +1,6 @@
-"""Voix d'un lieu bruyant (gymnase) : crêtes écrêtées réparées, bruit du lieu atténué (modèle DPDFNet 48 kHz, lancé par
+"""Voix d'un lieu bruyant : crêtes écrêtées réparées, bruit du lieu atténué (modèle DPDFNet 48 kHz, lancé par
 sherpa-onnx), timbre rééquilibré vers la courbe moyenne de la parole. Écrit c<rush>/audio48k_net.wav, que assemble.py prend
-pour les segments de parole quand l'EDL porte VOIX_NETTE = True ; les plans de jeu et la nappe gardent le son d'origine.
+pour les segments de parole quand l'EDL porte VOIX_NETTE = True ; les plans d'action et la nappe gardent le son d'origine.
 Usage : python3 voix_nette.py RUSH[:limite[:eq]] ...        limite : plafond d'atténuation du bruit en dB (18 par défaut, 10 pour
                                                              un lieu calme) ; eq : part de l'écart de timbre corrigée (0,6)
         python3 voix_nette.py --voix RUSH t0 t1             dit si quelqu'un parle près du téléphone dans cette plage d'un rush

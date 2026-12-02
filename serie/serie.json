@@ -14,7 +14,7 @@
     "pastilles": [["votre-site.fr", "site"], ["@votre.compte", "couleur_1"], ["Abonnez-vous", "couleur_2"]]
   },
   "teaser": {
-    "accroche": "DEVINEZ\nOÙ ON EST ?",
-    "fin": [["RENDEZ-VOUS", 150], ["DEMAIN", 300]]
+    "accroche": "NOUVEL\nÉPISODE",
+    "fin": [["RENDEZ-VOUS", 150], ["BIENTÔT", 300]]
   }
 }

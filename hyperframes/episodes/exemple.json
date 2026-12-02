@@ -3,7 +3,7 @@
  "note": "t = instant de la première image du calque dans la vidéo. Les réglages de chaque calque sont ceux de reglages.py. Pour refaire un élément déjà gravé, t = première image de l'ancien élément, avec marge 8 et enveloppe 0.0334.",
  "calques": [
   {
-   "nom": "compteur-adherents",
+   "nom": "compteur",
    "t": 8.0,
    "compteur": {
     "etapes": [
@@ -14,7 +14,7 @@
       "duree": 0.72
      }
     ],
-    "libelle": "ADHÉRENTS",
+    "libelle": "LIBELLÉ",
     "couleur_nombre": "couleur_2",
     "couleur_libelle": "couleur_1",
     "duree": 2.4
