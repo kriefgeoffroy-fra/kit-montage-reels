@@ -32,6 +32,11 @@ Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie 
 6. Miniature. Un fichier de textes comme exemple/miniature.json, puis `python3 serie/miniature.py ep/miniature.json RUSH@secondes Miniature` : versions 9:16 et 4:5, image prise dans le rush et convertie en SDR (un fichier image marche aussi). Choisir un moment vivant.
 7. Teaser. Écrire ep/teaser.py sur le modèle de exemple/teaser.py, puis `python3 serie/teaser.py ep/teaser.py` : le fichier du teaser et ep/teaser/planche.jpg pour le contrôler. Les textes incrustés sont listés dans ep/textes_teaser.txt.
 
+## Deux règles de travail
+
+- Un outil ou un réglage nouveau sert à l'épisode suivant. Un épisode déjà validé reste tel quel : le refaire pour l'aligner coûte un réencodage de plus, et chaque passage du son en AAC avec les réglages par défaut de ffmpeg remplace une partie des aigus par du souffle.
+- Pour chaque épisode, garder un master propre et les pistes de son à part : l'image montée sans habillage ni musique (ep/source_edit.mov, qui porte la voix et l'ambiance), la musique, et les bruitages (ep/<name>/sfx.wav). Une retouche repart alors du master et ne s'encode qu'une fois.
+
 ## Le teaser
 
 Une story verticale de huit secondes, à publier avant la sortie, par exemple avec le sticker compte à rebours d'Instagram.
@@ -62,6 +67,16 @@ assemble.py garde chaque morceau d'image converti dans pieces/. On fabrique ses 
 - Avant de relancer assemble.py sur un montage déjà transcrit, copier timemap.json et words_raw.json dans un autre dossier : transcrire.py en a besoin pour reprendre les segments déjà relus, et assemble.py les écrase.
 - Un rush d'ambiance se relit à la machine avant de servir de nappe (`python3 serie/tw.py RUSH t0 t1`) : une voix inconnue sous l'interview s'entend tout de suite.
 - Une nappe bouclée s'entend comme une boucle dans les moments calmes, et elle sonne faux sous un plan tourné ailleurs. Prendre un extrait long, garder la nappe basse et l'arrêter avant un tel plan.
+
+## Zone utile d'Instagram
+
+Sur un reel en 1080 x 1920, Instagram recouvre le bas de l'image (légende, compte, bandeau du son), la droite (boutons) et le haut. Rien d'important sous y = 1440, dans les 230 px de droite (x > 850) ni au-dessus de y = 230. La charte s'y tient :
+
+- Carton de nom : de y = 1240 à 1415, à partir de x = 64 (Y_CARTON dans charte.py, valeur par défaut de carton_nom). Un nom ou une activité trop longs rapetissent pour s'arrêter avant x = 850.
+- Sous-titres : centrés sur y = 1400. Pendant un carton de nom, ils passent au-dessus, sur y = 1120 (Y_SOUS_TITRES_CARTON, valeur par défaut de caption_y_low).
+- Signature de fin (fin.py et ../hyperframes/projet/fin.html) : remontée de 120 px (REMONTEE). Le nom et l'activité ont leur ligne de base sur 907 et 973 ; les pastilles vont de 1041 à 1134, de 1157 à 1250 et de 1272 à 1365, et la dernière, grossie par le rebond du ballon, de 1265 à 1372. Sans cette remontée, l'appel à s'abonner tombait de 1391 à 1485, à cheval sur la bande du bas.
+- Le nom et l'activité de la signature sont centrés : au-delà de 620 px de large (environ 13 lettres pour le nom, 35 signes pour l'activité), ils entrent dans la bande de droite.
+- Dans un plan d'épisode, ne pas forcer `y=` sur le carton ni `caption_y_low` : les valeurs par défaut suivent la charte (exemple/plan.py).
 
 ## Pièges
 

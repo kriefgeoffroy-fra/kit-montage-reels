@@ -57,7 +57,7 @@ PLAN = {
     "behind": DERRIERE,
     "fin": {"t0": T_FIN, "dur": round(MAIN_T - T_FIN, 4)},
     "captions": True, "caption_y": 1400, "caption_px": 58, "caption_hl": C.COULEUR_2,
-    "captions_low": [(c[0] - 0.1, c[1] + 0.1) for c in CARTONS], "caption_y_low": 1290,
+    "captions_low": [(c[0] - 0.1, c[1] + 0.1) for c in CARTONS], "caption_y_low": C.Y_SOUS_TITRES_CARTON,   # au-dessus du carton
     "corrections": [], "caption_stops": [E("hook"), E("suite2")],          # pas de sous-titre qui déborde sur le titre ni sur le plan de fin
     "progress_bar": True, "bar_color": C.COULEUR_2, "bar_end": SEG["fin"]["out_a"],
     "sfx": [(t_titre + 0.12, "whoosh", 0.26), (t_titre + 0.50, "pop", 0.30)]
@@ -68,7 +68,7 @@ PLAN = {
 
 def extra(a, m, MAIN, TOTAL):
     C.titre(a, t_titre + 0.12, E("title") - 0.05, NOM, TITRE, y=300)
-    for c in CARTONS: C.carton_nom(a, *c, y=1410)
+    for c in CARTONS: C.carton_nom(a, *c)          # haut à C.Y_CARTON (1240), dans la zone utile d'Instagram
     for t, dur, texte, y, coul in POPS: C.pastille(a, t, dur, texte, 540, y, couleur=coul)
     for texte, t0, t1 in TAGS: C.chapitre(a, t0, t1, texte)
     C.liste(a, LISTE, E("suite2") - 0.1)
