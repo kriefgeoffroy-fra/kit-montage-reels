@@ -27,12 +27,12 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
 .clip { position: absolute; inset: 0; }
 #apercu, #vagues, #balle { width: 1080px; height: 1920px; }
 #apercu { z-index: 0; } #vagues { z-index: 1; } #textes { z-index: 2; } #balle { z-index: 3; }
-.nom { position: absolute; left: 0; width: 1080px; top: 946px; text-align: center; font-weight: 800; font-size: 95px; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
-.fonction { position: absolute; left: 0; width: 1080px; top: 1064px; text-align: center; font-weight: 500; font-size: 34px; line-height: 1; white-space: nowrap; }
+.nom { position: absolute; left: 0; width: 1080px; top: 826px; text-align: center; font-weight: 800; font-size: 95px; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
+.fonction { position: absolute; left: 0; width: 1080px; top: 944px; text-align: center; font-weight: 500; font-size: 34px; line-height: 1; white-space: nowrap; }
 .pastille { position: absolute; left: 306px; width: 467px; height: 93px; border-radius: 47px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 39px; line-height: 1; }
-.p1 { top: 1161px; background: #fff; box-shadow: inset 0 0 0 4px var(--encre); }
-.p2 { top: 1277px; background: var(--couleur-1); font-size: 38px; }
-.p3 { top: 1392px; background: var(--couleur-2); --ombre: 0; isolation: isolate; }
+.p1 { top: 1041px; background: #fff; box-shadow: inset 0 0 0 4px var(--encre); }
+.p2 { top: 1157px; background: var(--couleur-1); font-size: 38px; }
+.p3 { top: 1272px; background: var(--couleur-2); --ombre: 0; isolation: isolate; }
 #p3a, #p3b { display: block; flex: none; white-space: pre; }
 #p3b { width: 0; opacity: 0; overflow: hidden; padding: 14px 0; margin: -14px 0; }   /* la marge garde la virgule et le j entiers */
 .p3::before { content: ""; position: absolute; inset: 0; border-radius: 47px; box-shadow: 0 16px 30px rgba(26, 26, 46, .30); opacity: var(--ombre); z-index: -1; }
@@ -63,9 +63,13 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
   if (V.suite != null) document.getElementById("p3b").textContent = V.suite;      // une suite vide : la pastille saute sans s'élargir
 
   // --- les vagues de la signature : même tracé que serie/fin.py, désormais vivantes ---
+  // Toute la signature est remontée de 120 px pour rester dans la zone utile d'Instagram (rien d'important sous
+  // y = 1440) : vagues, nom, fonction et pastilles (dans la feuille de style : 826, 944, 1041, 1157, 1272 au lieu de
+  // 946, 1064, 1161, 1277, 1392), départ du ballon.
+  var REMONTEE = 120;
   // trois bords ondulés tous les 6 px, mêmes valeurs que serie/fin.py : haut de la vague 1, jonction, bas de la vague 2
   function onde(base, amp, phase) { var out = []; for (var x = 0; x <= 1080; x += 6) out.push(base + amp * Math.sin(2 * Math.PI * x / 1080 / 1.6 + phase)); return out; }
-  var HB = onde(395, 45, 0.6), JO = onde(600, 45, 0.9), BV = onde(800, 35, 1.2);
+  var HB = onde(395 - REMONTEE, 45, 0.6), JO = onde(600 - REMONTEE, 45, 0.9), BV = onde(800 - REMONTEE, 35, 1.2);
   var D = 820, TI = 1.02, XI = 700;
   function ressort(t) { return t <= 0 ? 0 : 1 - Math.exp(-8 * t) * Math.cos(6 * t); }
   function sortie(t) { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); }
@@ -166,10 +170,11 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
   var b = Balles.creer(document.getElementById("balle"), 1080, 1920);
   var R = 104;
   function yContact() { var i = Math.round(XI / 6); return HB[i] - R; }
+  var Y0 = 170 - REMONTEE;                                              // départ du ballon, remonté avec les vagues
   function trajet(t) {
     if (t < 0.30) return null;
     var yc = yContact();
-    if (t <= TI) { var u = t - 0.30, a = (yc - 170 + 250 * 0.72) / (0.72 * 0.72); return { x: -120 + 820 / 0.72 * u, y: 170 - 250 * u + a * u * u, angle: 9 * t }; }
+    if (t <= TI) { var u = t - 0.30, a = (yc - Y0 + 250 * 0.72) / (0.72 * 0.72); return { x: -120 + 820 / 0.72 * u, y: Y0 - 250 * u + a * u * u, angle: 9 * t }; }
     var v = t - TI;
     var c = chute(yc);
     if (t <= TP) return { x: XI + c.vx * v, y: yc + c.vy * v + 0.5 * PESANTEUR * v * v, angle: 9 * TI - 5 * v };

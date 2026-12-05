@@ -69,7 +69,7 @@ if P.get("captions"):
             if c0 < stop < c1: c1 = stop - 0.02
         y = P.get("caption_y", 1400)
         if any(u0 <= c0 <= u1 for u0, u1 in UP): y = P.get("caption_y_up", 360)
-        elif any(u0 <= c0 <= u1 for u0, u1 in LOW): y = P.get("caption_y_low", 1290)
+        elif any(u0 <= c0 <= u1 for u0, u1 in LOW): y = P.get("caption_y_low", C.Y_SOUS_TITRES_CARTON)   # au-dessus du carton de nom
         for j in range(len(wo)):
             t0 = starts[j] if j > 0 else c0; t1 = starts[j + 1] if j + 1 < len(wo) else c1
             if t1 <= t0 + 0.02: continue

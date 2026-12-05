@@ -20,11 +20,14 @@ def _onde(base, amp, phase, periode=1.6):
     return (base + amp * np.sin(2 * np.pi * x / periode + phase)).astype(np.float32)[None, :]
 
 
-_HAUT_1 = _onde(395, 45, 0.6)      # haut de la vague 1
-_JONCTION = _onde(600, 45, 0.9)    # jonction des deux vagues
-_BAS_2 = _onde(800, 35, 1.2)       # bas de la vague 2, haut du panneau blanc
-Y_NOM, Y_FONCTION = 1027, 1093            # lignes de base
-Y_PASTILLES = (1207, 1323, 1438); L_PAST, H_PAST = 467, 93
+# Zone utile d'un reel sur Instagram : rien d'important sous y = 1440. Toute la signature est remontée de 120 px pour que
+# la dernière pastille (l'appel à s'abonner) reste au-dessus : sans cela, elle irait de 1391 à 1485.
+REMONTEE = 120
+_HAUT_1 = _onde(395 - REMONTEE, 45, 0.6)      # haut de la vague 1
+_JONCTION = _onde(600 - REMONTEE, 45, 0.9)    # jonction des deux vagues
+_BAS_2 = _onde(800 - REMONTEE, 35, 1.2)       # bas de la vague 2, haut du panneau blanc
+Y_NOM, Y_FONCTION = 1027 - REMONTEE, 1093 - REMONTEE            # lignes de base : 907 et 973
+Y_PASTILLES = tuple(y - REMONTEE for y in (1207, 1323, 1438)); L_PAST, H_PAST = 467, 93     # centres : 1087, 1203, 1318
 OPACITE_PANNEAU = 0.86
 
 

@@ -33,6 +33,14 @@ BLANC = _C["blanc"]
 CREME = _C["creme"]
 NOM_SERIE = REGLAGES.get("nom_serie", "NOM DE LA SÉRIE")
 
+# Zone utile d'un reel sur Instagram : en 1080 x 1920, rien d'important sous y = 1440 ni dans les 230 px de droite
+# (légende, boutons et bandeau du son les recouvrent), ni au-dessus de y = 230. Le carton de nom tient de 1240 à 1415 ;
+# pendant qu'il est là, les sous-titres montent à 1120 au lieu de 1400. La signature de fin (fin.py,
+# ../hyperframes/projet/fin.html) garde ses pastilles au-dessus de 1440.
+Y_UTILE_BAS, X_UTILE_DROITE = 1440, 1080 - 230
+Y_CARTON = 1240
+Y_SOUS_TITRES_CARTON = 1120
+
 
 def rgb(hexa):
     return tuple(int(hexa[i:i + 2], 16) for i in (0, 2, 4))
@@ -116,12 +124,17 @@ def etiquette(a, t0, t1, x, y, texte, size=40, fond=ETIQUETTE, encre=BLANC, poli
     return w, h
 
 
-def carton_nom(a, t0, t1, nom, fonction, x=64, y=1452, size=92):
-    """Carton de nom : nom en capitales Anton blanches sur étiquette encre, fonction en italique sur l'étiquette de la série."""
+def carton_nom(a, t0, t1, nom, fonction, x=64, y=Y_CARTON, size=92):
+    """Carton de nom : nom en capitales Anton blanches sur étiquette encre, fonction en italique sur l'étiquette de la série.
+    (x, y) : coin haut gauche ; 175 px de haut avec les tailles par défaut. Un nom ou une fonction trop longs rapetissent
+    pour ne pas entrer dans les 230 px de droite (X_UTILE_DROITE)."""
     nom = nom.upper()
+    while larg(nom, ANTON, size) + 52 > X_UTILE_DROITE - x and size > 60: size -= 2
+    sf = 38
+    while larg(fonction, P_BI, sf) + 44 > X_UTILE_DROITE - x and sf > 28: sf -= 1
     w1, h1 = etiquette(a, t0, t1, x, y, nom, size=size, fond=ENCRE, encre=BLANC, police_=ANTON, style="Anton", italique=False,
                        padx=26, pady=10, slide=-40, rayon=4)
-    etiquette(a, t0 + 0.12, t1, x, y + h1 - 2, fonction, size=38, fond=ETIQUETTE, encre=BLANC, police_=P_BI, style="PopB", padx=22, pady=11,
+    etiquette(a, t0 + 0.12, t1, x, y + h1 - 2, fonction, size=sf, fond=ETIQUETTE, encre=BLANC, police_=P_BI, style="PopB", padx=22, pady=11,
               slide=-40, rayon=4)
 
 
