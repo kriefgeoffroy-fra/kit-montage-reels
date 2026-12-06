@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"annotations","type":"string","role":"content","label":"Annotations (JSON : type cercle, fleche, souligne, croix ou texte ; x, y, rx, ry, x2, y2, texte, t, d)","default":"[{\"type\":\"cercle\",\"x\":540,\"y\":700,\"rx\":190,\"ry\":230,\"t\":0.2,\"d\":0.45},{\"type\":\"fleche\",\"x\":250,\"y\":1180,\"x2\":400,\"y2\":900,\"t\":0.7,\"d\":0.35},{\"type\":\"texte\",\"texte\":\"C&apos;est moi\",\"x\":140,\"y\":1290,\"t\":0.95,\"d\":0.45}]"},
+  {"id":"epaisseur","type":"number","role":"content","label":"Épaisseur du trait (px)","default":11},
+  {"id":"c_accent","type":"color","role":"style","label":"Couleur du feutre","default":"#3EC6FF"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>#apercu, #trait { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #trait { z-index: 1; }</style>
+</head>
+<body>
+<div id="root" data-composition-id="annotation" data-start="0" data-duration="2" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="2" data-track-index="0"></canvas>
+  <canvas id="trait" class="clip" width="1080" height="1920" data-start="0" data-duration="2" data-track-index="1"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var defauts = JSON.parse(document.documentElement.getAttribute("data-composition-variables"))[0]["default"];
+  var A = JSON.parse(V.annotations || defauts), EP = +(V.epaisseur || 11);
+  var g = document.getElementById("trait").getContext("2d"), ga = document.getElementById("apercu").getContext("2d");
+
+  // tracés à main levée : une polyligne bruitée (graine fixe), parcourue de 0 à p
+  function bruit(rnd, n, amp) { var v = [], a = 0; for (var i = 0; i < n; i++) { a += (rnd() - 0.5) * amp; a *= 0.86; v.push(a); } return v; }
+  function traceCercle(o, rnd) {
+    var n = 90, tours = 1.13, a0 = -1.9 + (rnd() - 0.5) * 0.4, b = bruit(rnd, n + 1, 0.032), pts = [];
+    for (var i = 0; i <= n; i++) {
+      var u = i / n, a = a0 + 2 * Math.PI * tours * u, f = 1 + b[i] + 0.06 * u;
+      pts.push([o.x + o.rx * f * Math.cos(a), o.y + (o.ry || o.rx) * f * Math.sin(a)]);
+    }
+    return [pts];
+  }
+  function traceFleche(o, rnd) {
+    var dx = o.x2 - o.x, dy = o.y2 - o.y, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, k = (o.courbe !== undefined ? o.courbe : 0.18) * L;
+    var pts = [], n = 40, b = bruit(rnd, n + 1, 0.8);
+    for (var i = 0; i <= n; i++) {
+      var u = i / n, cx = o.x + dx / 2 + nx * k, cy = o.y + dy / 2 + ny * k;
+      var x = (1 - u) * (1 - u) * o.x + 2 * u * (1 - u) * cx + u * u * o.x2, y = (1 - u) * (1 - u) * o.y + 2 * u * (1 - u) * cy + u * u * o.y2;
+      pts.push([x + nx * b[i], y + ny * b[i]]);
+    }
+    var p1 = pts[n - 4], ang = Math.atan2(o.y2 - p1[1], o.x2 - p1[0]), t = Math.min(70, L * 0.32);
+    var h1 = [[o.x2 - t * Math.cos(ang - 0.5), o.y2 - t * Math.sin(ang - 0.5)], [o.x2, o.y2]];
+    var h2 = [[o.x2, o.y2], [o.x2 - t * Math.cos(ang + 0.55), o.y2 - t * Math.sin(ang + 0.55)]];
+    return [pts, h1, h2];
+  }
+  function traceSouligne(o, rnd) {
+    var pts = [], n = 50, L = o.x2 - o.x;
+    for (var i = 0; i <= n; i++) { var u = i / n; pts.push([o.x + L * u, o.y + 7 * Math.sin(u * Math.PI * 3 + rnd()) + (rnd() - 0.5) * 2]); }
+    return [pts];
+  }
+  function traceCroix(o) { var r = o.rx || 60; return [[[o.x - r, o.y - r], [o.x + r, o.y + r]], [[o.x + r, o.y - r], [o.x - r, o.y + r]]]; }
+  var traces = A.map(function (o, i) {
+    var rnd = F.graine(9001 + i * 77);
+    var tr = o.type === "fleche" ? traceFleche(o, rnd) : o.type === "souligne" ? traceSouligne(o, rnd) : o.type === "croix" ? traceCroix(o) : o.type === "cercle" ? traceCercle(o, rnd) : [];
+    var longueurs = tr.map(function (pts) { var l = 0; for (var k = 1; k < pts.length; k++) l += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return l; });
+    return { o: o, tr: tr, L: longueurs, tot: longueurs.reduce(function (a, b) { return a + b; }, 0) };
+  });
+  function partiel(pts, l) {     // les l premiers pixels d'une polyligne
+    var out = [pts[0]], acc = 0;
+    for (var k = 1; k < pts.length; k++) {
+      var d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+      if (acc + d >= l) { var f = (l - acc) / d; out.push([pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * f, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * f]); return out; }
+      acc += d; out.push(pts[k]);
+    }
+    return out;
+  }
+  function feutre(pts, couleur, ep) {
+    if (pts.length < 2) return;
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 10; g.shadowOffsetY = 3;
+    g.strokeStyle = couleur; g.lineWidth = ep;
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]); g.stroke();
+    g.shadowColor = "transparent"; g.globalAlpha = 0.35; g.lineWidth = ep * 0.45; g.strokeStyle = "#ffffff";
+    g.beginPath(); g.moveTo(pts[0][0] - 1.5, pts[0][1] - 2); for (k = 1; k < pts.length; k++) g.lineTo(pts[k][0] - 1.5, pts[k][1] - 2); g.stroke();
+    g.restore();
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920); g.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    if (document.fonts && !document.fonts.check("700 60px Caveat")) return;
+    traces.forEach(function (tr) {
+      var o = tr.o, d = o.d || 0.4, p = F.part(t, o.t, o.t + d), coul = o.couleur || C.accent;
+      if (p <= 0) return;
+      if (o.type === "texte") {
+        var taille = o.taille || 104;
+        g.save(); g.translate(o.x, o.y); g.rotate((o.rotation !== undefined ? o.rotation : -4) * Math.PI / 180);
+        g.font = "700 " + taille + "px Caveat"; g.textBaseline = "alphabetic";
+        var w = g.measureText(o.texte).width;
+        g.beginPath(); g.rect(-20, -taille * 1.1, (w + 40) * E.sortie3(p), taille * 1.6); g.clip();
+        g.lineJoin = "round"; g.lineWidth = 12; g.strokeStyle = "rgba(10,14,20,0.85)"; g.strokeText(o.texte, 0, 0);
+        g.fillStyle = coul; g.fillText(o.texte, 0, 0);
+        g.restore();
+        return;
+      }
+      var l = tr.tot * E.entreeSortie(p);
+      tr.tr.forEach(function (pts, k) {
+        var avant = tr.L.slice(0, k).reduce(function (a, b) { return a + b; }, 0);
+        if (l > avant) feutre(partiel(pts, Math.min(tr.L[k], l - avant)), coul, EP);
+      });
+    });
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["annotation"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

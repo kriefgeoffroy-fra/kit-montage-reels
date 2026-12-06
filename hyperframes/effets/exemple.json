@@ -1,0 +1,23 @@
+{
+ "source": "source.mp4",
+ "sortie": "Sortie_effets.mp4",
+ "charte": {"c_fond": "#15171C", "c_accent": "#3EC6FF", "c_texte": "#FFFFFF", "c_encre": "#15171C", "police": "inter"},
+ "effets": [
+  {"type": "snapzoom", "t": 1.05, "zoom": 1.38, "tenue": 0.85, "retour": true},
+  {"type": "arret", "t": 3.25, "duree": 2.0, "style": "photo", "mode": "pause",
+   "annotations": [{"type": "cercle", "x": 555, "y": 440, "rx": 165, "ry": 200, "t": 0.3, "d": 0.45},
+                   {"type": "fleche", "x": 250, "y": 1060, "x2": 430, "y2": 660, "t": 0.8, "d": 0.35},
+                   {"type": "texte", "texte": "C'est moi !", "x": 90, "y": 1170, "t": 1.05, "d": 0.4, "taille": 120}]},
+  {"type": "orbite", "t": 3.85, "duree": 3.2, "mots": ["SOUS-TITRES", "ZOOMS", "COUPES", "BRUITAGES", "ANIMATIONS"]},
+  {"type": "navigateur", "t": 7.12, "duree": 4.5, "url": "exemple.fr/kit", "titre_onglet": "Mon kit", "image": "page.png",
+   "clic": [1689, 726], "t_clic": 3.3, "vitesse": 32},
+  {"type": "telephone", "t": 11.70, "duree": 4.0, "video": "source.mp4", "debut": 11.70},
+  {"type": "eclat", "t": 16.83, "duree": 2.8, "titre": "MONTÉE|PAR CLAUDE", "sous_titre": "kit-montage-reels"},
+  {"type": "conversation", "t": 19.75, "duree": 6.1, "t_envahir": 4.9, "mot_final": "PRÊT À PUBLIER",
+   "messages": [{"de": "moi", "texte": "Monte ma vidéo", "t": 0.3, "piece": "vignette.jpg", "duree": "0:42"},
+                {"de": "moi", "texte": "Coupe les blancs.", "t": 1.1},
+                {"de": "moi", "texte": "Fais passer CLUB derrière ma tête.", "t": 1.7},
+                {"de": "moi", "texte": "Zoome quand je claque des doigts.", "t": 2.3},
+                {"de": "lui", "texte": "C'est fait.", "t": 3.3, "coches": ["Blancs coupés", "CLUB derrière la tête", "Zoom sur le claquement"]}]}
+ ]
+}

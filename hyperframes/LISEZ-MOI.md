@@ -1,10 +1,10 @@
-# Calques animés (HyperFrames) : vagues, compteur, mot qui pope
+# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets
 
-HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes.
+HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets à poser sur n'importe quelle vidéo verticale (section Les sept effets).
 
 Le compteur et le mot qui pope ont d'abord été faits avec Remotion (dossier remotion). Ils sont portés ici à l'identique : mêmes réglages, mêmes fichiers d'épisode, mêmes images à quelques pixels de bord près. Un seul moteur suffit donc pour tous les calques, et celui-ci est sous licence libre, ce que Remotion n'est pas.
 
-Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0 et three 0.159.0. Il faut Node.js 22 ou plus récent, ffmpeg, et Chrome ou Chromium. preparer.sh coupe la télémétrie de HyperFrames.
+Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three 0.159.0 et la police Caveat (@fontsource/caveat 5.3.1, OFL) des annotations écrites à la main. Il faut Node.js 22 ou plus récent, ffmpeg, et Chrome ou Chromium. preparer.sh coupe la télémétrie de HyperFrames.
 
 ## Ce qu'il y a
 
@@ -18,6 +18,7 @@ Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0 et thr
 - `reglages.py` : les réglages d'un compteur ou d'une pastille, avec les mêmes options et les mêmes valeurs par défaut que remotion/outils/compteur.py et pastille.py. Un fichier de réglages fait pour l'un sert à l'autre.
 - `rendre.py` : rend un calque en MOV ProRes 4444 transparent, en aperçu MP4 sur un fond d'essai, ou en suite d'images PNG.
 - `poser.py` : pose les calques sur le montage avec leurs bruitages (whoosh, pops, un toc quand le ballon touche la vague, un toc et un pop quand il retombe sur la pastille), floute le plan sous la signature comme serie/fin.py, remet le son à -14 LUFS et nettoie le fichier. Il écrit à côté de la sortie le journal des bruitages (NOM.bruitages.json, en reprenant celui du montage), que lit outils/oreilles.py synchro.
+- `glitch.py` : le glitch, l'image qui saute (couches rouge et bleue décalées, bandes qui glissent, blocs aux couleurs de la signature, lignes de balayage), avec un petit son numérique fabriqué image par image, sans droits à régler. `poser.py --glitch` fait sauter la signature à son arrivée, puis une fois complète ; les dernières images restent nettes.
 - `remplacer.py` : pour un épisode déjà monté, dont l'ancien titre et l'ancienne signature sont gravés dans l'image, refait les images qu'ils occupent avec les nouveaux calques posés sur un fond propre. Le son d'origine reste tel quel, avec ses bruitages ; seuls s'ajoutent ceux qui manquent (le toc du ballon).
 - `refaire_fin.py` : pour un épisode déjà monté dont seule la signature change. Il la refait sans réencoder le reste : l'image repart de la dernière image clé avant la signature, le son ne change que sur les trames AAC qui reçoivent un bruitage, tout le reste est recopié octet pour octet. Il s'arrête si les en-têtes d'encodage de la fin diffèrent de ceux de la vidéo, et il contrôle lui-même les paquets, les horodatages, le décodage et le son.
 - `episode.py` : rend les compteurs et les pastilles d'une vidéo et les pose dessus, avec leurs bruitages. Il lit le même fichier d'épisode que remotion/outils/episode.py (exemple : episodes/exemple.json).
@@ -30,6 +31,7 @@ cd hyperframes
 python3 rendre.py ouverture --club "Nom du club" --sport foot -o ouverture.mov
 python3 rendre.py fin --sport foot -o fin.mov
 python3 poser.py montage.mp4 sortie.mp4 --ouverture ouverture.mov@1.5 --fin fin.mov@118.2
+python3 poser.py montage.mp4 sortie.mp4 --fin fin.mov@118.2 --glitch   # la signature qui saute (option)
 ```
 
 Le nombre après @ est l'instant du montage, en secondes, où le calque démarre. Sur un processeur sans carte graphique, chaque calque se rend en moins d'une minute.
@@ -53,11 +55,48 @@ python3 episode.py episodes/exemple.json video.mp4 sortie.mp4           # tous l
 
 Le calque dure ce que disent ses réglages (`--duree`). `--images` sort un dossier d'images PNG transparentes au lieu du MOV, pour un contrôle image par image. Pour recouvrir un ancien compteur ou un ancien mot gravé dans une vidéo déjà montée : `--marge 8 --enveloppe 0.0334`, et `--depart-libelle` mesuré sur la vidéo (méthode et outil de repérage dans remotion/LISEZ-MOI.md). episode.py garde le son d'origine tel quel s'il n'y a rien à y ajouter, sinon il le réencode une seule fois (AAC 256 kb/s, sans substitution de bruit). Il ne touche pas à la sonie.
 
+## Les sept effets
+
+Sept effets courts de vidéo verticale, chacun dans sa page. effets.py les rend et les pose sur une vidéo à partir d'un plan JSON, avec leurs bruitages et le journal que lit outils/oreilles.py synchro.
+
+| Effet | Où | Ce qu'il fait | Bruitages |
+| --- | --- | --- | --- |
+| Navigateur animé | projet/navigateur.html | Une fenêtre de navigateur monte en se redressant, l'adresse se tape lettre à lettre, la page charge (barre, squelette), défile, la souris clique et la caméra zoome sur le clic. | whoosh, clavier, clic |
+| Téléphone 3D | projet/telephone.html | Un téléphone en 3D (cadre métal en épaisseur, îlot, boutons, reflet) monte en tournant avec une vidéo ou une image à l'écran, flotte, puis son écran grandit jusqu'au plein cadre. | whoosh à l'arrivée et au plein cadre |
+| Titre en éclat de verre | projet/eclat.html | Un panneau de verre gravé du titre claque, se fend depuis le point d'impact et part en éclats vers la caméra (three.js, reflets d'un studio fabriqué en code) ; ou les éclats s'assemblent en titre. | whoosh, boom, verre |
+| Orbite 3D | projet/orbite.html | Des pastilles tournent sur un anneau incliné autour de la tête et passent derrière elle (le calque de derrière est masqué par le détourage u2net) ; l'anneau suit la tête. | whoosh, pop, whoosh |
+| Arrêt sur image annoté | projet/annotation.html et effets.py | L'image se fige en photo (bordure blanche, inclinée, fond flouté) ou simplement, avec un éclair d'obturateur, puis des traits au feutre : cercle, flèche, soulignement, croix, texte écrit à la main (Caveat). | obturateur, feutre, whoosh |
+| Snap zoom + whoosh | effets.py | Une approche lente, puis un coup de zoom en trois images sur le visage, avec flou de mouvement, tremblement, couleurs décalées et éclair très brefs, puis le retour. | whoosh, boom |
+| Conversation qui envahit l'écran | projet/conversation.html | Des bulles de messagerie s'empilent (points de saisie, coches qui se cochent, pièce jointe vidéo), la pile grossit, puis l'accent recouvre tout l'écran avec un mot final. | pops, whoosh, boom |
+| Carte (en plus) | projet/carte.html | Une carte de textes pour un motion design : étiquette, gros titre mot à mot (les mots entre astérisques en accent), texte, pastilles, liens avec icône, numéro d'étape. | selon le plan |
+
+```bash
+bash hyperframes/preparer.sh                       # une fois, avant le premier rendu
+python3 hyperframes/effets.py plan.json            # exemple complet : hyperframes/effets/exemple.json
+python3 hyperframes/effets.py plan.json --apercu   # rendu rapide pour un essai
+```
+
+Le plan décrit la vidéo source et la liste des effets ; son format est en tête de effets.py. Les "t" sont des temps de la source. Un arrêt en mode "pause" fige l'image et coupe le son pendant sa durée : la vidéo s'allonge d'autant et la suite se décale toute seule. En mode "voix", l'image se fige et le son continue. Chaque page se rend aussi seule pour un aperçu : `npx hyperframes render -c eclat.html --variables '{"fond":"apercu"}'`, depuis le dossier projet.
+
+Réglages, effet par effet :
+- snapzoom : `t` est l'instant du coup de zoom (un claquement de doigts, un mot), `approche` 0,5 s, `tenue` 0,9 s, `zoom` 1,38, `retour` vrai, `centre` [x, y], sinon la tête.
+- orbite : `mots`, `rayon` (sinon 1,75 fois la largeur de la tête), `inclinaison` 17°, `roulis` -8°, `vitesse` 1,25 radian par seconde, `suivre` vrai (l'anneau suit la tête), `centre`. Avec `carte` (une liste d'éléments, comme pour l'effet carte), l'anneau tourne autour d'un titre au lieu d'une tête : il ne suit rien, et la carte sort avec lui (`carte_sortie`, par défaut 0,45 s avant la fin).
+- arret : `duree`, `style` photo ou simple, `mode` pause ou voix, `annotations` (type, x, y, rx, ry, x2, y2, texte, t, d, taille) en pixels de l'image d'origine : elles suivent la photo quand elle s'incline.
+- navigateur : `url`, `titre_onglet`, `image` (capture haute de la page), `clic` [x, y] en pixels de la capture, `t_clic`, `vitesse` (lettres par seconde), `defilement` (pixels de la capture), `theme` clair ou sombre, `decor` flou, noir ou net (ce qu'on voit autour de la fenêtre), `echelle` (taille de la fenêtre, 1 par défaut) et `y` (son centre).
+- telephone : `video` et `debut`, ou `image` ; `entree` bas, cote ou aucune ; `sortie` plein_ecran, bas ou aucune ; `echelle`, `y`, `decor`. Pour que la sortie en plein cadre raccorde, le téléphone joue la suite de la source (`video` : la source, `debut` : l'instant de l'effet).
+- eclat : `titre` (une barre verticale va à la ligne), `sous_titre`, `mode` eclate, assemble ou assemble_eclate, `t_arrivee`, `t_impact`, `impact_x` et `impact_y` (de -1 à 1 sur le panneau), `y`.
+- conversation : `messages` (de "moi" ou "lui", texte, t, coches, piece et duree pour une vidéo jointe), `nom`, `t_envahir` (-1 sans invasion), `mot_final`, `y_bas`, `taille`.
+- carte : `elements`, chacun avec son `type` (kicker, titre, texte, pastilles, lien, numero ou etape), son `texte` (ou `textes` pour des pastilles), son instant `t` et sa hauteur `y` ; au besoin `x` (centre horizontal, 540 par défaut), `taille` (police, ou diamètre du numéro), `icone` code, etoile ou fleche pour un lien, `numero` pour une étape (une ligne de pas à pas : la pastille du numéro, puis le texte), `couleur`. Les mots d'un titre entre astérisques passent dans l'accent, un mot seul ou plusieurs (*ça se partage*) ; une ponctuation isolée ("fait ?") reste collée au mot d'avant. `t_sortie` : début de la sortie (-1 : la carte reste).
+- Tous les effets : `gain_sons` multiplie tous les bruitages de l'effet (0,6 pour un effet plus discret).
+- charte du plan : `c_fond`, `c_accent`, `c_texte`, `c_encre`, `police` (inter, ou poppins). Par défaut, les couleurs de kit/charte.json.
+
 ## Vos couleurs
 
 En tête de projet/ouverture.html et de projet/fin.html (`:root`) : les deux couleurs des vagues, l'encre des textes et la couleur de l'étiquette. Les valeurs livrées sont celles de serie/serie.json.
 
 Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE et PAROLE), sous les mêmes noms que remotion/src/charte.ts (couleur_1, couleur_2, etiquette, accent...). Un réglage peut aussi donner une couleur en hexadécimal.
+
+Pour les sept effets : en tête de projet/assets/js/effets.js (CHARTE), ou dans la clé `charte` du plan.
 
 ## Pièges
 
@@ -77,3 +116,12 @@ Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE e
 - Le MOV est en bt709 : posé tel quel, il donne les mêmes couleurs que des images PNG converties en bt709.
 - Le rendu se passe d'Internet : gsap et three viennent de npm et sont copiés dans projet/assets/lib, les polices viennent de serie/polices (Poppins et Anton, OFL). Si HyperFrames ne télécharge pas son Chrome, preparer.sh et rendre.py prennent celui du système (variable PUPPETEER_EXECUTABLE_PATH).
 - Le rendu dans le nuage (HyperFrames Pro, avec un compte HeyGen) est payant : le kit rend tout sur la machine.
+- Un rendu HyperFrames lancé en arrière-plan par un script peut s'arrêter ("render_cancelled_parent_exited") quand le terminal qui l'a lancé se ferme : effets.py le lance détaché (`HYPERFRAMES_RENDER_DETACHED=1`, entrée fermée, session à part).
+- Avec `--strict-variables`, une variable que la page ne déclare pas arrête le rendu : effets.py ne passe à chaque page que celles qu'elle déclare.
+- Une image entièrement opaque (le téléphone en plein cadre, l'écran envahi) sort en PNG sans canal alpha : elle se pose comme opaque.
+- Sans les modèles de visage d'OpenCV, la tête se trouve par le haut du détourage u2net (la plus grande silhouette).
+- Les calques rendus se gardent dans ~/.cache/kit-effets : même page, mêmes variables, même durée, et le calque est repris sans nouveau rendu.
+- Si l'agent ne peut pas ouvrir un site dans un navigateur, la capture d'une page pour le navigateur animé se fabrique en local, par exemple à partir d'un README rendu en HTML puis photographié avec Playwright.
+- Une adresse longue (github.com/compte/depot) dépasse la largeur de l'image à la taille par défaut d'un lien : `taille` 31 la garde sur une ligne.
+- Le titre en éclat de verre couvrait la voix : ses bruitages ont été baissés d'environ 6 dB (arrivée : whoosh 0,2 et boom 0,08 ; impact : verre 0,7 et boom 0,12).
+- Les gains des bruitages des effets ont été réglés avec outils/oreilles.py synchro : aux gains d'un pop, le verre, le clic et le clavier se perdaient sous la voix.

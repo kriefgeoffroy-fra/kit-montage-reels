@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"mots","type":"string","role":"content","label":"Mots qui tournent, séparés par |","default":"SOUS-TITRES|ZOOMS|COUPES|ANIMATIONS|BRUITAGES"},
+  {"id":"cx","type":"number","role":"content","label":"Centre de l&apos;orbite, x (px) : la tête","default":540},
+  {"id":"cy","type":"number","role":"content","label":"Centre de l&apos;orbite, y (px) : la tête","default":700},
+  {"id":"rayon","type":"number","role":"content","label":"Rayon (px)","default":390},
+  {"id":"inclinaison","type":"number","role":"content","label":"Inclinaison de l&apos;anneau vers la caméra (degrés)","default":17},
+  {"id":"roulis","type":"number","role":"content","label":"Roulis de l&apos;anneau (degrés)","default":-8},
+  {"id":"vitesse","type":"number","role":"content","label":"Vitesse de rotation (radians par seconde)","default":1.25},
+  {"id":"t_entree","type":"number","role":"content","label":"Durée de l&apos;arrivée (s)","default":0.55},
+  {"id":"t_sortie","type":"number","role":"content","label":"Durée de la sortie (s)","default":0.45},
+  {"id":"couche","type":"enum","role":"content","label":"Partie dessinée","default":"tout","options":[{"value":"tout","label":"Tout (aperçu)"},{"value":"arriere","label":"Derrière la tête"},{"value":"avant","label":"Devant la tête"}]},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond des pastilles","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Anneau et bordure","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>#apercu, #orbite { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #orbite { z-index: 1; }</style>
+</head>
+<body>
+<div id="root" data-composition-id="orbite" data-start="0" data-duration="3.5" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="3.5" data-track-index="0"></canvas>
+  <canvas id="orbite" class="clip" width="1080" height="1920" data-start="0" data-duration="3.5" data-track-index="1"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var MOTS = String(V.mots || "SOUS-TITRES|ZOOMS|COUPES|ANIMATIONS|BRUITAGES").split("|").map(function (s) { return s.trim(); }).filter(Boolean);
+  var CX = +(V.cx || 540), CY = +(V.cy || 700), R0 = +(V.rayon || 390), INC = (+(V.inclinaison !== undefined ? V.inclinaison : 17)) * Math.PI / 180;
+  var ROU = (+(V.roulis !== undefined ? V.roulis : -8)) * Math.PI / 180, VIT = +(V.vitesse !== undefined ? V.vitesse : 1.25);
+  var TE = +(V.t_entree !== undefined ? V.t_entree : 0.55), TS = +(V.t_sortie !== undefined ? V.t_sortie : 0.45);
+  var COUCHE = V.couche || "tout", FOC = 1500;
+  var cv = document.getElementById("orbite"), g = cv.getContext("2d");
+  var ga = document.getElementById("apercu").getContext("2d");
+
+  // projection d'un point de l'anneau : angle th, rayon r -> écran, profondeur (z > 0 : devant la tête)
+  function proj(th, r) {
+    var x = r * Math.cos(th), z = r * Math.sin(th);
+    var y2 = -z * Math.sin(INC), z2 = z * Math.cos(INC);
+    var s = FOC / (FOC - z2), sx = x * s, sy = -y2 * s;
+    var cr = Math.cos(ROU), sr = Math.sin(ROU);
+    return { x: CX + sx * cr - sy * sr, y: CY + sx * sr + sy * cr, z: z2, s: s };
+  }
+  function pastille(p, mot, alpha, echelle) {
+    var taille = 44 * p.s * echelle; if (taille < 4) return;
+    g.save();
+    g.font = "800 " + taille.toFixed(1) + "px " + C.titre;
+    var w = g.measureText(mot).width + taille * 1.3, h = taille * 1.62, x = p.x - w / 2, y = p.y - h / 2, r = h / 2;
+    g.globalAlpha = alpha;
+    g.shadowColor = "rgba(0,0,0,0.45)"; g.shadowBlur = 18 * p.s; g.shadowOffsetY = 6 * p.s;
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+    g.fillStyle = F.rgba(C.fond, 0.94); g.fill();
+    g.shadowColor = "transparent";
+    g.lineWidth = Math.max(1.5, 3.4 * p.s * echelle); g.strokeStyle = C.accent; g.stroke();
+    g.fillStyle = C.texte; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(mot, p.x, p.y + taille * 0.04);
+    g.restore();
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920); g.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    if (document.fonts && !document.fonts.check("800 40px " + C.titre)) return;
+    var pe = F.part(t, 0, TE), ps = F.part(t, DUREE - TS, DUREE);
+    var r = R0 * (0.25 + 0.75 * E.recul(pe, 1.4)) * (1 + 0.55 * E.entree3(ps));
+    var alpha = (1 - E.entree3(ps)) * Math.min(1, pe * 3);
+    var phase = VIT * t + 2.4 * (1 - Math.exp(-t / 0.3));       // départ lancé, puis rotation régulière
+    var arriere = COUCHE !== "avant", avant = COUCHE !== "arriere";
+    // l'anneau, en deux moitiés : la moitié de derrière plus pâle
+    var N = 160, pts = [];
+    for (var i = 0; i <= N; i++) pts.push(proj(phase * 0.2 + 2 * Math.PI * i / N, r));
+    g.save(); g.lineCap = "round";
+    for (var k = 0; k < N; k++) {
+      var a = pts[k], b = pts[k + 1], dev = (a.z + b.z) > 0;
+      if ((dev && !avant) || (!dev && !arriere)) continue;
+      g.globalAlpha = alpha * (dev ? 0.95 : 0.4);
+      g.strokeStyle = C.accent; g.lineWidth = (dev ? 6 : 4) * a.s;
+      g.shadowColor = F.rgba(C.accent, 0.8); g.shadowBlur = dev ? 16 : 6;
+      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    }
+    g.restore();
+    // les pastilles, de la plus lointaine à la plus proche
+    var items = MOTS.map(function (m, j) {
+      var th = phase + 2 * Math.PI * j / MOTS.length, p = proj(th, r);
+      var apparait = E.recul(F.part(t, j * 0.06, j * 0.06 + 0.35), 2.0);
+      return { p: p, m: m, e: apparait };
+    }).sort(function (u, v) { return u.p.z - v.p.z; });
+    items.forEach(function (it) {
+      var dev = it.p.z > 0;
+      if ((dev && !avant) || (!dev && !arriere)) return;
+      var prof = F.borne((it.p.z + r) / (2 * r), 0, 1);           // 0 au fond, 1 devant
+      pastille(it.p, it.m, alpha * (0.55 + 0.45 * prof), it.e);
+    });
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["orbite"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

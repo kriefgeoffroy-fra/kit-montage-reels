@@ -48,7 +48,7 @@ TELECHARGES = os.path.abspath(os.path.expanduser(os.environ.get("OREILLES_TELECH
 SR = 48000
 TOLERANCE = 0.040          # 40 ms : un peu plus d'une image à 30 i/s
 CORRELATION_MIN = 0.15     # en dessous, le son n'est pas retrouvé dans la vidéo
-IMPACTS = ("boom", "pop", "tampon", "toc")   # sons qui doivent frapper sur l'instant : leur impact, pas leur début
+IMPACTS = ("boom", "pop", "tampon", "toc", "verre", "clic", "obturateur", "feutre")   # sons qui doivent frapper sur l'instant : leur impact, pas leur début
 os.environ.setdefault("EARSHOT_HOME", ACCUEIL)
 
 

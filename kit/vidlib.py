@@ -338,7 +338,7 @@ def synth_pop(sr=48000, gain=0.5):
 
 
 SFX_DIR = os.environ.get("SFX_DIR") or os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sfx"))
-IMPACTS = ("boom", "pop", "tampon", "toc")          # sons réels calés sur leur impact, pas sur leur début
+IMPACTS = ("boom", "pop", "tampon", "toc", "verre", "clic", "obturateur", "feutre")   # sons réels calés sur leur impact, pas sur leur début
 
 
 def load_real_sfx(sr=48000, noms=None):

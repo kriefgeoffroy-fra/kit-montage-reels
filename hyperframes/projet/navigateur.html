@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"url","type":"string","role":"content","label":"Adresse tapée dans la barre","default":"exemple.fr"},
+  {"id":"titre_onglet","type":"string","role":"content","label":"Titre de l&apos;onglet","default":"Nouvel onglet"},
+  {"id":"t_frappe","type":"number","role":"content","label":"Début de la frappe (s)","default":0.55},
+  {"id":"vitesse","type":"number","role":"content","label":"Lettres tapées par seconde","default":18},
+  {"id":"t_defile","type":"number","role":"content","label":"Début du défilement (s), après le chargement","default":-1},
+  {"id":"d_defile","type":"number","role":"content","label":"Durée du défilement (s)","default":1.4},
+  {"id":"defilement","type":"number","role":"content","label":"Défilement de la page (px de la capture)","default":900},
+  {"id":"clic_x","type":"number","role":"content","label":"Clic : x dans la capture (px), -1 sans clic","default":-1},
+  {"id":"clic_y","type":"number","role":"content","label":"Clic : y dans la capture (px), après défilement","default":-1},
+  {"id":"t_clic","type":"number","role":"content","label":"Instant du clic (s)","default":-1},
+  {"id":"zoom_clic","type":"boolean","role":"content","label":"Zoom sur l&apos;endroit cliqué","default":true},
+  {"id":"theme","type":"enum","role":"style","label":"Thème","default":"clair","options":[{"value":"clair","label":"Clair"},{"value":"sombre","label":"Sombre"}]},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical de la fenêtre (px)","default":960},
+  {"id":"echelle","type":"number","role":"content","label":"Taille de la fenêtre (1 = 940 px de large)","default":1},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent","default":"#3EC6FF"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#plateau { position: absolute; inset: 0; perspective: 2600px; z-index: 1; }
+#fen { position: absolute; left: 70px; width: 940px; height: 1520px; border-radius: 30px; overflow: hidden;
+       box-shadow: 0 50px 120px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.12); background: var(--page); }
+#barre { position: absolute; left: 0; top: 0; width: 100%; height: 76px; background: var(--chrome2); }
+.pastille { position: absolute; top: 28px; width: 20px; height: 20px; border-radius: 50%; }
+#onglet { position: absolute; left: 132px; top: 14px; height: 62px; width: 420px; border-radius: 18px 18px 0 0; background: var(--chrome); display: flex; align-items: center; padding: 0 22px; gap: 14px; }
+#onglet .favi { width: 28px; height: 28px; border-radius: 8px; background: var(--acc); flex: none; }
+#onglet .tt { font-family: "Inter", sans-serif; font-weight: 600; font-size: 25px; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#plus { position: absolute; left: 572px; top: 30px; font-family: "Inter", sans-serif; font-weight: 500; font-size: 34px; line-height: 30px; color: var(--txt2); }
+#outils { position: absolute; left: 0; top: 76px; width: 100%; height: 92px; background: var(--chrome); border-bottom: 1px solid var(--trait); }
+#outils svg { position: absolute; top: 28px; width: 36px; height: 36px; }
+#adresse { position: absolute; left: 196px; right: 34px; top: 16px; height: 60px; border-radius: 30px; background: var(--champ); display: flex; align-items: center; padding: 0 26px; gap: 16px; }
+#adresse .cadenas { width: 22px; height: 26px; flex: none; }
+#url { font-family: "Inter", sans-serif; font-weight: 500; font-size: 30px; color: var(--txt); white-space: nowrap; overflow: hidden; }
+#curseur-texte { display: inline-block; width: 3px; height: 34px; margin-left: 2px; background: var(--acc2); vertical-align: middle; }
+#chargement { position: absolute; left: 0; top: 167px; height: 5px; width: 0; background: var(--acc); }
+#contenu { position: absolute; left: 0; top: 168px; right: 0; bottom: 0; overflow: hidden; background: var(--page); }
+#squelette { position: absolute; inset: 0; padding: 50px 56px; }
+#squelette div { height: 34px; border-radius: 12px; margin-bottom: 26px; background: var(--sq); }
+#page { position: absolute; left: 0; top: 0; width: 100%; }
+#page img { display: block; width: 100%; }
+#vide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Inter Display", sans-serif; font-weight: 800; font-size: 64px; color: var(--txt2); }
+#souris { position: absolute; left: 0; top: 0; width: 58px; height: 58px; z-index: 5; transform-origin: 6px 4px; }
+#onde { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 6px solid var(--acc); z-index: 4; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="navigateur" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <div id="plateau">
+    <div id="fen">
+      <div id="barre">
+        <div class="pastille" style="left:30px;background:#ff5f57"></div>
+        <div class="pastille" style="left:62px;background:#febc2e"></div>
+        <div class="pastille" style="left:94px;background:#28c840"></div>
+        <div id="onglet"><div class="favi"></div><div class="tt" id="tt">Nouvel onglet</div></div>
+        <div id="plus">+</div>
+      </div>
+      <div id="outils">
+        <svg style="left:30px" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg style="left:82px;opacity:.45" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg style="left:134px" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div id="adresse">
+          <svg class="cadenas" viewBox="0 0 22 26"><rect x="2" y="11" width="18" height="13" rx="3" fill="currentColor"/><path d="M6 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+          <div id="url"><span id="urltxt"></span><span id="curseur-texte"></span></div>
+        </div>
+      </div>
+      <div id="chargement"></div>
+      <div id="contenu">
+        <div id="squelette"><div style="width:62%"></div><div style="width:88%"></div><div style="width:75%"></div><div style="width:40%;height:220px"></div><div style="width:82%"></div><div style="width:69%"></div><div style="width:90%"></div></div>
+        <div id="page"><!--PAGE--></div>
+      </div>
+    </div>
+    <div id="onde"></div>
+    <svg id="souris" viewBox="0 0 40 40"><path d="M5 3 L5 33 L13 25 L18.5 37 L24 34.5 L18.5 23 L30 23 Z" fill="#111" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var SOMBRE = V.theme === "sombre", URL_ = String(V.url || "exemple.fr"), ACC = C.accent;
+  var R = document.documentElement.style;
+  R.setProperty("--page", SOMBRE ? "#0f1115" : "#ffffff"); R.setProperty("--chrome", SOMBRE ? "#2a2d33" : "#ffffff");
+  R.setProperty("--chrome2", SOMBRE ? "#1c1e22" : "#e9ebee"); R.setProperty("--champ", SOMBRE ? "#1c1e22" : "#eef1f4");
+  R.setProperty("--txt", SOMBRE ? "#e9edf2" : "#1b1f24"); R.setProperty("--txt2", SOMBRE ? "#9aa3ad" : "#5f6b77");
+  R.setProperty("--trait", SOMBRE ? "#3a3e45" : "#dde1e6"); R.setProperty("--sq", SOMBRE ? "#23262b" : "#eceff3");
+  R.setProperty("--acc", ACC); R.setProperty("--acc2", SOMBRE ? "#e9edf2" : "#1b1f24");
+  document.getElementById("outils").style.color = SOMBRE ? "#c4cad2" : "#4a5561";
+  document.getElementById("adresse").style.color = SOMBRE ? "#9aa3ad" : "#5f6b77";
+  document.getElementById("tt").textContent = V.titre_onglet || "Nouvel onglet";
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+  var img = document.querySelector("#page img");
+  if (!img) { var v = document.createElement("div"); v.id = "vide"; v.textContent = URL_; document.getElementById("contenu").appendChild(v); }
+
+  var TF = +(V.t_frappe !== undefined ? V.t_frappe : 0.55), VIT = +(V.vitesse || 18);
+  var T_ENTREE = TF + URL_.length / VIT + 0.12;            // touche Entrée
+  var T_CH = T_ENTREE + 0.5;                                 // page chargée
+  var TD = +(V.t_defile !== undefined ? V.t_defile : -1); if (TD < 0) TD = T_CH + 0.35;
+  var DD = +(V.d_defile || 1.4), DEF = +(V.defilement !== undefined ? V.defilement : 900);
+  var CX = +(V.clic_x !== undefined ? V.clic_x : -1), CY = +(V.clic_y !== undefined ? V.clic_y : -1), TC = +(V.t_clic !== undefined ? V.t_clic : -1);
+  var CLIC = CX >= 0 && CY >= 0; if (CLIC && TC < 0) TC = TD + DD + 0.55;
+  var ZOOM = V.zoom_clic !== false && V.zoom_clic !== "false";
+  var YC = +(V.y || 960), FH = 1520, FW = 940, X0 = 70, Y0 = YC - FH / 2, ECH = +(V.echelle || 1);
+  var fen = document.getElementById("fen"), urltxt = document.getElementById("urltxt"), caret = document.getElementById("curseur-texte");
+  var charg = document.getElementById("chargement"), sq = document.getElementById("squelette"), page = document.getElementById("page");
+  var souris = document.getElementById("souris"), onde = document.getElementById("onde"), plat = document.getElementById("plateau");
+  fen.style.top = Y0 + "px";
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    // arrivée : la fenêtre monte et se redresse
+    var r = E.ressort(t / 0.55 * 1.2, 8, 7), q = 1 - r;
+    var rx = 16 * q, ty = 900 * q, sc = 0.9 + 0.1 * r;
+    // frappe de l'adresse
+    var n = Math.max(0, Math.min(URL_.length, Math.floor((t - TF) * VIT)));
+    urltxt.textContent = t < TF ? "" : URL_.slice(0, n);
+    caret.style.opacity = (t < T_ENTREE && (t < TF || Math.floor(t * 2.2) % 2 === 0 || n < URL_.length)) ? 1 : 0;
+    // chargement
+    var pc = F.part(t, T_ENTREE, T_CH);
+    charg.style.width = (pc > 0 && pc < 1 ? E.sortie3(pc) * 100 : 0) + "%";
+    var vu = F.part(t, T_CH - 0.08, T_CH + 0.18);
+    sq.style.opacity = t < T_ENTREE ? 0 : 1 - vu; page.style.opacity = vu;
+    var sqo = 0.55 + 0.45 * Math.sin(t * 9); sq.style.filter = "brightness(" + (0.96 + 0.06 * sqo) + ")";
+    // défilement
+    var pd = E.entreeSortie(F.part(t, TD, TD + DD)), dy = DEF * pd;
+    var echelle = img && img.naturalWidth ? FW / img.naturalWidth : 1;
+    page.style.transform = "translateY(" + (-dy * echelle).toFixed(2) + "px)";
+    // clic, et zoom sur l'endroit cliqué : tout le plateau (fenêtre, souris, onde) grossit autour du point
+    var zx = 540, zy = YC, z = 1;
+    if (CLIC) {
+      var px = X0 + CX * echelle, py = Y0 + 168 + (CY - DEF) * echelle;
+      px = 540 + (px - 540) * ECH; py = YC + (py - YC) * ECH;
+      var pz = E.entreeSortie(F.part(t, TC + 0.05, TC + 0.6));
+      if (ZOOM) { z = 1 + 0.32 * pz; zx = px; zy = py; }
+      var pm = E.entreeSortie(F.part(t, TC - 0.75, TC - 0.05));      // la souris arrive du coin bas droit
+      var sx = F.mix(1130, px, pm), sy = F.mix(1760, py, pm) - 60 * Math.sin(Math.PI * pm);
+      var appui = t >= TC && t < TC + 0.14 ? 0.82 : 1;
+      souris.style.opacity = t < TC - 0.75 ? 0 : 1;
+      souris.style.transform = "translate(" + (sx - 6).toFixed(1) + "px," + (sy - 4).toFixed(1) + "px) scale(" + appui + ")";
+      var po = F.part(t, TC, TC + 0.45);
+      onde.style.opacity = po > 0 && po < 1 ? (1 - po) : 0;
+      onde.style.transform = "translate(" + px.toFixed(1) + "px," + py.toFixed(1) + "px) scale(" + (0.3 + 1.2 * E.sortie3(po)).toFixed(3) + ")";
+    } else { souris.style.opacity = 0; onde.style.opacity = 0; }
+    fen.style.transformOrigin = "470px " + (FH / 2) + "px";
+    fen.style.transform = "translateY(" + ty.toFixed(1) + "px) rotateX(" + rx.toFixed(2) + "deg) scale(" + (sc * ECH).toFixed(4) + ")";
+    plat.style.transformOrigin = "0 0";
+    plat.style.transform = z === 1 ? "none" : "translate(" + zx.toFixed(1) + "px," + zy.toFixed(1) + "px) scale(" + z.toFixed(4) + ") translate(" + (-zx).toFixed(1) + "px," + (-zy).toFixed(1) + "px)";
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["navigateur"] = tl;
+  tl.seek(0);
+  // instants utiles aux bruitages, lus par effets.py (même calcul)
+  window.__minutage = { entree: T_ENTREE, charge: T_CH, defile: TD, clic: CLIC ? TC : null };
+})();
+</script>
+</body>
+</html>

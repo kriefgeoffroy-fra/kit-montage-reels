@@ -7,7 +7,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | Élément | Licence | Où |
 | --- | --- | --- |
 | Polices Poppins et Anton | SIL Open Font License 1.1 | serie/polices (fichiers OFL-*.txt) |
-| Bruitages | CC0 (domaine public), trouvés sur Openverse ; foule-2 fabriqué par earshot à partir d'enregistrements CC0 | sfx (auteurs et pages d'origine dans sfx/CREDITS.md) |
+| Bruitages | CC0 (domaine public), trouvés sur Openverse ; foule-2, verre-1, clavier-1, clic-1, obturateur-1 et feutre-1 fabriqués par earshot | sfx (auteurs et pages d'origine dans sfx/CREDITS.md) |
 
 ## Téléchargé à l'installation
 
@@ -19,7 +19,8 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | u2net_human_seg, publié avec rembg | détourage des personnes | rembg : MIT ; U-2-Net : Apache 2.0 | github.com/danielgatis/rembg |
 | DPDFNet (Ceva) | voix nette dans un lieu bruyant | Apache 2.0 | github.com/ceva-ip/DPDFNet |
 | Robust Video Matting, en option | détourage vidéo quand il y a du monde | GPL-3.0 | github.com/PeterL1n/RobustVideoMatting |
-| Police Inter | habillage des prises de parole | SIL Open Font License 1.1 | github.com/rsms/inter |
+| Police Inter | habillage des prises de parole, sept effets | SIL Open Font License 1.1 | github.com/rsms/inter |
+| Police Caveat (paquet npm @fontsource/caveat) | écriture à la main des annotations (hyperframes) | SIL Open Font License 1.1 | github.com/googlefonts/caveat |
 | Noto Color Emoji (police du système) | émoji des arrêts sur image | SIL Open Font License 1.1 | github.com/googlefonts/noto-emoji |
 | earshot, en option (outils/oreilles.py) | écoute des bruitages, contrôle de synchro, sons fabriqués à partir de son catalogue | MIT ; les sons qu'il fabrique appartiennent à qui les rend | github.com/Leonxlnx/earshot |
 | CLAP larger_clap_general (LAION), avec earshot | reconnaissance des sons | Apache 2.0 | huggingface.co/laion/larger_clap_general |
@@ -33,9 +34,9 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | --- | --- | --- |
 | ffmpeg | décodage, filtres, encodage | LGPL ou GPL selon la compilation |
 | Remotion | calques animés (dossier remotion) | Licence Remotion : gratuite pour un particulier, même en usage commercial, et pour une structure de trois personnes au plus ; payante au-delà ; les organismes publics et les établissements d'enseignement ont besoin d'un accord écrit de Remotion. Voir remotion.dev/docs/license. La licence change avec la version 5.0. |
-| HyperFrames (HeyGen) | ouverture et signature en vagues (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
+| HyperFrames (HeyGen) | ouverture et signature en vagues, compteurs, pastilles et sept effets (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
 | GSAP | animation des textes de l'ouverture et de la signature HyperFrames | Licence GSAP standard "No Charge" (Webflow) : gratuite, y compris en usage commercial ; un outil qui permet de créer des animations sans code, en concurrence avec Webflow, demande l'accord écrit de Webflow. Voir gsap.com/standard-license. |
-| three.js | ballons en 3D de l'ouverture et de la signature HyperFrames | MIT |
+| three.js | ballons en 3D de l'ouverture et de la signature HyperFrames, titre en éclat de verre | MIT |
 | WanGP | génération de plans vidéo sur le PC | WanGP Non-Commercial Evaluation License : logiciel réservé à un usage non commercial, vidéos produites libres d'usage. Le kit ne fait que l'installer depuis github.com/deepbeepmeep/Wan2GP. |
 | Wan 2.1 | modèle vidéo utilisé par WanGP | Apache 2.0 |
 | VoiceStudio | voix par IA (synthèse, clonage) | AGPL-3.0 ; les modèles de voix ont leur propre licence, certains non commerciaux. Voir github.com/debpalash/VoiceStudio. |
