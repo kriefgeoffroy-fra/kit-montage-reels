@@ -17,7 +17,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 - Rattraper un lieu difficile : lampes jaunes, voix dans le bruit, deux personnes au premier plan avec du monde derrière.
 - Truquer une image (recettes) : un ballon qui rentre dans le panier, un arrêt sur image avec émoji, une affiche détourée, une fin musicale, un clip généré par IA remis au format vertical.
 - Animer des calques avec HyperFrames : compteurs qui roulent, pastilles qui claquent, éclats et reflets. Les mêmes existent en Remotion (dossier remotion).
-- Poser sept effets animés sur une vidéo, avec leurs bruitages : navigateur animé, téléphone en 3D, titre en éclat de verre, orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran. Un plan JSON les décrit, hyperframes/effets.py les rend et les pose. En option, la signature de fin peut sauter dans un glitch, avec son petit son (hyperframes/poser.py --glitch).
+- Poser sept effets animés sur une vidéo, avec leurs bruitages : navigateur animé, téléphone en 3D, titre en éclat de verre, orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran. Un plan JSON les décrit, hyperframes/effets.py les rend et les pose. Et un glitch, l'image qui saute avec son petit son, à poser depuis un script de montage (hyperframes/glitch.py).
 - Poser des bruitages libres de droits (CC0), calés sur l'impact.
 - Écouter les sons à la place de l'agent, avec earshot : classer des bruitages candidats, en fabriquer en code, et vérifier sur la vidéo finie que chacun tombe à moins de 40 ms de l'image.
 

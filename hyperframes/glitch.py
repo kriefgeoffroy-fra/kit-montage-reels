@@ -1,4 +1,4 @@
-"""Glitch : l'image qui saute, pour la signature en vagues ou une fin de vidéo.
+"""Glitch : l'image qui saute, avec son petit son numérique.
 
 Un glitch est une suite d'images : pour chacune, une force de 0 (image nette) à 1. Sur une image glitchée, les couches
 rouge et bleue se décalent, des bandes horizontales glissent, quelques blocs aux couleurs de la signature apparaissent, et
@@ -6,13 +6,11 @@ des lignes de balayage foncent l'image. Tout est tiré au sort avec une graine p
 Le son suit l'image, image par image : un éclat numérique (onde carrée à une hauteur tirée au sort, ou souffle réduit à
 quelques niveaux) sur chaque image glitchée, rien sur les images nettes. Fabriqué ici, sans droits à régler.
 
-Deux usages :
-  - poser.py --glitch : la signature en vagues saute à son arrivée, puis une fois quand elle est complète (GLITCHS_FIN) ;
-    seul le calque des vagues est glitché, le plan dessous continue de se flouter normalement.
-  - depuis un script de montage : glitch(image, graine, force) sur une image RVB, son_glitch(motif, sortie, graine).
-
-Usage en ligne de commande (essai) :
-  python3 glitch.py calque fin.mov fin_glitch.mov     le calque transparent glitché aux instants de GLITCHS_FIN
+Usages :
+  - depuis un script de montage : glitch(image, graine, force) sur une image RVB, son_glitch(motif, sortie, graine) pour
+    le son ;
+  - sur un calque transparent (MOV ProRes 4444) : python3 glitch.py calque entree.mov sortie.mov, glitché aux instants
+    de GLITCHS_FIN, à poser ensuite comme le calque d'origine, ses sons à part.
 """
 import os
 import subprocess
@@ -22,8 +20,8 @@ import wave
 import numpy as np
 
 W, H, FPS, SR = 1080, 1920, 30, 48000
-# (instant en secondes depuis le départ de la signature, force image par image) : à l'arrivée des vagues, puis sur la
-# signature complète ; la fin reste nette (c'est l'image qu'on voit si la vidéo s'arrête dessus)
+# deux glitchs (instant en secondes depuis le départ de la signature, force image par image) : à
+# l'arrivée des vagues, puis sur la signature complète ; la fin reste nette (l'image qu'on voit si la vidéo s'arrête dessus)
 GLITCHS_FIN = [(0.03, [1, 0.7, 0, 1, 0.5, 1, 0.3, 0]),
                (2.30, [0.8, 0, 1, 0.6, 0, 1, 0.4])]
 COULEURS = np.array([[78, 205, 196], [255, 107, 107], [255, 255, 255], [26, 26, 46]], np.float32)  # couleurs 1 et 2, blanc, encre

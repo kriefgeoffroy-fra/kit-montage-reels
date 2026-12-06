@@ -18,7 +18,7 @@ Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three
 - `reglages.py` : les réglages d'un compteur ou d'une pastille, avec les mêmes options et les mêmes valeurs par défaut que remotion/outils/compteur.py et pastille.py. Un fichier de réglages fait pour l'un sert à l'autre.
 - `rendre.py` : rend un calque en MOV ProRes 4444 transparent, en aperçu MP4 sur un fond d'essai, ou en suite d'images PNG.
 - `poser.py` : pose les calques sur le montage avec leurs bruitages (whoosh, pops, un toc quand le ballon touche la vague, un toc et un pop quand il retombe sur la pastille), floute le plan sous la signature comme serie/fin.py, remet le son à -14 LUFS et nettoie le fichier. Il écrit à côté de la sortie le journal des bruitages (NOM.bruitages.json, en reprenant celui du montage), que lit outils/oreilles.py synchro.
-- `glitch.py` : le glitch, l'image qui saute (couches rouge et bleue décalées, bandes qui glissent, blocs aux couleurs de la signature, lignes de balayage), avec un petit son numérique fabriqué image par image, sans droits à régler. `poser.py --glitch` fait sauter la signature à son arrivée, puis une fois complète ; les dernières images restent nettes.
+- `glitch.py` : le glitch, l'image qui saute (couches rouge et bleue décalées, bandes qui glissent, blocs aux couleurs de la signature, lignes de balayage), avec un petit son numérique fabriqué image par image, sans droits à régler. glitch() et son_glitch() s'appellent depuis un script de montage ; `python3 glitch.py calque entree.mov sortie.mov` glitche un calque transparent.
 - `remplacer.py` : pour un épisode déjà monté, dont l'ancien titre et l'ancienne signature sont gravés dans l'image, refait les images qu'ils occupent avec les nouveaux calques posés sur un fond propre. Le son d'origine reste tel quel, avec ses bruitages ; seuls s'ajoutent ceux qui manquent (le toc du ballon).
 - `refaire_fin.py` : pour un épisode déjà monté dont seule la signature change. Il la refait sans réencoder le reste : l'image repart de la dernière image clé avant la signature, le son ne change que sur les trames AAC qui reçoivent un bruitage, tout le reste est recopié octet pour octet. Il s'arrête si les en-têtes d'encodage de la fin diffèrent de ceux de la vidéo, et il contrôle lui-même les paquets, les horodatages, le décodage et le son.
 - `episode.py` : rend les compteurs et les pastilles d'une vidéo et les pose dessus, avec leurs bruitages. Il lit le même fichier d'épisode que remotion/outils/episode.py (exemple : episodes/exemple.json).
@@ -31,7 +31,6 @@ cd hyperframes
 python3 rendre.py ouverture --club "Nom du club" --sport foot -o ouverture.mov
 python3 rendre.py fin --sport foot -o fin.mov
 python3 poser.py montage.mp4 sortie.mp4 --ouverture ouverture.mov@1.5 --fin fin.mov@118.2
-python3 poser.py montage.mp4 sortie.mp4 --fin fin.mov@118.2 --glitch   # la signature qui saute (option)
 ```
 
 Le nombre après @ est l'instant du montage, en secondes, où le calque démarre. Sur un processeur sans carte graphique, chaque calque se rend en moins d'une minute.
