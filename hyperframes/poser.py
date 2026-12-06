@@ -6,8 +6,7 @@ Usage :
 
 Sous la signature, le plan continue de jouer et se floute de 0,45 à 0,85 s après son départ, comme avec serie/fin.py.
 Bruitages du kit (whoosh, pops, un toc quand le ballon touche la vague, puis un toc et un pop quand il retombe sur la
-pastille de l'appel) ; --sans-ballon si le calque n'en a pas. --glitch : la signature saute à son arrivée, puis une fois
-complète, avec son petit son numérique (glitch.py).
+pastille de l'appel) ; --sans-ballon si le calque n'en a pas.
 Le son est remis à -14 LUFS, l'image en H.264 CRF 18, puis le fichier est nettoyé (aucun nom d'encodeur)."""
 import argparse
 import json
@@ -53,21 +52,8 @@ def main():
     p.add_argument("montage"); p.add_argument("sortie")
     p.add_argument("--ouverture"); p.add_argument("--fin")
     p.add_argument("--sans-ballon", action="store_true")
-    p.add_argument("--glitch", action="store_true")
     a = p.parse_args()
     ouv, fin = calque(a.ouverture), calque(a.fin)
-    glitchs = []
-    if a.glitch and fin:                  # seul le calque des vagues saute ; ses sons se gardent dans le cache des effets
-        import glitch as G
-        cache = os.path.expanduser("~/.cache/kit-effets/glitch")
-        os.makedirs(cache, exist_ok=True)
-        fin_g = os.path.join(cache, "fin-%s.mov" % os.path.basename(os.path.splitext(a.sortie)[0]))
-        G.calque(fin[0], fin_g)
-        fin = (fin_g, fin[1])
-        for k, (dt, motif) in enumerate(G.GLITCHS_FIN):
-            f = os.path.join(cache, "glitch-%d.wav" % (k + 1))
-            G.son_glitch(motif, f, 70 + k)
-            glitchs.append((f, fin[1] + dt))
     if not ouv and not fin:
         sys.exit("rien à poser : --ouverture et/ou --fin")
     duree, a_du_son = sonde(a.montage)
@@ -122,14 +108,6 @@ def main():
             graphe.append("[%d:a]aresample=48000,%sadelay=%d|%d,volume=%.2f[s%d]" % (n, coupe, ms, ms, vol, n))
             pistes.append("[s%d]" % n)
             n += 1
-    for f, t in glitchs:                  # le montage est déjà à -14 LUFS : 0,4 (0,25 sous une voix à -18 avant normalisation)
-        entrees += ["-i", f]
-        journal.append({"t": round(t, 4), "role": "glitch", "fichier": os.path.basename(f), "dossier": os.path.dirname(f),
-                        "ancre": 0.0, "debut": 0.0, "fin": None, "gain": 0.4, "etape": "hyperframes/poser.py (glitch)"})
-        ms = max(0, int(round(t * 1000)))
-        graphe.append("[%d:a]aresample=48000,adelay=%d|%d,volume=0.40[s%d]" % (n, ms, ms, n))
-        pistes.append("[s%d]" % n)
-        n += 1
     graphe.append("%samix=inputs=%d:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]"
                   % ("".join(pistes), len(pistes)))
 
