@@ -1,0 +1,90 @@
+# Série d'épisodes
+
+Les scripts qui montent un épisode à partir de plusieurs rushs filmés au téléphone (une interview, des plans de coupe, de l'ambiance), avec une charte commune à tous les épisodes : titre d'ouverture, cartons de nom, pastilles aux deux couleurs de la série, textes qui passent derrière les têtes, chapitres, listes, signature de fin, miniature et teaser.
+
+Ils s'appuient sur le dossier kit (vidlib.py, captions.py, segment.py) et sur les modèles téléchargés par `bash kit/setup.sh ~/models --whisper`.
+
+## Mettre la série à vos couleurs
+
+serie.json donne le nom de la série, ses six couleurs, la signature de fin (nom, activité, trois pastilles : site, compte, abonnement) et les textes du teaser. charte.py, fin.py, miniature.py et teaser.py le lisent ; une autre série peut avoir son propre fichier, désigné par la variable SERIE_CHARTE. Les polices (Poppins et Anton, licence OFL) sont dans polices.
+
+## Mise en place
+
+```
+export RUSHS=/chemin/des/rushs TRAVAIL=$PWD
+```
+
+RUSHS est le dossier des rushs (par défaut le sous-dossier rushs du dossier courant), TRAVAIL celui où les outils rangent ce qu'ils en tirent : c<rush>/ (son, pauses, images clés), pieces/ (morceaux d'image déjà convertis, réutilisés d'un rendu à l'autre), look/ (planches).
+
+## Les rushs
+
+Un rush se désigne par l'heure de son nom de fichier : 120000 pour 20260101_120000.mp4. Beaucoup de téléphones filment en 4K, 60 images par seconde, HEVC 10 bits en HDR (HLG) : les scripts convertissent en SDR, 1080x1920, 30 images par seconde.
+
+Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie sans réencodage en morceaux de 410 000 000 octets dans un sous-dossier morceaux, puis écrit morceaux\FINI.txt. Sous Windows, il suffit de poser "Decouper les gros rushs.bat" et le .ps1 dans le dossier des rushs et de double-cliquer sur le .bat. Les morceaux se relisent sans être recollés. Les rushs peuvent rester dans un sous-dossier (un par tournage, par exemple) : le .bat cherche aussi dans les sous-dossiers, sauf morceaux et Exports (les vidéos finies). Il se relance à chaque nouvel envoi : un rush déjà découpé (tous ses morceaux là, de la bonne taille au total, plus récents que lui) est sauté, et FINI.txt s'efface au début de chaque passage. Garder tous les rushs jusqu'à la version finale : chaque retouche repart alors des rushs.
+
+## Monter un épisode
+
+1. Regarder et écouter. `python3 serie/rushs.py` liste les rushs trouvés. Pour chacun : `python3 serie/prep.py RUSH` (son, images clés, planches dans look), `python3 serie/sil.py RUSH` (pauses), puis kit/transcribe.py sur c<rush>/audio16k.wav. `python3 serie/tw.py RUSH t0 t1` retranscrit finement une fenêtre, `python3 serie/kfsheet.py RUSH t0 t1 sortie.png` montre les images d'une plage.
+2. Monter. Copier exemple dans un dossier d'épisode (ep) et réécrire ep/edl.py : les segments de son dans l'ordre du film (rush, début, fin, recadrage éventuel), les plans de coupe posés dessus (BROLL), la nappe d'ambiance qui couvre les coupures des micros (BED). `python3 serie/cuts.py RUSH t0 t1` donne le profil d'énergie du son pour couper dans un creux. Puis `python3 serie/assemble.py ep/edl.py` : ep/source_edit.mov et ep/timemap.json. `--dry` affiche la chronologie sans rien calculer.
+3. Sous-titrer. `python3 serie/transcrire.py ep` (avec en second argument le dossier d'une version précédente, seuls les segments nouveaux sont retranscrits), relire ep/transcript_edit.txt, écrire ep/sous_titres.py (le texte exact de chaque segment), puis `python3 serie/aligner.py ep`.
+4. Habiller. Réécrire ep/plan.py : cartons de nom, mots qui popent, textes derrière les têtes, chapitres, liste, signature de fin. `python3 ep/plan.py` écrit ep/textes.txt, la liste des textes incrustés, à relire comme ep/caption_text.txt.
+5. Rendre. `python3 serie/build_serie.py ep/plan.py behind` calcule les textes derrière les têtes et la signature de fin (le plus long, à lancer tôt). `... ass` écrit l'habillage, et `python3 serie/apercu.py ep "t1,t2,..." apercu.jpg` montre des images de l'épisode habillé sans tout rendre. `... all` fait le rendu, environ 1,1 fois la durée de l'épisode. `python3 serie/planche.py ep/FICHIER.mp4 "t1,t2,..." planche.jpg` contrôle le fichier final. Le rendu écrit à côté du fichier son journal des bruitages (NOM.bruitages.json), que mixage.py et hyperframes/poser.py reprennent : `python3 outils/oreilles.py synchro ep/FICHIER.mp4` contrôle, sur le fichier final, que chaque son tombe à moins de 40 ms de son instant (README, "Les oreilles du kit").
+6. Miniature. Un fichier de textes comme exemple/miniature.json, puis `python3 serie/miniature.py ep/miniature.json RUSH@secondes Miniature` : versions 9:16 et 4:5, image prise dans le rush et convertie en SDR (un fichier image marche aussi). Choisir un moment vivant.
+7. Teaser. Écrire ep/teaser.py sur le modèle de exemple/teaser.py, puis `python3 serie/teaser.py ep/teaser.py` : le fichier du teaser et ep/teaser/planche.jpg pour le contrôler. Les textes incrustés sont listés dans ep/textes_teaser.txt.
+
+## Deux règles de travail
+
+- Un outil ou un réglage nouveau sert à l'épisode suivant. Un épisode déjà validé reste tel quel : le refaire pour l'aligner coûte un réencodage de plus, et chaque passage du son en AAC avec les réglages par défaut de ffmpeg remplace une partie des aigus par du souffle.
+- Pour chaque épisode, garder un master propre et les pistes de son à part : l'image montée sans habillage ni musique (ep/source_edit.mov, qui porte la voix et l'ambiance), la musique, et les bruitages (ep/<name>/sfx.wav). Une retouche repart alors du master et ne s'encode qu'une fois.
+
+## Le teaser
+
+Une story verticale de huit secondes, à publier avant la sortie, par exemple avec le sticker compte à rebours d'Instagram.
+
+- Les plans viennent des rushs, pas du montage final, qui porte déjà les sous-titres, les chapitres et la barre de progression. Trois plans d'action d'une seconde et demie, puis un plan large d'au moins 3,2 secondes qui continue sous le carton de fin.
+- Le sujet de l'épisode n'apparaît pas. L'accroche se règle dans serie.json ou dans ep/teaser.py (ACCROCHE).
+- Un sticker Instagram reste affiché pendant toute la story. Sa place, de x = 180 à 900 et de y = 1230 à 1530, ne reçoit aucun texte, et l'action des plans doit se lire au-dessus : recadrer avec v=dict(z, cx, cy). La planche la montre en pointillés.
+- Instagram recouvre le haut et le bas d'une story : rien d'important au-dessus de y = 250 ni au-dessous de y = 1580.
+- Le carton de fin reprend le gabarit du titre d'ouverture sur le dernier plan flouté et assombri.
+- Un pop accompagne l'accroche et chaque ligne du carton, un whoosh le passage au flou. La sonie est ramenée à -14 LUFS.
+- Quand il ne reste que le montage final déjà habillé : FENETRE fait passer les plans dans une fenêtre aux coins ronds, posée sur leur propre image floutée, et v=dict(cy=...) la cadre sur la bande sans sous-titres, chapitre ni barre. SON pose alors le son à la main, extrait par extrait, et SOUS_TITRES écrit la phrase dite.
+
+## Quand le lieu complique l'image ou le son
+
+- Image trop jaune (éclairage coloré). `python3 serie/couleur.py mesurer RUSH SECONDES x0 y0 x1 y1` mesure une zone qui devrait être blanche, `python3 serie/couleur.py table ep/couleur/lieu.cube RV BV` fabrique la table de couleur, `python3 serie/couleur.py apercu RUSH SECONDES TABLE.cube image.jpg` la montre sur une image. L'EDL la donne par rush : `LUTS = {"120000": "/chemin/lieu.cube"}`. Comparer les rushs entre eux : le téléphone ne règle pas toujours sa balance des blancs de la même façon (`--rouge`). Regarder un visage très éclairé avant de valider (`--brule 0.78 0.91`).
+- Voix dans un lieu bruyant. `python3 serie/voix_nette.py RUSH [RUSH ...]` écrit c<rush>/audio48k_net.wav : crêtes écrêtées réparées, bruit baissé de 18 dB au plus, timbre rééquilibré. Avec `VOIX_NETTE = True` dans l'EDL, les segments de parole prennent ce fichier. Le son final se fait alors avec `python3 serie/mixage.py ep SORTIE.mp4`, après le rendu.
+- Voix sur un plan de coupe. Le son d'un plan de coupe passe sous l'interview. `python3 serie/voix_nette.py --voix RUSH t0 t1` dit si quelqu'un parle près du téléphone ; dans ce cas, garder l'image et prendre le son d'un autre plan (`nat_clip`, `nat_a`).
+- Texte derrière les têtes quand il y a du monde. Le détourage du kit cherche un seul sujet. Avec deux personnes au premier plan et d'autres derrière, `python3 serie/derriere_rvm.py ep/plan.py` calcule les mêmes fichiers avec un détourage vidéo stable d'une image à l'autre (Robust Video Matting, GPL-3.0, téléchargé à la première utilisation), puis `build_serie.py ... fin` pour la signature.
+- Miniature tachée (mouvement, visage très éclairé). `python3 serie/image_miniature.py RUSH SECONDES TABLE.cube image.png` prend l'image en 4K, lisse les taches de couleur et rend la netteté ; miniature.py accepte ensuite ce fichier.
+
+## Refaire l'image d'un segment
+
+assemble.py garde chaque morceau d'image converti dans pieces/. On fabrique ses propres images (un fichier .npy, 1080x1920, BGR), puis `python3 serie/poser_images.py images.npy RUSH début nb_images [zoom cx cy]` les pose à la place du morceau, et assemble.py relancé les reprend. Le segment garde sa place et son son dans edl.py. Exemples complets dans le dossier recettes.
+
+- Une image qui n'existe dans aucun rush (affiche, arrêt sur image) : donner au segment un bout de rush d'ambiance sans paroles, en `kind="nat"`, et un zoom qui ne sert nulle part ailleurs (1.61, 1.62...), pour que son morceau soit unique.
+- Arrêt sur image : prendre l'image qui suit la dernière image du segment précédent, sur la même grille (début du segment + k/30), pour que le mouvement s'arrête sans saut. Un éclair blanc de quatre images et un cadre qui se resserre de quelques pour cent suffisent à le rendre voulu.
+- Options de son d'un segment : `gain_abs` (niveau imposé), `son_fin` (le son s'arrête alors que l'image continue) et `son_fondu` (durée de ce fondu, 0,12 s par défaut).
+- Avant de relancer assemble.py sur un montage déjà transcrit, copier timemap.json et words_raw.json dans un autre dossier : transcrire.py en a besoin pour reprendre les segments déjà relus, et assemble.py les écrase.
+- Un rush d'ambiance se relit à la machine avant de servir de nappe (`python3 serie/tw.py RUSH t0 t1`) : une voix inconnue sous l'interview s'entend tout de suite.
+- Une nappe bouclée s'entend comme une boucle dans les moments calmes, et elle sonne faux sous un plan tourné ailleurs. Prendre un extrait long, garder la nappe basse et l'arrêter avant un tel plan.
+
+## Zone utile d'Instagram
+
+Sur un reel en 1080 x 1920, Instagram recouvre le bas de l'image (légende, compte, bandeau du son), la droite (boutons) et le haut. Rien d'important sous y = 1440, dans les 230 px de droite (x > 850) ni au-dessus de y = 230. La charte s'y tient :
+
+- Carton de nom : de y = 1240 à 1415, à partir de x = 64 (Y_CARTON dans charte.py, valeur par défaut de carton_nom). Un nom ou une activité trop longs rapetissent pour s'arrêter avant x = 850.
+- Sous-titres : centrés sur y = 1400. Pendant un carton de nom, ils passent au-dessus, sur y = 1120 (Y_SOUS_TITRES_CARTON, valeur par défaut de caption_y_low).
+- Signature de fin (fin.py et ../hyperframes/projet/fin.html) : remontée de 120 px (REMONTEE). Le nom et l'activité ont leur ligne de base sur 907 et 973 ; les pastilles vont de 1041 à 1134, de 1157 à 1250 et de 1272 à 1365, et la dernière, grossie par le rebond du ballon, de 1265 à 1372. Sans cette remontée, l'appel à s'abonner tombait de 1391 à 1485, à cheval sur la bande du bas.
+- Le nom et l'activité de la signature sont centrés : au-delà de 620 px de large (environ 13 lettres pour le nom, 35 signes pour l'activité), ils entrent dans la bande de droite.
+- Dans un plan d'épisode, ne pas forcer `y=` sur le carton ni `caption_y_low` : les valeurs par défaut suivent la charte (exemple/plan.py).
+
+## Pièges
+
+- Au-delà de deux minutes et demie, mettre "crf": 20 dans le plan si un outil de transfert limite la taille des fichiers.
+- Un texte derrière les têtes est recalculé dès que source_edit.mov change. Si les images sous le texte n'ont pas bougé, une clé ("cle" dans le plan) reprend le calcul déjà fait.
+- "caption_stops" coupe un sous-titre au changement de plan, pour qu'il ne déborde pas sur le titre ni sur le plan de fin.
+- Lire des images avec ffmpeg hors de ces scripts : préciser la matrice bt709 à la lecture et à l'écriture, sinon les couleurs du morceau se décalent.
+
+## L'exemple
+
+exemple garde la structure d'un épisode : edl.py, sous_titres.py, plan.py, teaser.py et miniature.json. Les rushs, les temps et les textes sont fictifs : la structure sert de modèle.

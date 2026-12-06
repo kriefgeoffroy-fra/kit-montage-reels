@@ -1,0 +1,20 @@
+{
+  "nom_serie": "NOM DE LA SÉRIE",
+  "couleurs": {
+    "couleur_1": "4ECDC4",
+    "couleur_2": "FF6B6B",
+    "encre": "1A1A2E",
+    "etiquette": "6C5CE7",
+    "blanc": "FFFFFF",
+    "creme": "F5F5F0"
+  },
+  "signature": {
+    "nom": "Prénom Nom",
+    "fonction": "Ce que vous faites, et où",
+    "pastilles": [["votre-site.fr", "site"], ["@votre.compte", "couleur_1"], ["Abonnez-vous", "couleur_2"]]
+  },
+  "teaser": {
+    "accroche": "NOUVEL\nÉPISODE",
+    "fin": [["RENDEZ-VOUS", 150], ["BIENTÔT", 300]]
+  }
+}

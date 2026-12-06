@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"club","type":"string","role":"content","label":"Club","default":"NOM DU CLUB"},
+  {"id":"libelle","type":"string","role":"content","label":"Étiquette","default":"NOM DE LA SÉRIE"},
+  {"id":"sport","type":"enum","role":"content","label":"Ballon","default":"foot","options":[{"value":"foot","label":"Foot"},{"value":"tennis","label":"Tennis"},{"value":"aucun","label":"Aucun"}]},
+  {"id":"info","type":"string","role":"content","label":"Ligne sous les vagues (date du match...), vide par défaut","default":""},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/js/balles.js"></script>
+<style>
+@font-face { font-family: "Poppins"; font-weight: 800; font-style: italic; src: url("assets/fonts/Poppins-ExtraBoldItalic.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 800; font-style: normal; src: url("assets/fonts/Poppins-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "Anton"; font-weight: 400; src: url("assets/fonts/Anton-Regular.ttf") format("truetype"); }
+:root { --couleur-1: #4ECDC4; --couleur-2: #FF6B6B; --encre: #1A1A2E; --etiquette: #6C5CE7; }   /* serie/serie.json */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+.clip { position: absolute; inset: 0; }
+#apercu, #vagues, #balle { width: 1080px; height: 1920px; }
+#apercu { z-index: 0; } #vagues { z-index: 1; } #textes { z-index: 2; } #balle { z-index: 3; }
+.etiquette { position: absolute; left: 0; width: 1080px; top: 664px; display: flex; justify-content: center; }
+.etiquette span { display: inline-block; padding: 14px 34px 16px; border-radius: 14px; background: var(--etiquette); color: #fff; font-family: "Poppins", sans-serif; font-weight: 800; font-style: italic; font-size: 52px; line-height: 1.1; white-space: nowrap; }
+.nom { position: absolute; left: 0; width: 1080px; top: 1002px; display: flex; flex-direction: column; align-items: center; }
+.info { position: absolute; left: 0; width: 1080px; top: 1342px; display: flex; justify-content: center; }
+.info span { display: inline-block; padding: 12px 30px 13px; border-radius: 40px; background: var(--couleur-2); color: var(--encre); font-family: "Poppins", sans-serif; font-weight: 800; font-style: normal; font-size: 38px; line-height: 1.1; white-space: nowrap; opacity: 0; }
+.nom span { display: block; font-family: "Anton", sans-serif; font-size: 118px; line-height: 1; color: var(--encre); white-space: nowrap; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ouverture" data-start="0" data-duration="1.9" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="1.9" data-track-index="0"></canvas>
+  <canvas id="vagues" class="clip" width="1080" height="1920" data-start="0" data-duration="1.9" data-track-index="1"></canvas>
+  <div id="textes" class="clip" data-start="0" data-duration="1.9" data-track-index="2">
+    <div class="etiquette" id="etiquette"><span id="libelle">NOM DE LA SÉRIE</span></div>
+    <div class="info" id="info"><span id="infotxt"></span></div>
+    <div class="nom" id="nom"><span id="l1">NOM DU</span><span id="l2">CLUB</span></div>
+  </div>
+  <canvas id="balle" class="clip" width="1080" height="1920" data-start="0" data-duration="1.9" data-track-index="3"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  var V = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
+  var SPORT = V.sport || "foot", APERCU = V.fond === "apercu";
+  if (V.libelle) document.getElementById("libelle").textContent = V.libelle;
+  // ligne facultative sous les vagues (la date du match annoncé dans l'épisode, par exemple)
+  var INFO = String(V.info || "").trim();
+  document.getElementById("infotxt").textContent = INFO;
+  if (!INFO) document.getElementById("info").style.display = "none";
+  // le nom du club sur deux lignes au plus, coupé à l'espace le plus proche du milieu
+  var club = String(V.club || "NOM DU CLUB").trim().toUpperCase(), mots = club.split(/\s+/), l1 = club, l2 = "";
+  if (club.length > 11 && mots.length > 1) {
+    var best = 1, ecart = 1e9;
+    for (var k = 1; k < mots.length; k++) { var a = mots.slice(0, k).join(" "), d = Math.abs(a.length - (club.length - a.length)); if (d < ecart) { ecart = d; best = k; } }
+    l1 = mots.slice(0, best).join(" "); l2 = mots.slice(best).join(" ");
+  }
+  document.getElementById("l1").textContent = l1;
+  document.getElementById("l2").textContent = l2;
+  var longueur = Math.max(l1.length, l2.length), taille = Math.min(124, Math.round(1300 / Math.max(6, longueur)));
+  document.getElementById("nom").style.setProperty("--t", taille + "px");
+  ["l1", "l2"].forEach(function (id) { document.getElementById(id).style.fontSize = taille + "px"; });
+
+  // --- deux vagues aux couleurs de la série montent du bas, portent le titre, puis repartent ---
+  function ressort(t) { return t <= 0 ? 0 : 1 - Math.exp(-9 * t) * Math.cos(7 * t); }
+  function chute(t) { t = Math.max(0, Math.min(1, t)); return t * t * t; }
+  var SORTIE = 1.42;
+  function decalage(t, retard) { // de 1150 px (sous l'image) à 0, puis retour vers le bas
+    var monte = 1150 * (1 - ressort(t - retard));
+    return monte + 1250 * chute((t - SORTIE - retard * 0.5) / 0.42);
+  }
+  function crete(x, t, base, amp, k, ph, inc) {
+    var penche = inc * (x - 540) * Math.max(0, 1 - (t / 0.45)) - inc * 0.6 * (x - 540) * Math.max(0, Math.min(1, (t - SORTIE) / 0.4));
+    return base + amp * Math.sin(k * x + ph + 2.4 * t) + 8 * Math.sin(0.016 * x - 3.3 * t + ph) + penche;
+  }
+  // deux bandes ondulées, pas un aplat : le plan reste visible au-dessus et en dessous
+  function y1(x, t) { return crete(x, t, 905, 24, 0.0062, 0.8, 0.22) + decalage(t, 0); }
+  function y1Bas(x, t) { return crete(x, t, 1300, 18, 0.0055, 2.9, 0.22) + decalage(t, 0); }
+  function y2(x, t) { return crete(x, t, 975, 20, 0.0075, 2.1, 0.30) + decalage(t, 0.05); }
+  function y2Bas(x, t) { return crete(x, t, 1262, 16, 0.0068, 4.2, 0.30) + decalage(t, 0.05); }
+  var cv = document.getElementById("vagues"), g = cv.getContext("2d");
+  var css = getComputedStyle(document.documentElement), C1 = css.getPropertyValue("--couleur-1").trim(), C2 = css.getPropertyValue("--couleur-2").trim();
+  function bande(haut, bas, couleur, t) {
+    g.beginPath(); g.moveTo(-10, haut(-10, t));
+    for (var x = -10; x <= 1090; x += 6) g.lineTo(x, haut(x, t));
+    for (var x2 = 1090; x2 >= -10; x2 -= 6) g.lineTo(x2, bas(x2, t));
+    g.closePath(); g.fillStyle = couleur; g.fill();
+  }
+  function vagues(t) { g.clearRect(0, 0, 1080, 1920); bande(y1, y1Bas, C1, t); bande(y2, y2Bas, C2, t); }
+
+  // --- fond d'aperçu : un décor flouté, pour juger sans rushs ---
+  var ca = document.getElementById("apercu"), ga = ca.getContext("2d");
+  function apercu(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (!APERCU) return;
+    var gr = ga.createLinearGradient(0, 0, 0, 1920);
+    gr.addColorStop(0, "#22303f"); gr.addColorStop(0.45, "#3a4a5c"); gr.addColorStop(0.62, "#8a6a4a"); gr.addColorStop(1, "#b98a5a");
+    ga.fillStyle = gr; ga.fillRect(0, 0, 1080, 1920);
+    [[180, 220, 140, "255,236,200"], [520, 160, 180, "255,244,220"], [880, 260, 150, "255,236,200"], [320, 620, 90, "200,220,255"], [760, 560, 110, "255,250,235"]].forEach(function (l, k) {
+      var x = l[0] + 30 * Math.sin(t * 0.6 + k), y = l[1] + 12 * Math.cos(t * 0.5 + k * 2), rg = ga.createRadialGradient(x, y, 0, x, y, l[2]);
+      rg.addColorStop(0, "rgba(" + l[3] + ",.55)"); rg.addColorStop(1, "rgba(" + l[3] + ",0)");
+      ga.fillStyle = rg; ga.fillRect(x - l[2], y - l[2], l[2] * 2, l[2] * 2);
+    });
+  }
+
+  // --- le nom du club monte avec la seconde vague ---
+  var nom = document.getElementById("nom");
+  var info = document.getElementById("info");
+  function textes(t) {
+    nom.style.transform = "translateY(" + (decalage(t, 0.05) * 0.98).toFixed(2) + "px)";
+    info.style.transform = "translateY(" + decalage(t, 0).toFixed(2) + "px)";   // sous la première vague, qu'elle suit
+  }
+
+  // --- le ballon sort de la vague, retombe sur la crête, la remonte en roulant, puis saute quand tout repart ---
+  var b = Balles.creer(document.getElementById("balle"), 1080, 1920);
+  var R = 88, ATT = 0.62, XA = 760, XF = 250, T1 = 1.40;
+  function balle(t) {
+    if (SPORT === "aucun" || t < 0.2) { b.poser([]); b.rendre(); return; }
+    var e;
+    if (t < ATT) { // saut hors de l'eau
+      var u = (t - 0.2) / (ATT - 0.2), x = 960 + (XA - 960) * u, ya = y2(XA, ATT) - R;
+      e = { x: x, y: 1180 + (ya - 1180) * u - 120 * Math.sin(Math.PI * u), angle: 6 * t };
+    } else if (t < T1) { // roule sur la crête
+      var v = (t - ATT) / (T1 - ATT), lisse = v * v * (3 - 2 * v), xr = XA + (XF - XA) * lisse;
+      e = { x: xr, y: y2(xr, t) - R, angle: 6 * ATT - (xr - XA) / R };
+    } else { // petit saut, puis chute avec les vagues
+      var w = t - T1, x2 = XF - 140 * w;
+      e = { x: x2, y: y2(XF, T1) - R - 620 * w + 2600 * w * w, angle: 6 * ATT - (XF - XA) / R - 5 * w };
+    }
+    var ec = t >= ATT ? 1 - 0.2 * Math.exp(-Math.pow((t - ATT) / 0.04, 2)) : 1;
+    b.poser([{ x: e.x, y: e.y + R * (1 - ec) * 0.9, r: R, sport: SPORT, angle: e.angle, ecrase: ec }]);
+    b.rendre();
+  }
+  function dessiner(t) { apercu(t); vagues(t); textes(t); balle(t); }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+
+  var tl = gsap.timeline({ paused: true });
+  tl.fromTo("#libelle", { scale: 0.4, rotation: -4, opacity: 0 }, { scale: 1.06, rotation: 0, opacity: 1, duration: 0.16, ease: "power3.out" }, 0.18);
+  tl.to("#libelle", { scale: 1, duration: 0.1, ease: "power1.inOut" }, 0.34);
+  tl.to("#libelle", { y: -40, scale: 0.9, opacity: 0, duration: 0.2, ease: "power2.in" }, 1.42);
+  tl.fromTo("#l1", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.26, ease: "expo.out" }, 0.24);
+  tl.fromTo("#l2", { y: 70, opacity: 0 }, { y: 0, opacity: 1, duration: 0.26, ease: "expo.out" }, 0.30);
+  if (INFO) {
+    tl.fromTo("#infotxt", { scale: 0.4, opacity: 0 }, { scale: 1.06, opacity: 1, duration: 0.14, ease: "power3.out" }, 0.42);
+    tl.to("#infotxt", { scale: 1, duration: 0.1, ease: "power1.inOut" }, 0.56);
+  }
+  window.__timelines = window.__timelines || {};
+  window.__timelines["ouverture"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+ "note": "Version d'earshot épinglée pour le kit de montage, lue par outils/oreilles.py. torch.version : la roue CPU de torch à installer (vide : la dernière publiée). release : nom de la version GitHub qui porte les modèles d'écoute et les roues de torch, quand la variable OREILLES_DEPOT désigne un dépôt qui en a une ; sinon, téléchargement direct.",
+ "earshot": {
+  "depot": "Leonxlnx/earshot",
+  "version": "1.0.0",
+  "commit": "7a7f7c5c70d4a763a1eca4b3666af7c77e313f97"
+ },
+ "torch": {
+  "version": "2.15.0",
+  "pythons": ["3.11", "3.12", "3.13", "3.14"]
+ },
+ "release": "oreilles-earshot"
+}

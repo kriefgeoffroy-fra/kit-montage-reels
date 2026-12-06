@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"reglages","type":"string","role":"content","label":"Réglages du compteur (JSON de reglages.py compteur)","default":"{\"etapes\":[{\"t\":0,\"de\":0,\"a\":250,\"duree\":0.72}],\"libelle\":\"LIBELLÉ\",\"couleurNombre\":\"couleur_2\",\"couleurLibelle\":\"couleur_1\",\"cx\":540,\"cy\":1030,\"cyLibelle\":1189,\"size\":150,\"sizeLibelle\":74,\"largeur\":381,\"hauteur\":219,\"largeurLibelle\":307,\"hauteurLibelle\":108,\"rot\":-3,\"rotLibelle\":1.8,\"marge\":0,\"departLibelle\":0.08,\"enveloppe\":0,\"fin\":2.84,\"sortie\":0.16,\"eclat\":true,\"duree\":3}"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/serie.js"></script>
+<style>
+@font-face { font-family: "Poppins"; font-weight: 800; font-style: normal; src: url("assets/fonts/Poppins-ExtraBold.ttf") format("truetype"); }
+* { margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+.clip { position: absolute; inset: 0; }
+#apercu { display: none; background: linear-gradient(180deg, #22303f 0%, #3a4a5c 45%, #8a6a4a 62%, #b98a5a 100%); }
+</style>
+</head>
+<body>
+<!-- Compteur de la série, porté de Remotion (CompteurSerie) : calculs et dessin dans assets/js/serie.js.
+     La durée (3 s ici) est remplacée par celle des réglages au rendu (rendre.py). -->
+<div id="root" data-composition-id="compteur" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+  <div id="apercu" class="clip" data-start="0" data-duration="3" data-track-index="0"></div>
+  <div id="calque" class="clip" data-start="0" data-duration="3" data-track-index="1"></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var V = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
+  var defauts = JSON.parse(document.documentElement.getAttribute("data-composition-variables"))[0]["default"];
+  var P = JSON.parse(V.reglages || defauts);
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var calque = document.getElementById("calque");
+  function dessiner(t) { calque.innerHTML = Serie.compteur(P, Math.round(t * Serie.FPS)); }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: P.duree });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["compteur"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>
