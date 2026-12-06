@@ -1,6 +1,6 @@
 # Série d'épisodes
 
-Les scripts qui montent un épisode à partir de plusieurs rushs filmés au téléphone (une interview, des plans de coupe, de l'ambiance), avec une charte commune à tous les épisodes : titre d'ouverture, cartons de nom, pastilles aux deux couleurs de la série, textes qui passent derrière les têtes, chapitres, listes, signature de fin, miniature et teaser.
+Les scripts qui montent un épisode à partir de plusieurs rushs filmés au téléphone (une interview, des plans de coupe, de l'ambiance), avec une charte commune à tous les épisodes : titre d'ouverture, cartons de nom, pastilles aux deux couleurs de la série, textes qui passent derrière les têtes, chapitres, listes, signature de fin, miniature, teaser et story de jour de match.
 
 Ils s'appuient sur le dossier kit (vidlib.py, captions.py, segment.py) et sur les modèles téléchargés par `bash kit/setup.sh ~/models --whisper`.
 
@@ -48,6 +48,20 @@ Une story verticale de huit secondes, à publier avant la sortie, par exemple av
 - Le carton de fin reprend le gabarit du titre d'ouverture sur le dernier plan flouté et assombri.
 - Un pop accompagne l'accroche et chaque ligne du carton, un whoosh le passage au flou. La sonie est ramenée à -14 LUFS.
 - Quand il ne reste que le montage final déjà habillé : FENETRE fait passer les plans dans une fenêtre aux coins ronds, posée sur leur propre image floutée, et v=dict(cy=...) la cadre sur la bande sans sous-titres, chapitre ni barre. SON pose alors le son à la main, extrait par extrait, et SOUS_TITRES écrit la phrase dite.
+
+## La story de jour de match
+
+Une story verticale de 10 à 20 secondes, montée sur place avec deux ou trois vidéos du téléphone : une phrase dite en selfie, l'ambiance de la salle, un détail du jour. story.py la fabrique à la charte de la série ; ses réglages sont décrits en tête du script.
+
+- Les plans viennent des vidéos telles qu'elles arrivent (`fichier=` dans PLANS, comme pour le teaser). Une vidéo HDR du téléphone passe par la conversion habituelle ; une vidéo déjà en SDR, par exemple une 720p envoyée par une messagerie, est seulement mise à l'échelle.
+- La phrase dite en selfie se pose au mot près (SON, avec les temps des mots de transcribe.py), et chaque bout de phrase passe sur ce qu'il annonce : on parle de l'ambiance, on voit la salle. Les mots s'affichent en sous-titres (SOUS_TITRES_MOTS) ou en pastilles (PASTILLES), jamais les deux pour le même bout de phrase.
+- Quand le téléphone passe de la caméra arrière au selfie pendant l'enregistrement, la vidéo garde un trou d'environ 0,6 s sans image alors que le son continue, et le premier mot tombe souvent dedans. Ouvrir sur un autre plan et faire commencer la voix 0,2 s avant la coupe vers le selfie.
+- Selfie face à une fenêtre : la conversion habituelle peut rendre le visage orange. Une table de couleur.py mesurée sur un blanc du décor (un plafond), avec `--brule 0.78 0.91 --expo 0.68`, le corrige ; le plan la prend avec `lut=`.
+- Carton de fin : étiquette du haut (ETIQUETTE), deux lignes Anton (FIN), horaires en pastilles alignées (INFOS), lieu en petites capitales (LIEU). Les horaires et le lieu se reprennent d'une annonce déjà publiée, jamais devinés.
+- La bande du bas (ZONE_STICKER) reste vide pour la mention du club, posée ensuite dans Instagram : le club peut alors repartager la story.
+- La voix passe par un compresseur (`filtre=` sur son extrait) et RABOT laisse le limiteur raboter les crêtes brèves : sans eux, la sonie restait vers -18 LUFS au lieu de -14.
+- Un pop posé sous la voix peut disparaître : `outils/oreilles.py synchro` le signale (en avance, avec une faible corrélation), et un gain plus fort sur la pastille (sixième valeur de PASTILLES) le fait ressortir.
+- CRF 20 : un fichier plus léger, à télécharger sur un téléphone, sur place.
 
 ## Quand le lieu complique l'image ou le son
 
