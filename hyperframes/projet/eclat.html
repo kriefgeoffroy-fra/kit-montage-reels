@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"titre","type":"string","role":"content","label":"Titre (| pour aller à la ligne)","default":"TITRE|EN VERRE"},
+  {"id":"sous_titre","type":"string","role":"content","label":"Ligne sous le titre, vide par défaut","default":""},
+  {"id":"mode","type":"enum","role":"content","label":"Mouvement","default":"eclate","options":[{"value":"eclate","label":"Arrive entier puis éclate"},{"value":"assemble","label":"Les éclats s&apos;assemblent"},{"value":"assemble_eclate","label":"S&apos;assemble puis éclate"}]},
+  {"id":"t_arrivee","type":"number","role":"content","label":"Instant où le titre est en place (s)","default":0.45},
+  {"id":"t_impact","type":"number","role":"content","label":"Instant de l&apos;impact (s)","default":1.3},
+  {"id":"impact_x","type":"number","role":"content","label":"Point d&apos;impact, de -1 (gauche) à 1 (droite)","default":-0.3},
+  {"id":"impact_y","type":"number","role":"content","label":"Point d&apos;impact, de -1 (bas) à 1 (haut)","default":0.15},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical du titre (px)","default":760},
+  {"id":"c_fond","type":"color","role":"style","label":"Teinte du verre","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Anton et Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>#apercu, #scene { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #scene { z-index: 1; }</style>
+</head>
+<body>
+<div id="root" data-composition-id="eclat" data-start="0" data-duration="2.8" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="2.8" data-track-index="0"></canvas>
+  <canvas id="scene" class="clip" width="1080" height="1920" data-start="0" data-duration="2.8" data-track-index="1"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var MODE = V.mode || "eclate", APERCU = V.fond === "apercu";
+  var T_ARR = +(V.t_arrivee !== undefined ? V.t_arrivee : 0.45), T_IMP = +(V.t_impact !== undefined ? V.t_impact : 1.3);
+  var IX = +(V.impact_x !== undefined ? V.impact_x : -0.3), IY = +(V.impact_y !== undefined ? V.impact_y : 0.15);
+  var YC = +(V.y || 760);
+  var LIGNES = String(V.titre || "TITRE|EN VERRE").split(/\||\n/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 3);
+  var SOUS = String(V.sous_titre || "").trim();
+  var ECLATE = MODE !== "assemble", ASSEMBLE = MODE !== "eclate";
+
+  // --- caméra : à z = 0, une unité vaut un pixel ---
+  var W = 1080, H = 1920, FOV = 30, D = (H / 2) / Math.tan(FOV * Math.PI / 360);
+  var cv = document.getElementById("scene");
+  var R = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
+  R.setPixelRatio(1); R.setSize(W, H, false); R.setClearColor(0x000000, 0);
+  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  var scene = new THREE.Scene();
+  var cam = new THREE.PerspectiveCamera(FOV, W / H, 20, 20000);
+
+  // --- un studio en code pour les reflets du verre (pas de fichier HDR) ---
+  function studio() {
+    var s = new THREE.Scene();
+    s.add(new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), new THREE.MeshBasicMaterial({ color: 0x1a1e26, side: THREE.BackSide })));
+    [[0, 2200, 900, 4200, 900, 6], [-2600, 400, 1200, 900, 2600, 3.5], [2600, -200, -600, 900, 2600, 2.5], [0, -2400, 600, 3000, 600, 1.2]].forEach(function (p) {
+      var m = new THREE.MeshBasicMaterial({ color: new THREE.Color(p[5], p[5], p[5]), side: THREE.DoubleSide });
+      var pl = new THREE.Mesh(new THREE.PlaneGeometry(p[3], p[4]), m);
+      pl.position.set(p[0], p[1], p[2]); pl.lookAt(0, 0, 0); s.add(pl);
+    });
+    var pm = new THREE.PMREMGenerator(R);
+    var env = pm.fromScene(s, 0.03).texture; pm.dispose();
+    return env;
+  }
+  var ENV = studio();
+  scene.environment = ENV;
+  var lum = new THREE.DirectionalLight(0xffffff, 1.6); lum.position.set(-600, 900, 1400); scene.add(lum);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+  // --- géométrie de Voronoï : cellules convexes découpées dans le panneau ---
+  function couper(poly, nx, ny, c) {          // garde la partie où nx*x + ny*y <= c (Sutherland-Hodgman)
+    var out = [];
+    for (var i = 0; i < poly.length; i++) {
+      var a = poly[i], b = poly[(i + 1) % poly.length];
+      var da = nx * a[0] + ny * a[1] - c, db = nx * b[0] + ny * b[1] - c;
+      if (da <= 0) out.push(a);
+      if ((da <= 0) !== (db <= 0)) { var k = da / (da - db); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }
+    }
+    return out;
+  }
+  function panneauArrondi(w, h, r) {
+    var p = [], n = 6;
+    [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 90], [-w / 2 + r, -h / 2 + r, 180], [w / 2 - r, -h / 2 + r, 270]].forEach(function (c) {
+      for (var i = 0; i <= n; i++) { var a = (c[2] + 90 * i / n) * Math.PI / 180; p.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]); }
+    });
+    return p;
+  }
+  function couperParPolygone(poly, conv) {   // conv : polygone convexe dans le sens trigonométrique
+    for (var i = 0; i < conv.length && poly.length; i++) {
+      var a = conv[i], b = conv[(i + 1) % conv.length], nx = b[1] - a[1], ny = -(b[0] - a[0]);
+      poly = couper(poly, nx, ny, nx * a[0] + ny * a[1]);
+    }
+    return poly;
+  }
+
+  var construit = false, PW, PH, eclats = [], fissures, eclair, poussiere, balayage, groupe;
+  var rnd = F.graine(7319);
+
+  function texture() {
+    var fam = C.titre, gr = C.graisseTitre, cnv = document.createElement("canvas"), g = cnv.getContext("2d");
+    var taille = 190, larg = 860;
+    g.font = gr + " " + taille + "px " + fam;
+    LIGNES.forEach(function (l) { while (g.measureText(l).width > larg && taille > 60) { taille -= 4; g.font = gr + " " + taille + "px " + fam; } });
+    var lh = taille * (C.police === "poppins" ? 1.02 : 0.98), st = Math.round(taille * 0.3), pad = Math.round(taille * 0.42);
+    var tw = 0; LIGNES.forEach(function (l) { tw = Math.max(tw, g.measureText(l).width); });
+    PW = Math.round(Math.min(1000, tw + 2 * pad)); PH = Math.round(LIGNES.length * lh + (SOUS ? st * 1.6 : 0) + 2 * pad * 0.9);
+    var S = 2; cnv.width = PW * S; cnv.height = PH * S; g.scale(S, S);
+    var r = Math.min(54, PH * 0.18);
+    function rr() { g.beginPath(); g.moveTo(r, 0); g.arcTo(PW, 0, PW, PH, r); g.arcTo(PW, PH, 0, PH, r); g.arcTo(0, PH, 0, 0, r); g.arcTo(0, 0, PW, 0, r); g.closePath(); }
+    rr(); g.fillStyle = F.rgba(C.fond, 0.46); g.fill();
+    var lg = g.createLinearGradient(0, 0, PW, PH);
+    lg.addColorStop(0, "rgba(255,255,255,0.30)"); lg.addColorStop(0.35, "rgba(255,255,255,0.06)"); lg.addColorStop(0.62, "rgba(255,255,255,0.0)"); lg.addColorStop(1, "rgba(255,255,255,0.12)");
+    rr(); g.fillStyle = lg; g.fill();
+    g.save(); rr(); g.clip();
+    for (var k = 0; k < 7; k++) { g.strokeStyle = "rgba(255,255,255," + (0.03 + 0.05 * rnd()) + ")"; g.lineWidth = 2 + 10 * rnd(); var x0 = rnd() * PW * 1.4 - PW * 0.2; g.beginPath(); g.moveTo(x0, -20); g.lineTo(x0 - PH * 0.6, PH + 20); g.stroke(); }
+    g.restore();
+    rr(); g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,0.55)"; g.stroke();
+    g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.font = gr + " " + taille + "px " + fam;
+    var y0 = pad * 0.9 + lh * 0.82;
+    LIGNES.forEach(function (l, i) {
+      var y = y0 + i * lh;
+      g.fillStyle = "rgba(0,0,0,0.25)"; g.fillText(l, PW / 2 + 3, y + 5);
+      var tg = g.createLinearGradient(0, y - lh * 0.8, 0, y);
+      tg.addColorStop(0, C.texte); tg.addColorStop(1, F.rgba(C.texte, 0.86));
+      g.fillStyle = tg; g.fillText(l, PW / 2, y);
+    });
+    if (SOUS) {
+      g.font = "800 " + st + "px " + C.corps; g.fillStyle = C.accent;
+      g.fillText(SOUS, PW / 2, y0 + (LIGNES.length - 1) * lh + st * 1.45);
+    }
+    var t = new THREE.CanvasTexture(cnv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
+
+  function construire() {
+    if (construit) return true;
+    if (document.fonts && !document.fonts.check(C.graisseTitre + " 100px " + C.titre)) return false;
+    var tex = texture();
+    var contour = panneauArrondi(PW, PH, Math.min(54, PH * 0.18));
+    var I = [IX * PW / 2, IY * PH / 2], pts = [];
+    for (var i = 0; i < 16; i++) { var a = rnd() * 6.283, d = 30 + 150 * Math.sqrt(rnd()); pts.push([I[0] + d * Math.cos(a), I[1] + d * Math.sin(a)]); }
+    for (i = 0; i < 26; i++) { a = rnd() * 6.283; d = 160 + 360 * Math.sqrt(rnd()); pts.push([I[0] + d * Math.cos(a), I[1] + d * Math.sin(a)]); }
+    for (i = 0; i < 22; i++) pts.push([(rnd() - 0.5) * PW, (rnd() - 0.5) * PH]);
+    pts = pts.filter(function (p) { return Math.abs(p[0]) < PW / 2 - 4 && Math.abs(p[1]) < PH / 2 - 4; });
+    var faceMat = new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, roughness: 0.1, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.9 });
+    faceMat.toneMapped = false;                 // le texte reste blanc franc
+    var coteMat = new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, roughness: 0.03, metalness: 0.1, envMapIntensity: 2.2, transparent: true, opacity: 0.0, emissive: 0x4d6b80, emissiveIntensity: 0.3 });
+    groupe = new THREE.Group(); scene.add(groupe);
+    var aretes = [];
+    pts.forEach(function (p, i) {
+      var cel = [[-PW, -PH], [PW, -PH], [PW, PH], [-PW, PH]];
+      pts.forEach(function (q, j) {
+        if (i === j) return;
+        var nx = q[0] - p[0], ny = q[1] - p[1], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+        cel = couper(cel, nx, ny, nx * mx + ny * my);
+      });
+      cel = couperParPolygone(cel, contour);
+      if (cel.length < 3) return;
+      var cx = 0, cy = 0; cel.forEach(function (v) { cx += v[0]; cy += v[1]; }); cx /= cel.length; cy /= cel.length;
+      var forme = new THREE.Shape(cel.map(function (v) { return new THREE.Vector2(v[0] - cx, v[1] - cy); }));
+      var geo = new THREE.ExtrudeGeometry(forme, { depth: 6, bevelEnabled: true, bevelThickness: 1.6, bevelSize: 1.2, bevelSegments: 1, steps: 1 });
+      geo.translate(0, 0, -3);
+      var pos = geo.attributes.position, uv = geo.attributes.uv;
+      for (var k = 0; k < pos.count; k++) uv.setXY(k, (pos.getX(k) + cx + PW / 2) / PW, (pos.getY(k) + cy + PH / 2) / PH);
+      uv.needsUpdate = true;
+      var m = new THREE.Mesh(geo, [faceMat, coteMat]);
+      groupe.add(m);
+      var dx = cx - I[0], dy = cy - I[1], dist = Math.hypot(dx, dy) + 1e-3, force = 1.25 - Math.min(1, dist / 700) * 0.65;
+      var ax = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
+      eclats.push({ m: m, c: [cx, cy], v: [dx / dist * (380 + 900 * rnd()) * force, dy / dist * (380 + 900 * rnd()) * force + 120, 500 + 1900 * rnd() * force],
+                    ax: ax, w: (3 + 9 * rnd()) * (rnd() < 0.5 ? -1 : 1), d: dist, retard: dist / 4200 });
+      for (k = 0; k < cel.length; k++) { var a1 = cel[k], b1 = cel[(k + 1) % cel.length]; aretes.push(a1[0], a1[1], 8, b1[0], b1[1], 8); }
+    });
+    // fissures : les arêtes des éclats, qui partent du point d'impact juste avant l'éclatement
+    var fg = new THREE.BufferGeometry(); fg.setAttribute("position", new THREE.Float32BufferAttribute(aretes, 3));
+    var dd = []; for (var q = 0; q < aretes.length; q += 3) dd.push(Math.hypot(aretes[q] - I[0], aretes[q + 1] - I[1]));
+    fg.setAttribute("dist", new THREE.Float32BufferAttribute(dd, 1));
+    var fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { rayon: { value: 0 }, op: { value: 0 } },
+      vertexShader: "attribute float dist; varying float vd; void main(){ vd = dist; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: "uniform float rayon; uniform float op; varying float vd; void main(){ float a = op * (1.0 - smoothstep(rayon*0.85, rayon, vd)); gl_FragColor = vec4(1.0,1.0,1.0,a); }" });
+    fissures = new THREE.LineSegments(fg, fm); groupe.add(fissures);
+    // éclair blanc au point d'impact
+    var ec = document.createElement("canvas"); ec.width = ec.height = 256; var eg = ec.getContext("2d");
+    var rg = eg.createRadialGradient(128, 128, 0, 128, 128, 128); rg.addColorStop(0, "rgba(255,255,255,1)"); rg.addColorStop(0.25, "rgba(255,250,235,0.55)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+    eg.fillStyle = rg; eg.fillRect(0, 0, 256, 256);
+    var etex = new THREE.CanvasTexture(ec);
+    eclair = new THREE.Sprite(new THREE.SpriteMaterial({ map: etex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    eclair.position.set(I[0], I[1], 20); groupe.add(eclair);
+    // poussière de verre
+    var np = 220, pp = new Float32Array(np * 3), vv = [];
+    for (var n = 0; n < np; n++) { var aa = rnd() * 6.283, sp = 600 + 2600 * rnd(); vv.push([Math.cos(aa) * sp, Math.sin(aa) * sp + 200, 200 + 2200 * rnd(), 0.4 + rnd()]); }
+    var pg = new THREE.BufferGeometry(); pg.setAttribute("position", new THREE.BufferAttribute(pp, 3));
+    poussiere = new THREE.Points(pg, new THREE.PointsMaterial({ size: 7, map: etex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, sizeAttenuation: true }));
+    poussiere.userData.v = vv; poussiere.userData.I = I; groupe.add(poussiere);
+    // reflet qui balaie le titre avant l'impact
+    var bc = document.createElement("canvas"); bc.width = 512; bc.height = 64; var bg2 = bc.getContext("2d");
+    var bl = bg2.createLinearGradient(0, 0, 512, 0); bl.addColorStop(0, "rgba(255,255,255,0)"); bl.addColorStop(0.45, "rgba(255,255,255,0)"); bl.addColorStop(0.5, "rgba(255,255,255,0.9)"); bl.addColorStop(0.55, "rgba(255,255,255,0)"); bl.addColorStop(1, "rgba(255,255,255,0)");
+    bg2.fillStyle = bl; bg2.fillRect(0, 0, 512, 64);
+    var btex = new THREE.CanvasTexture(bc); btex.wrapS = THREE.ClampToEdgeWrapping;
+    var bgeo = new THREE.ShapeGeometry(new THREE.Shape(contour.map(function (v) { return new THREE.Vector2(v[0], v[1]); })));
+    var bpos = bgeo.attributes.position, buv = bgeo.attributes.uv;
+    for (var b = 0; b < bpos.count; b++) buv.setXY(b, (bpos.getX(b) + PW / 2) / PW * 0.6 + (bpos.getY(b) + PH / 2) / PH * 0.4, 0.5);
+    balayage = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ map: btex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    balayage.position.z = 9; groupe.add(balayage);
+    construit = true;
+    return true;
+  }
+
+  // position d'un éclat tau secondes après l'impact (vitesse freinée, pesanteur)
+  function vol(e, tau, k) {
+    var f = (1 - Math.exp(-k * tau)) / k;
+    return [e.c[0] + e.v[0] * f, e.c[1] + e.v[1] * f - 0.5 * 700 * tau * tau, e.v[2] * f];
+  }
+
+  var ca = document.getElementById("apercu"), ga = ca.getContext("2d");
+  function dessiner(t) {
+    ga.clearRect(0, 0, W, H);
+    if (APERCU) F.apercu(ga, t, W, H);
+    if (!construire()) { R.clear(); return; }
+    // arrivée : le panneau entier claque (eclate), ou les éclats s'assemblent (assemble)
+    var pa = F.part(t, 0, T_ARR), arrive = E.expo(pa);
+    groupe.position.set(0, H / 2 - YC, 0);
+    if (!ASSEMBLE) {
+      groupe.position.z = (1 - arrive) * 2600;
+      groupe.rotation.x = (1 - arrive) * 0.55; groupe.rotation.z = (1 - arrive) * -0.08;
+    } else { groupe.rotation.set(0, 0, 0); }
+    var tauI = t - T_IMP, eclatement = ECLATE && tauI >= 0;
+    var tremble = 0;
+    if (t >= T_ARR) tremble += 10 * Math.exp(-(t - T_ARR) / 0.06) * Math.sin((t - T_ARR) * 70);
+    if (eclatement) tremble += 22 * Math.exp(-tauI / 0.09) * Math.sin(tauI * 90);
+    cam.position.set(tremble, tremble * 0.6, D); cam.lookAt(tremble * 0.5, tremble * 0.3, 0);
+    var fondu = eclatement ? 1 - F.part(tauI, 1.0, 1.5) : 1;
+    eclats.forEach(function (e) {
+      var p, rot = 0;
+      if (ASSEMBLE && t < T_ARR + 0.001) {         // assemblage : le vol à l'envers, freiné vers la fin
+        var rest = (1 - E.sortie3(F.part(t, e.retard * 0.6, T_ARR))) * 1.1;
+        p = vol(e, rest, 1.6); rot = -e.w * rest;
+      } else if (eclatement) {
+        var tau = Math.max(0, tauI - e.retard);
+        p = vol(e, tau, 1.9); rot = e.w * (1 - Math.exp(-2.2 * tau)) / 2.2 * 1.6;
+      } else p = [e.c[0], e.c[1], 0];
+      e.m.position.set(p[0], p[1], p[2]);
+      e.m.quaternion.setFromAxisAngle(e.ax, rot);
+      e.m.visible = p[2] < D - 300;
+    });
+    eclats[0].m.material[0].opacity = fondu * (ASSEMBLE ? F.part(t, 0, 0.18) : F.part(t, 0, 0.08));
+    // les tranches du verre ne se voient qu'une fois fendu : avant, le panneau paraît d'une seule pièce
+    var tranche = ECLATE ? F.part(t, T_IMP - 0.1, T_IMP + 0.04) : 0;
+    if (ASSEMBLE && t < T_ARR) tranche = Math.max(tranche, 1 - F.part(t, T_ARR - 0.12, T_ARR));
+    eclats[0].m.material[1].opacity = 0.75 * fondu * tranche;
+    // fissures : elles courent du point d'impact pendant 0,1 s, puis s'effacent avec l'éclatement
+    var pf = ECLATE ? F.part(t, T_IMP - 0.12, T_IMP - 0.02) : 0;
+    fissures.material.uniforms.rayon.value = 40 + 900 * E.sortie3(pf);
+    fissures.material.uniforms.op.value = ECLATE ? Math.min(pf * 3, 1) * (1 - F.part(t, T_IMP + 0.02, T_IMP + 0.12)) * 0.95 : 0;
+    // reflet qui balaie le titre une fois en place
+    var pb = F.part(t, T_ARR + 0.08, Math.min(T_IMP - 0.15, T_ARR + 0.75));
+    balayage.material.opacity = (ECLATE ? (t < T_IMP - 0.12 ? 1 : 0) : 1) * Math.sin(Math.PI * pb) * 0.55;
+    balayage.material.map.offset.x = 0.9 - 1.8 * E.entreeSortie(pb);
+    // éclair et poussière
+    eclair.material.opacity = eclatement ? Math.exp(-tauI / 0.07) : 0;
+    eclair.scale.setScalar(eclatement ? 200 + 1500 * E.sortie3(F.part(tauI, 0, 0.22)) : 1);
+    var pa2 = poussiere.geometry.attributes.position, vv = poussiere.userData.v, I = poussiere.userData.I;
+    for (var n = 0; n < vv.length; n++) {
+      var tt = Math.max(0, tauI), f = (1 - Math.exp(-2.2 * tt)) / 2.2;
+      pa2.setXYZ(n, I[0] + vv[n][0] * f, I[1] + vv[n][1] * f - 700 * tt * tt, vv[n][2] * f);
+    }
+    pa2.needsUpdate = true;
+    poussiere.material.opacity = eclatement ? (1 - F.part(tauI, 0.2, 1.0)) * 0.9 : 0;
+    poussiere.material.size = 5 + 4 * Math.abs(Math.sin(tauI * 23));
+    R.render(scene, cam);
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var duree = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: duree });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["eclat"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

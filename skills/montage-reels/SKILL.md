@@ -141,6 +141,7 @@ Quand un épisode se monte à partir de plusieurs rushs (interview, plans de cou
 
 - Trucages : recettes/LISEZ-MOI.md. Chaque recette est calée sur un plan précis : reprendre la technique et régler les chiffres pour le nouveau plan.
 - Calques animés (compteurs qui roulent, pastilles) : hyperframes/LISEZ-MOI.md. La version Remotion, plus ancienne, est décrite dans remotion/LISEZ-MOI.md.
+- Sept effets à poser sur une vidéo (navigateur animé, téléphone 3D, titre en éclat de verre, orbite 3D, arrêt sur image annoté, snap zoom + whoosh, conversation qui envahit l'écran) : hyperframes/LISEZ-MOI.md, section Les sept effets. Un plan JSON les décrit et `python3 hyperframes/effets.py plan.json` les rend et les pose avec leurs bruitages ; l'orbite et le snap zoom trouvent la tête seuls. Un essai avec `--apercu` d'abord, puis le rendu complet et `outils/oreilles.py synchro` sur le fichier fini.
 - Plans et voix générés par IA : ia/LISEZ-MOI.md. Un plan réaliste généré se livre en variante, dans un fichier à part, avec une étiquette "généré par IA" à l'image pendant tout le plan. Une voix ne se clone qu'avec l'accord de la personne.
 
 ## Trends

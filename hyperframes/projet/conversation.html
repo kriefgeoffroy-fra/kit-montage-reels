@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"messages","type":"string","role":"content","label":"Messages (JSON : de moi ou lui, texte, t, coches, piece)","default":"[{\"de\":\"moi\",\"texte\":\"Monte ma vidéo\",\"t\":0.3},{\"de\":\"lui\",\"texte\":\"C&apos;est parti.\",\"t\":1.2,\"coches\":[\"Silences coupés\",\"Sous-titres\",\"Zooms\"]}]"},
+  {"id":"nom","type":"string","role":"content","label":"Nom de l&apos;interlocuteur","default":"Claude"},
+  {"id":"t_envahir","type":"number","role":"content","label":"Début de l&apos;invasion de l&apos;écran (s), -1 sans","default":-1},
+  {"id":"mot_final","type":"string","role":"content","label":"Mot sur l&apos;écran envahi, vide par défaut","default":""},
+  {"id":"y_bas","type":"number","role":"content","label":"Bas de la pile de bulles (px)","default":1400},
+  {"id":"taille","type":"number","role":"content","label":"Taille du texte (px)","default":46},
+  {"id":"c_fond","type":"color","role":"style","label":"Avatar et fond","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Bulles envoyées","default":"#3EC6FF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Texte sur l&apos;accent","default":"#15171C"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#voile { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(4,8,14,0.55) 45%, rgba(4,8,14,0.78) 100%); opacity: 0; }
+#pile { position: absolute; inset: 0; z-index: 2; transform-origin: 540px 1400px; }
+.b { position: absolute; max-width: 780px; padding: 26px 36px 28px; border-radius: 46px; font-family: "Inter", sans-serif; font-weight: 600;
+     line-height: 1.24; box-shadow: 0 14px 34px rgba(0,0,0,0.28); white-space: pre-wrap; opacity: 0; }
+.b.moi { right: 60px; border-bottom-right-radius: 14px; }
+.b.lui { left: 124px; background: #ffffff; color: #12161c; border-bottom-left-radius: 14px; }
+.b .ligne { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.b .coche { width: 46px; height: 46px; flex: none; }
+.b .piece { position: relative; width: 300px; height: 470px; border-radius: 28px; overflow: hidden; margin-bottom: 14px; background: #222; }
+.b .piece img { width: 100%; height: 100%; object-fit: cover; }
+.b .piece .lecture { position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: rgba(0,0,0,0.45); }
+.b .piece .lecture::after { content: ""; position: absolute; left: 38px; top: 28px; border-left: 34px solid #fff; border-top: 20px solid transparent; border-bottom: 20px solid transparent; }
+.b .piece .duree { position: absolute; right: 14px; bottom: 12px; padding: 4px 12px; border-radius: 12px; background: rgba(0,0,0,0.55); color: #fff; font-size: 24px; }
+.avatar { position: absolute; left: 44px; width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+          font-family: "Inter Display", sans-serif; font-weight: 900; font-size: 34px; color: #fff; opacity: 0; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+.nom { position: absolute; left: 140px; font-family: "Inter", sans-serif; font-weight: 700; font-size: 28px; color: rgba(255,255,255,0.92); text-shadow: 0 2px 8px rgba(0,0,0,0.6); opacity: 0; }
+.points { position: absolute; left: 124px; width: 150px; height: 92px; border-radius: 46px; border-bottom-left-radius: 14px; background: #fff; box-shadow: 0 14px 34px rgba(0,0,0,0.28); opacity: 0; }
+.points i { position: absolute; top: 38px; width: 18px; height: 18px; border-radius: 50%; background: #8b95a1; }
+#nappe { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 3; opacity: 0; }
+#final { position: absolute; left: 60px; right: 60px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 4;
+         font-family: "Inter Display", sans-serif; font-weight: 900; font-size: 150px; line-height: 0.95; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="conversation" data-start="0" data-duration="5" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="5" data-track-index="0"></canvas>
+  <div id="voile"></div>
+  <div id="pile"></div>
+  <div id="nappe"></div>
+  <div id="final"></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var defauts = JSON.parse(document.documentElement.getAttribute("data-composition-variables"))[0]["default"];
+  var M = JSON.parse(V.messages || defauts), NOM = String(V.nom || "Claude");
+  var TE = +(V.t_envahir !== undefined ? V.t_envahir : -1), YB = +(V.y_bas || 1400), TAILLE = +(V.taille || 46);
+  var GAP = 24, TYPE = 0.6;
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+  var pile = document.getElementById("pile"), voile = document.getElementById("voile"), nappe = document.getElementById("nappe"), fin = document.getElementById("final");
+  pile.style.transformOrigin = "540px " + YB + "px";
+  nappe.style.background = C.accent; fin.style.color = C.encre; fin.textContent = V.mot_final || "";
+  var COCHE = '<svg class="coche" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="' + C.accent + '"/><path d="M13 23.5l6.5 6.5L33 16" fill="none" stroke="' + C.encre + '" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  // construction des bulles (mesurées au premier dessin, une fois les polices chargées)
+  var bulles = M.map(function (m, i) {
+    var b = document.createElement("div"); b.className = "b " + (m.de === "moi" ? "moi" : "lui");
+    b.style.fontSize = (TAILLE * (m.taille || 1)) + "px";
+    if (m.de === "moi") { b.style.background = C.accent; b.style.color = C.encre; }
+    var html = "";
+    if (m.piece) html += '<div class="piece"><img src="' + m.piece + '" alt=""><div class="lecture"></div>' + (m.duree ? '<div class="duree">' + m.duree + '</div>' : "") + '</div>';
+    html += '<div class="txt"></div>';
+    (m.coches || []).forEach(function (c, k) { html += '<div class="ligne" data-k="' + k + '">' + COCHE + '<span class="ct"></span></div>'; });
+    b.innerHTML = html;
+    b.querySelector(".txt").textContent = m.texte || "";
+    if (!m.texte) b.querySelector(".txt").style.display = "none";
+    b.querySelectorAll(".ligne").forEach(function (l, k) { l.querySelector(".ct").textContent = m.coches[k]; });
+    pile.appendChild(b);
+    var o = { el: b, m: m, t: +m.t, h: 0, lignes: b.querySelectorAll(".ligne"), lui: m.de !== "moi" };
+    if (o.lui) {
+      o.pts = document.createElement("div"); o.pts.className = "points";
+      for (var k = 0; k < 3; k++) { var p = document.createElement("i"); p.style.left = (36 + k * 30) + "px"; o.pts.appendChild(p); }
+      pile.appendChild(o.pts);
+      var premier = !M.slice(0, i).some(function (x) { return x.de !== "moi"; });
+      o.av = document.createElement("div"); o.av.className = "avatar"; o.av.style.background = C.fond; o.av.textContent = NOM.charAt(0).toUpperCase();
+      pile.appendChild(o.av);
+      if (premier) { o.nom = document.createElement("div"); o.nom.className = "nom"; o.nom.textContent = NOM; pile.appendChild(o.nom); }
+    }
+    return o;
+  });
+  var mesure = false;
+  function mesurer() {
+    if (mesure) return;
+    bulles.forEach(function (o) { o.h = o.el.offsetHeight; o.w = o.el.offsetWidth; });
+    mesure = true;
+  }
+  // instant où une bulle prend sa place dans la pile (les points de saisie la précèdent pour l'interlocuteur)
+  function debut(o) { return o.lui ? o.t - TYPE : o.t; }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    if (document.fonts && !document.fonts.check("600 40px Inter")) return;
+    mesurer();
+    // hauteur de chaque emplacement à l'instant t : les points (92 px) puis la bulle
+    var hs = bulles.map(function (o) {
+      var t0 = debut(o); if (t < t0) return 0;
+      var ouvre = E.ressort((t - t0) / 0.42, 8, 7.5);
+      var h = o.lui ? (t < o.t ? 92 : F.mix(92, o.h, E.sortie3(F.part(t, o.t, o.t + 0.18)))) : o.h;
+      return (h + GAP) * ouvre;
+    });
+    var y = YB, total = 0;
+    for (var i = bulles.length - 1; i >= 0; i--) {
+      var o = bulles[i], t0 = debut(o);
+      y -= hs[i]; total += hs[i];
+      if (t < t0) { o.el.style.opacity = 0; if (o.pts) o.pts.style.opacity = 0; continue; }
+      var bas = y + hs[i] - GAP;                 // bas de l'emplacement
+      if (o.lui && t < o.t) {                    // points de saisie
+        o.pts.style.opacity = F.part(t, t0, t0 + 0.12);
+        o.pts.style.top = (bas - 92) + "px";
+        for (var k = 0; k < 3; k++) { var ph = t * 10 - k * 0.9; o.pts.children[k].style.transform = "translateY(" + (-9 * Math.max(0, Math.sin(ph))).toFixed(1) + "px)"; }
+        o.el.style.opacity = 0;
+      } else {
+        if (o.pts) o.pts.style.opacity = 0;
+        var pa = E.ressort((t - o.t) / 0.4, 9, 7);
+        o.el.style.opacity = F.part(t, o.t, o.t + 0.1);
+        o.el.style.top = (bas - o.h) + "px";
+        o.el.style.transformOrigin = o.lui ? "0% 100%" : "100% 100%";
+        o.el.style.transform = "scale(" + (0.55 + 0.45 * pa).toFixed(4) + ")";
+        o.lignes.forEach(function (l, k) {
+          var tk = o.t + 0.45 + k * 0.38, pk = E.ressort((t - tk) / 0.35, 10, 7);
+          l.style.opacity = F.part(t, tk, tk + 0.08);
+          var c = l.querySelector(".coche"); c.style.transform = "scale(" + (t < tk ? 0 : pk).toFixed(3) + ")";
+        });
+      }
+      if (o.av) { o.av.style.opacity = o.el.style.opacity || o.pts.style.opacity; o.av.style.top = (bas - 64) + "px"; }
+      if (o.nom) { o.nom.style.opacity = F.part(t, t0, t0 + 0.15); o.nom.style.top = (y - 46) + "px"; }
+    }
+    // voile derrière la pile pour la lecture, qui fonce à mesure que les bulles montent
+    voile.style.opacity = Math.min(1, total / 900) * 0.95;
+    // invasion : la pile grossit, puis l'accent recouvre tout l'écran depuis la dernière bulle
+    if (TE >= 0 && t >= TE) {
+      var pe = F.part(t, TE, TE + 0.7), k2 = E.entree3(pe);
+      pile.style.transform = "scale(" + (1 + 1.6 * k2).toFixed(4) + ")";
+      var pr = F.part(t, TE + 0.35, TE + 0.85), rayon = 2300 * E.sortie3(pr);
+      nappe.style.opacity = pr > 0 ? 1 : 0;
+      nappe.style.clipPath = "circle(" + rayon.toFixed(1) + "px at 760px " + (YB - 60) + "px)";
+      var pf = F.part(t, TE + 0.75, TE + 1.05);
+      fin.style.opacity = pf; fin.style.transform = "scale(" + (0.7 + 0.3 * E.recul(pf)).toFixed(4) + ")";
+    } else { pile.style.transform = "none"; nappe.style.opacity = 0; fin.style.opacity = 0; }
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["conversation"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

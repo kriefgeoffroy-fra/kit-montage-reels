@@ -26,6 +26,30 @@
    "openverse": "10342426-5513-47bd-9c73-635b2e2db687"
   },
   {
+   "role": "clavier",
+   "fichier": "clavier-1.wav",
+   "duree": 3.36,
+   "attaque": 1.843,
+   "gain": 0.5214,
+   "titre": "keyboard/mechanical (earshot, prise 2)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:keyboard/mechanical:2"
+  },
+  {
+   "role": "clic",
+   "fichier": "clic-1.wav",
+   "duree": 0.288,
+   "attaque": 0.125,
+   "gain": 0.745,
+   "titre": "click/mouse (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:click/mouse:3"
+  },
+  {
    "role": "clochette",
    "fichier": "clochette-1.wav",
    "duree": 2.426,
@@ -50,6 +74,18 @@
    "openverse": "e41c4083-47c0-420b-afa9-ccab62636c5f"
   },
   {
+   "role": "feutre",
+   "fichier": "feutre-1.wav",
+   "duree": 3.523,
+   "attaque": 1.94,
+   "gain": 0.7295,
+   "titre": "marker/whiteboard (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:marker/whiteboard:3"
+  },
+  {
    "role": "foule",
    "fichier": "foule-1.wav",
    "duree": 4.5,
@@ -72,6 +108,18 @@
    "licence": "libre (son rendu par earshot, code MIT)",
    "page": "https://github.com/Leonxlnx/earshot",
    "earshot": "earshot:crowd/cheer:1"
+  },
+  {
+   "role": "obturateur",
+   "fichier": "obturateur-1.wav",
+   "duree": 0.382,
+   "attaque": 0.035,
+   "gain": 0.5535,
+   "titre": "camera/shutter (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:camera/shutter:3"
   },
   {
    "role": "pop",
@@ -168,6 +216,18 @@
    "licence": "cc0",
    "page": "https://freesound.org/people/rcproductions54/sounds/265044",
    "openverse": "8a90e63b-2210-4ef6-b13d-07cc6b8afea4"
+  },
+  {
+   "role": "verre",
+   "fichier": "verre-1.wav",
+   "duree": 0.576,
+   "attaque": 0.075,
+   "gain": 0.5199,
+   "titre": "glass/break (earshot, prise 1) + glass/break (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit + earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT) + libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot + https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:glass/break:1 + earshot:glass/break:3"
   },
   {
    "role": "whoosh",

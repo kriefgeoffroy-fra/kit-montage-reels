@@ -1,0 +1,17 @@
+/* Polices des sept effets : copiées dans assets/fonts par preparer.sh (Inter, Inter Display, Caveat, Poppins, Anton). */
+@font-face { font-family: "Inter Display"; font-weight: 900; src: url("../fonts/InterDisplay-Black.otf") format("opentype"); }
+@font-face { font-family: "Inter Display"; font-weight: 800; src: url("../fonts/InterDisplay-ExtraBold.otf") format("opentype"); }
+@font-face { font-family: "Inter Display"; font-weight: 700; src: url("../fonts/InterDisplay-Bold.otf") format("opentype"); }
+@font-face { font-family: "Inter"; font-weight: 800; src: url("../fonts/Inter-ExtraBold.otf") format("opentype"); }
+@font-face { font-family: "Inter"; font-weight: 700; src: url("../fonts/Inter-Bold.otf") format("opentype"); }
+@font-face { font-family: "Inter"; font-weight: 600; src: url("../fonts/Inter-SemiBold.otf") format("opentype"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("../fonts/Inter-Medium.otf") format("opentype"); }
+@font-face { font-family: "Caveat"; font-weight: 700; src: url("../fonts/Caveat-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 800; src: url("../fonts/Poppins-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 700; src: url("../fonts/Poppins-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 600; src: url("../fonts/Poppins-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Anton"; font-weight: 400; src: url("../fonts/Anton-Regular.ttf") format("truetype"); }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+.clip { position: absolute; inset: 0; }

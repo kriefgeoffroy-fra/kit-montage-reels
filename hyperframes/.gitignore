@@ -5,3 +5,5 @@ projet/.hyperframes/
 projet/renders/
 projet/rendu-*.html
 rendus/
+projet/assets/tmp/
+projet/rendu-*/

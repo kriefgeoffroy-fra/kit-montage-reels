@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"entree","type":"enum","role":"content","label":"Arrivée","default":"bas","options":[{"value":"bas","label":"Monte du bas en tournant"},{"value":"cote","label":"Glisse du côté"},{"value":"aucune","label":"Déjà là"}]},
+  {"id":"sortie","type":"enum","role":"content","label":"Fin","default":"plein_ecran","options":[{"value":"plein_ecran","label":"L&apos;écran grandit jusqu&apos;au plein cadre"},{"value":"bas","label":"Repart par le bas"},{"value":"aucune","label":"Reste là"}]},
+  {"id":"t_entree","type":"number","role":"content","label":"Durée de l&apos;arrivée (s)","default":0.65},
+  {"id":"t_sortie","type":"number","role":"content","label":"Durée de la fin (s)","default":0.7},
+  {"id":"echelle","type":"number","role":"content","label":"Taille du téléphone (1 = 500 px de large)","default":1.22},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical du téléphone (px)","default":960},
+  {"id":"cadre","type":"color","role":"style","label":"Couleur du cadre","default":"#2E333B"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#ombre { position: absolute; left: 290px; top: 1600px; width: 500px; height: 90px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,0.55), rgba(0,0,0,0) 70%); filter: blur(14px); z-index: 1; }
+#plateau { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 540px 900px; z-index: 2; }
+#tel { position: absolute; left: 0; top: 0; transform-style: preserve-3d; }
+.couche { position: absolute; left: 0; top: 0; border-radius: 76px; }
+.bouton { position: absolute; border-radius: 4px; }
+#face { position: absolute; left: 0; top: 0; border-radius: 76px; background: #050607; overflow: hidden; }
+#ecran { position: absolute; overflow: hidden; background: #0b0f14; }
+#ecran video, #ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#accueil { position: absolute; inset: 0; background: linear-gradient(160deg, #2a3340, #15171c 55%, #1f3a44); }
+#ile { position: absolute; left: 50%; width: 132px; height: 38px; margin-left: -66px; border-radius: 19px; background: #000; }
+#reflet { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.16) 47%, rgba(255,255,255,0.05) 52%, rgba(255,255,255,0) 60%); background-size: 260% 100%; }
+#bord { position: absolute; inset: 0; border-radius: 76px; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.18), inset 0 0 0 5px rgba(0,0,0,0.6); pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="telephone" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <div id="ombre"></div>
+  <div id="plateau">
+    <div id="tel">
+      <div id="couches"></div>
+      <div id="face">
+        <div id="ecran">
+          <div id="accueil"></div>
+          <!--MEDIA-->
+          <div id="reflet"></div>
+        </div>
+        <div id="ile"></div>
+        <div id="bord"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, E = F.E, V = F.variables();
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var ENTREE = V.entree || "bas", SORTIE = V.sortie || "plein_ecran";
+  var TE = +(V.t_entree !== undefined ? V.t_entree : 0.65), TS = +(V.t_sortie !== undefined ? V.t_sortie : 0.7);
+  var S0 = +(V.echelle || 1.22), YC = +(V.y || 960), CADRE = V.cadre || "#2E333B";
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ca = document.getElementById("apercu"), ga = ca.getContext("2d");
+  if (document.querySelector("#ecran video, #ecran img")) document.getElementById("accueil").style.display = "none";
+
+  // épaisseur : 14 couches empilées, du métal sombre au métal clair, avec les boutons qui dépassent
+  var NC = 14, couches = [], conteneur = document.getElementById("couches");
+  for (var i = 0; i < NC; i++) {
+    var c = document.createElement("div"); c.className = "couche";
+    var l = 0.55 + 0.45 * Math.sin(Math.PI * i / (NC - 1));
+    c.style.background = "linear-gradient(90deg, " + mel(CADRE, 0.55 * l) + ", " + mel("#c9d0d8", 0.42 * l) + " 48%, " + mel(CADRE, 0.7 * l) + ")";
+    [["d", 300, 118], ["g", 210, 54], ["g", 300, 88], ["g", 410, 88]].forEach(function (b) {
+      var e = document.createElement("div"); e.className = "bouton";
+      e.style.background = mel("#aeb6bf", 0.6 + 0.3 * l); e.style.width = "8px"; e.style.height = b[2] + "px"; e.dataset.y = b[1]; e.dataset.cote = b[0];
+      c.appendChild(e);
+    });
+    conteneur.appendChild(c); couches.push(c);
+  }
+  function mel(hex, k) {   // assombrit (k < 1) une couleur
+    var n = parseInt(String(hex).replace("#", ""), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return "rgb(" + Math.round(r * k) + "," + Math.round(g * k) + "," + Math.round(b * k) + ")";
+  }
+  var tel = document.getElementById("tel"), face = document.getElementById("face"), ecran = document.getElementById("ecran");
+  var ile = document.getElementById("ile"), reflet = document.getElementById("reflet"), ombre = document.getElementById("ombre"), bord = document.getElementById("bord");
+
+  function etat(t) {
+    var s = { rx: 6, ry: 0, rz: 0, tx: 0, ty: 0, sc: S0, m: 0 };
+    // vie : il flotte et tourne doucement
+    var pv = F.part(t, 0, DUREE);
+    s.ry = 18 - 30 * E.entreeSortie(pv); s.rx = 7 - 3 * pv; s.rz = -2 + 2 * Math.sin(t * 1.3);
+    s.ty = 10 * Math.sin(t * 2.4);
+    // arrivée
+    if (ENTREE !== "aucune") {
+      var r = E.ressort(t / TE * 1.25, 8.5, 6.5), q = 1 - r;
+      if (ENTREE === "bas") { s.ty += 1500 * q; s.rx += 52 * q; s.ry -= 40 * q; s.rz += 14 * q; }
+      else { s.tx += 1100 * q; s.ry -= 60 * q; s.rz -= 8 * q; }
+    }
+    // fin
+    var pf = F.part(t, DUREE - TS, DUREE);
+    if (SORTIE === "plein_ecran" && pf > 0) {
+      var k = E.entreeSortie(pf);
+      s.rx *= 1 - k; s.ry *= 1 - k; s.rz *= 1 - k; s.ty *= 1 - k; s.tx *= 1 - k;
+      s.sc = S0 + (1 - S0) * k; s.m = k;
+    } else if (SORTIE === "bas" && pf > 0) {
+      var kb = E.entree3(pf); s.ty += 1700 * kb; s.rx -= 30 * kb; s.rz += 10 * kb;
+    }
+    return s;
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    var s = etat(t), m = s.m;
+    // dimensions : le téléphone (500 x 1040) devient l'image entière (1080 x 1920) quand m va à 1
+    // à m = 1, l'échelle vaut 1 et l'écran fait exactement 1080 x 1920
+    var bz = 12 * (1 - m), w = F.mix(500, 1080, m), h = F.mix(1040, 1920, m), rad = 76 * (1 - m);
+    var sw = w - 2 * bz, sh = h - 2 * bz;
+    face.style.width = w + "px"; face.style.height = h + "px"; face.style.borderRadius = rad + "px";
+    bord.style.borderRadius = rad + "px"; bord.style.opacity = 1 - m;
+    ecran.style.left = bz + "px"; ecran.style.top = bz + "px"; ecran.style.width = sw + "px"; ecran.style.height = sh + "px";
+    ecran.style.borderRadius = Math.max(0, rad - 12) + "px";
+    ile.style.top = (14 + bz) + "px"; ile.style.opacity = 1 - F.part(m, 0, 0.4);
+    couches.forEach(function (c, i) {
+      c.style.width = w + "px"; c.style.height = h + "px"; c.style.borderRadius = rad + "px";
+      c.style.transform = "translateZ(" + (-(i + 1) * 1.6) + "px)";
+      c.style.opacity = 1 - F.part(m, 0, 0.5);
+      for (var b = 0; b < c.children.length; b++) {
+        var e = c.children[b];
+        e.style.top = (+e.dataset.y * h / 1040) + "px";
+        e.style.left = e.dataset.cote === "d" ? (w - 4) + "px" : "-4px";
+      }
+    });
+    face.style.transform = "translateZ(1px)";
+    var x = 540 - w / 2 + s.tx, y = YC - h / 2 + s.ty;
+    if (m > 0) { x = F.mix(x, 0, m); y = F.mix(y, 0, m); }
+    tel.style.transformOrigin = (w / 2) + "px " + (h / 2) + "px";
+    tel.style.transform = "translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px) scale(" + s.sc.toFixed(4) + ") rotateX(" + s.rx.toFixed(3) + "deg) rotateY(" + s.ry.toFixed(3) + "deg) rotateZ(" + s.rz.toFixed(3) + "deg)";
+    // reflet qui glisse sur l'écran selon la rotation
+    reflet.style.backgroundPosition = (60 + s.ry * 2.2) + "% 0";
+    reflet.style.opacity = 1 - m;
+    // ombre portée sous le téléphone
+    var hauteur = Math.max(0, s.ty);
+    ombre.style.opacity = (0.9 - Math.min(0.9, hauteur / 900)) * (1 - m);
+    ombre.style.transform = "translateY(" + (YC + h * s.sc / 2 - 1600 + 40) + "px) scaleX(" + (1.05 * s.sc * (1 - Math.abs(s.ry) / 160)).toFixed(3) + ")";
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["telephone"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>
