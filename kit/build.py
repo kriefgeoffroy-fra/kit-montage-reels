@@ -70,9 +70,13 @@ if stage in ("behind", "all"):
 # ---------------- overlays ASS
 a = Ass()
 hk = P.get("hook")
+# contour et ombre de l'accroche, comme les sous-titres : sans eux, un titre blanc disparaît sur un mur clair (essai du
+# kit par un nouvel utilisateur, 7/12/2026) ; "hook": {..., "contour": False} revient au titre nu
+CONTOUR = "\\bord5\\3c&H000000&\\shad3\\4c&H000000&\\4a&H60&"
 if hk:
-    a.text(hk["t0"], hk["t1"], 540, 300, hk["title"], style="Big", size=hk.get("size", 92), fadein=0.2, fadeout=0.2, slide=30)
-    if hk.get("sub"): a.text(hk["t0"] + 0.2, hk["t1"], 540, 392, hk["sub"], style="Small", size=52, color=C["accent"], fadein=0.25, fadeout=0.2, slide=30)
+    ct = CONTOUR if hk.get("contour", True) else ""
+    a.text(hk["t0"], hk["t1"], 540, 300, hk["title"], style="Big", size=hk.get("size", 92), fadein=0.2, fadeout=0.2, slide=30, extra=ct)
+    if hk.get("sub"): a.text(hk["t0"] + 0.2, hk["t1"], 540, 392, hk["sub"], style="Small", size=52, color=C["accent"], fadein=0.25, fadeout=0.2, slide=30, extra=ct)
 nc = P.get("name_card")
 if nc:
     n0, n1 = m(nc["t0"]), m(nc["t1"])
@@ -101,8 +105,24 @@ for cp in P.get("captions_over", []):   # légende au-dessus d'un insert : (t0, 
     a.text(m(t0), m(t1), xr - 26, yb - bh // 2, "\\N".join(lines), style="Lt", size=40, an=6, slide=24, layer=2)
 
 # sous-titres dynamiques
+def garde_mot(w):
+    """Un mot reste dans les sous-titres s'il est dit dans une partie gardée. Celui d'un passage coupé en sort (avant le
+    7/12/2026, m() le ramenait au début du segment suivant : un aparté coupé s'affichait encore 0,25 s, essai du kit par
+    un nouvel utilisateur). Exception : le premier mot après une pause, que la transcription place souvent 0,1 à 0,5 s
+    trop tôt, donc dans la coupe ; il reste s'il finit au plus 0,35 s avant la reprise (mesuré : de -0,29 à +0,22 s)."""
+    s, e = w["s"], max(w["e"], w["s"])
+    if any(sg["src_a"] <= s <= sg["src_b"] for sg in SEGS):
+        return True
+    suivant = [sg["src_a"] for sg in SEGS if sg["src_a"] > s]
+    return bool(suivant) and suivant[0] - e <= 0.35
+
+
 if P.get("captions"):
     words = cap_apply(json.load(open(f"{WD}/words.json")), P.get("corrections", []), P.get("nocap", []))
+    if P.get("cut"):
+        n_avant = len(words); words = [w for w in words if garde_mot(w)]
+        if len(words) < n_avant:
+            print(f"sous-titres : {n_avant - len(words)} mot(s) des passages coupés retiré(s)", flush=True)
     UP = [(m(a0), m(b0)) for a0, b0 in P.get("captions_up", [])]
     LOW = [(m(a0), m(b0)) for a0, b0 in P.get("captions_low", [])]
     LOW += [(m(lt[0]), m(lt[1])) for lt in P.get("lower_thirds", [])]      # un bandeau bas : sous-titre remonté
@@ -116,7 +136,8 @@ if P.get("captions"):
             if cur and text_w(" ".join(cur + [txt]), F_XBOLD, CS) > 900: lines.append(cur); cur = [txt]
             else: cur.append(txt)
         if cur: lines.append(cur)
-        starts = [s for _, s, _ in wo]; c0 = starts[0]; c1 = min(wo[-1][2] + 0.25, nxt - 0.01)
+        starts = [s for _, s, _ in wo]; c0 = starts[0]; c1 = min(wo[-1][2] + 0.25, nxt - 0.01, MAIN)   # rien sur la carte de fin
+        if c0 >= MAIN: continue
         y = P.get("caption_y", 1400)
         if any(u0 <= c0 <= u1 for u0, u1 in UP): y = 360
         elif any(u0 <= c0 <= u1 for u0, u1 in LOW): y = 1290

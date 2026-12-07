@@ -1,6 +1,6 @@
 """Transcription mot à mot horodatée (Parakeet via sherpa-onnx), plusieurs passes fusionnées.
 Usage : python3 transcribe.py audio16k.wav silences.json words.json [dossier_modeles] [--whisper]
-Sortie : words.json (liste de {w, s, e}) + transcript.txt (relecture, avec horodatage par ligne).
+Sortie : words.json (liste de {w, s, e}) + words.txt, du même nom que la sortie (relecture, avec horodatage par ligne ; avec --whisper, aussi words_whisper.txt).
 Réglé pour le français : la fusion des passes garde le bloc le moins anglais, la relecture Whisper est en français
 (variable LANGUE pour une autre langue)."""
 import json, wave, sys, re, os, time

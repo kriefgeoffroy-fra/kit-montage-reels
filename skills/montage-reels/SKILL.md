@@ -12,16 +12,16 @@ Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rus
 - Une version fidèle à ses consignes, et si elle le demande une version plus libre (recoupée, rythmée), livrées côte à côte.
 - Une vidéo longue reste longue : pas de découpage en petites vidéos sans demande.
 - Ses propres formules dans les bandeaux, courtes, sans reformulation.
-- Un fichier prêt à publier : H.264 CRF 18, 1080x1920, 30 images par seconde, AAC 192k, son à -14 LUFS, sans métadonnées.
+- Un fichier prêt à publier : H.264 CRF 18, 1080x1920, 30 images par seconde, AAC 256k, son à -14 LUFS, sans métadonnées.
 - Pas de texte incrusté qu'elle n'a pas relu : lister les textes avant le rendu (`python3 plan.py` pour une série, caption_text.txt pour les sous-titres).
 
 ## Prise de parole : la procédure
 
 1. Préparer. Copier la vidéo dans un dossier de travail (`travail/source.mp4`), puis `bash kit/setup.sh ~/models` (ajouter `--whisper` pour une relecture Whisper, et `--oreilles` pour earshot, qui écoute les bruitages et contrôle leur synchro : 1,4 Go de plus). Les modèles se téléchargent depuis GitHub : 650 Mo pour la transcription, 170 Mo pour le détourage. Sans eux, il n'y a ni transcription ni texte derrière la tête, mais coupe, bandeaux, chapitres et chute restent possibles. `export U2NET=chemin/u2net_human_seg.onnx` si les modèles sont ailleurs.
-2. Analyser. `python3 kit/analyze.py source.mp4 .` écrit le format, les silences (silences.json), les coupures de plan (scenes.json : ce sont les inserts, photos, extraits) et des planches-contact dans look/. Regarder les planches : cadrage, place de la tête, ce qui est déjà incrusté, où finit la vidéo.
+2. Analyser. `python3 kit/analyze.py source.mp4 .` écrit le format, les silences (silences.json), les coupures de plan (scenes.json : ce sont les inserts, photos, extraits) et des planches-contact dans look/. Regarder les planches : cadrage, place de la tête, ce qui est déjà incrusté, où finit la vidéo. Une vidéo de téléphone en HDR (HLG ou PQ, souvent du HEVC 10 bits), en 4K ou à 60 images par seconde : analyze.py le signale et s'arrête après le son et les silences. La convertir avec `python3 kit/sdr.py source.mp4 source_sdr.mp4`, en tâche de fond (compter dix fois la durée de la vidéo sur deux cœurs), puis relancer analyze.py sur source_sdr.mp4 et faire tout le reste avec. Sans conversion, les couleurs sortent fausses et chaque étape décode de la 4K. La transcription peut tourner pendant la conversion, sur le son déjà extrait.
 3. Transcrire. `python3 kit/transcribe.py audio16k.wav silences.json words.json ~/models [--whisper]`, environ 2 minutes pour 7 minutes de vidéo. Relire words.txt (et words_whisper.txt) : noms propres, mots mal entendus, blocs partis en anglais. Les corrections vont dans le plan.
 4. Choisir l'accroche, avant le plan (voir "Accroches" plus bas). Dans la transcription et les planches, repérer trois ouvertures de familles différentes. Pour chacune, ses trois couches : la première image (quelque chose bouge dès l'image 0 : un geste, un résultat, un avant/après), la phrase dite (une douzaine de mots au plus, telle que la personne l'a dite) et le texte à l'écran (six mots au plus, tirés de ses mots quand c'est possible). Les proposer, la recommandée en premier. Aucune phrase que la personne n'a pas dite ne passe pour la sienne.
-5. Écrire le plan (format plus bas, modèle dans exemples/prise-de-parole/plan.py) : coupes, inserts à protéger, mots derrière la tête (8 au plus pour 7 minutes, 3 à 4 secondes chacun), bandeaux, listes, chapitres, chute, carte de fin.
+5. Écrire le plan (format plus bas, modèle dans exemples/prise-de-parole/plan.py) : coupes, inserts à protéger, mots derrière la tête (8 au plus pour 7 minutes, 3 à 4 secondes chacun), bandeaux, listes, chapitres, chute, carte de fin. Plusieurs prises dans le même fichier : cut.py garde l'ordre du fichier. Pour placer une phrase d'une prise avant celle d'une autre, passer par la série (liste de montage, serie/LISEZ-MOI.md) ; c'est aussi ce qui décide des accroches possibles.
 6. Rendre, en tâche de fond : `python3 kit/cut.py plan.py` (seulement si le plan a une section cut), `python3 kit/captions.py plan.py` (relire caption_text.txt), `python3 kit/build.py plan.py behind` (environ 25 secondes de calcul par seconde de texte derrière la tête), puis `python3 kit/build.py plan.py all` (environ deux fois la durée de la vidéo sur deux cœurs). Avant un rendu complet, essayer sur un extrait de 40 secondes (`ffmpeg -ss 0 -t 40 -i source.mp4 -c copy extrait.mp4`) avec un plan réduit.
 7. Vérifier. `python3 kit/verify.py sortie.mp4 "t1,t2,..." tag`, puis regarder look/tag_verify.png : texte lisible, rien qui se chevauche, flash sur la vraie coupe, tampon sur le bon mot, carte de fin ; sonie proche de -14 LUFS ; métadonnées sans nom d'encodeur, et "traces de logiciel : aucune" à la fin du rapport de verify.py. Corriger le plan et relancer `build.py plan.py all` : les segments derrière la tête déjà calculés sont réutilisés. Puis les trois premières secondes : `ffmpeg -v error -y -i sortie.mp4 -vf "select='eq(n\,0)+eq(n\,15)+eq(n\,30)+eq(n\,60)+eq(n\,90)',scale=216:-1,tile=5x1" -frames:v 1 look/accroche.png` (images à 0 ; 0,5 ; 1 ; 2 et 3 secondes, à 30 i/s). L'image à 0,5 s et celle à 3 s ne doivent pas être pareilles (une carte fixe fait fuir), le sujet se comprend sans le son, le texte de l'accroche reste dans la zone sûre. Enfin, avec les oreilles installées : `python3 outils/oreilles.py synchro sortie.mp4` lit le journal des bruitages écrit à côté de la vidéo. Tous les sons doivent être "calés", à moins de 40 ms de leur instant. Un son en retard ou en avance : décaler son instant d'autant dans le plan et refaire le son ; un décalage commun à tous les sons : chercher l'étape qui a déplacé la piste ; "impact décalé" : le caler sur son impact (IMPACTS de vidlib.py).
 8. Livrer, avec une ligne par fichier : ce qui a été fait, ce qu'il faut vérifier (un mot douteux des sous-titres par exemple), et la miniature si elle est demandée : `python3 kit/thumb.py source.mp4 TEMPS "TITRE" "SOUS-TITRE" "Texte de la boîte" "petit texte" Miniature`, sur une image où la personne regarde la caméra avec de la place au-dessus de la tête (le script affiche le haut de la tête ; en dessous de 420 px, changer d'image ou de zoom). Noter l'accroche retenue (date, vidéo, famille, les trois couches) pour la comparer plus tard à son taux de décrochage.
@@ -58,7 +58,7 @@ Mesurer : depuis décembre 2025, Instagram donne pour chaque reel la part des vu
 - Chapitres : pastille de fond avec un point d'accent en haut à gauche (tags), interrompue pendant les inserts. Barre de progression de 7 px en haut.
 - Chute : flash à l'instant exact de la coupe (prendre la valeur de scenes.json, pas la fin de la phrase), tampon à l'instant du mot-clé (stamps) ; il peut aussi masquer un élément parasite de l'extrait.
 - Son : loudnorm I=-14 TP=-1,5 LRA=11, limiteur à 0,94. Bruitages de sfx : boom sur le flash, whoosh sur chaque texte derrière la tête, pop sur les cartes, tampon quand le tampon se pose (0,12 s après son apparition). Sans le dossier sfx, des sons synthétisés prennent le relais.
-- Export : libx264 preset fast, CRF 18, profil high, yuv420p, 30 i/s, AAC 192k 48 kHz, faststart, son encodé en bitexact, puis copie sans métadonnées ni signature x264 (fait par build.py).
+- Export : libx264 preset fast, CRF 18, profil high, yuv420p, 30 i/s, AAC 256k 48 kHz sans substitution de bruit, faststart, son encodé en bitexact, puis copie sans métadonnées ni signature x264 (fait par build.py).
 - Couleurs : kit/charte.json, ou "charte" dans le plan pour une charte propre à la vidéo.
 
 ## Pièges déjà rencontrés
@@ -68,6 +68,9 @@ Mesurer : depuis décembre 2025, Instagram donne pour chaque reel la part des vu
 - Deux rendus ffmpeg en parallèle sur deux cœurs se ralentissent l'un l'autre : les enchaîner.
 - Un texte derrière la tête qui finirait après le début d'un insert est raccourci automatiquement ; un bandeau, non : vérifier ses temps à la main.
 - `ffmpeg -ss` placé après `-i` garde les horodatages, ce qu'il faut pour essayer un .ass sur une image.
+- Les mots d'un passage coupé sortent des sous-titres. Le premier mot d'une reprise reste, même s'il tombe dans la coupe : la transcription le place souvent 0,1 à 0,5 s trop tôt. Il peut donc s'allumer un peu avant la voix.
+- Un snap zoom agrandit toute l'image : posé sur la vidéo finie, il grossit aussi les sous-titres et la barre de progression. Le poser sur base.mp4, après cut.py et avant build.py, puis reprendre ses bruitages dans la clé sfx du plan.
+- Par défaut, le bandeau se pose à y = 1470, sous la limite de la zone sûre d'un reel : pour Instagram, le remonter avec la quatrième valeur de lower_thirds.
 - Lire ou écrire des images avec ffmpeg hors des scripts : préciser la matrice bt709 dans les deux sens, sinon les couleurs du morceau se décalent.
 - Un encodeur peut rendre plus lourd que prévu (22 Mb/s à CRF 18 sur certaines machines) : au-delà de 2 min 30, passer à CRF 20 si un outil de transfert limite la taille des fichiers.
 - Pour retirer la signature de x264 du flux au dernier passage : `-c copy -bsf:v filter_units=remove_types=6`.
@@ -102,7 +105,7 @@ PLAN = {
     "nozoom": [(0.0, 5.0)],
     "face": (540, 640),                                   # ancre des zooms
     "end_card": {"dur": 4.5, "title": "Titre de fin", "sub": "Une phrase", "lines": ["@votre.compte", "votre-site.fr"]},
-    "hook": {"t0": 0.25, "t1": 1.95, "title": "TITRE D'ACCROCHE", "sub": "sous-titre"},
+    "hook": {"t0": 0.25, "t1": 1.95, "title": "TITRE D'ACCROCHE", "sub": "sous-titre"},   # contour et ombre ; "contour": False pour un titre nu
     "cards": [(2.0, 5.0, "3", "un chiffre\\Net sa note", 120, 330)],   # gros chiffre + note
     "name_card": {"t0": 5.5, "t1": 9.5, "name": "Prénom Nom", "role": "Fonction"},
     "behind": [(11.0, 14.5, "MOT-CLÉ", 260)],             # temps source, taille
@@ -123,6 +126,8 @@ PLAN = {
 ```
 
 Tous les temps sont ceux de la vidéo source ; build.py les convertit après la coupe.
+
+Réglages facultatifs lus par build.py : `behind_y` (hauteur du mot derrière la tête, 430 par défaut, à descendre si la tête est plus bas dans l'image), `caption_y` (1400) et `caption_size` (64) des sous-titres, `captions_low` (plages où les sous-titres remontent à 1290), `x`, `y0`, `size` et `gap` des listes, `boom_gain` (0,45) et `tampon_gain` (0,40).
 
 ## Une série d'épisodes
 
