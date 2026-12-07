@@ -9,6 +9,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 ## Ce qu'il sait faire
 
 - Monter une prise de parole en selfie : coupe des silences et des hésitations, zooms alternés, sous-titres mot à mot avec le mot prononcé en couleur, bandeaux bas de tiers, listes qui s'empilent au rythme de la voix, chapitres, barre de progression, titre d'accroche, chute (flash, boom, tampon), carte de fin, miniature.
+- Partir de la vidéo telle que le téléphone la donne (HDR, 4K, 60 images par seconde) : analyze.py le repère, kit/sdr.py la ramène au format du montage.
 - Choisir l'accroche : trois ouvertures de familles différentes, chacune en trois couches (première image, phrase dite, texte à l'écran), puis un contrôle des trois premières secondes du rendu.
 - Transcrire en français : Parakeet en plusieurs passes, qui garde le bloc le mieux transcrit quand le modèle bascule en anglais, et Whisper en relecture si besoin.
 - Faire passer un mot en grand derrière la personne, grâce à un détourage image par image.
@@ -35,6 +36,8 @@ cd kit-montage-reels
 bash kit/setup.sh ~/models            # ajouter --whisper pour la relecture Whisper, --oreilles pour earshot
 ```
 
+Modèles ailleurs que dans ~/models : `export U2NET=<dossier>/u2net_human_seg.onnx` avant les scripts qui détourent (texte derrière la tête, effets).
+
 Pour Claude : copiez le dossier `skills/montage-reels` dans vos skills (`~/.claude/skills/` pour Claude Code, ou ajoutez-le comme skill dans l'application). L'agent lit le SKILL.md et suit la procédure.
 
 ## Monter une première vidéo
@@ -42,6 +45,8 @@ Pour Claude : copiez le dossier `skills/montage-reels` dans vos skills (`~/.clau
 ```
 mkdir travail && cp ma_video.mp4 travail/source.mp4 && cd travail
 python3 ../kit/analyze.py source.mp4 .
+# vidéo de téléphone en HDR, 4K ou 60 i/s : analyze.py le dit, alors
+# python3 ../kit/sdr.py source.mp4 source_sdr.mp4, puis analyze.py et le plan sur source_sdr.mp4
 python3 ../kit/transcribe.py audio16k.wav silences.json words.json ~/models
 cp ../exemples/prise-de-parole/plan.py plan.py      # puis l'adapter : temps, textes, coupes
 python3 ../kit/cut.py plan.py
