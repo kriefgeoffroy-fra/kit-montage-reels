@@ -2,7 +2,7 @@
 <html lang="fr" data-resolution="portrait" data-composition-variables='[
   {"id":"sport","type":"enum","role":"content","label":"Ballon","default":"foot","options":[{"value":"foot","label":"Foot"},{"value":"tennis","label":"Tennis"},{"value":"aucun","label":"Aucun"}]},
   {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d'aperçu"}]},
-  {"id":"fermeture","type":"enum","role":"content","label":"Fermeture","default":"rebond","options":[{"value":"rebond","label":"Le ballon rebondit sur la vague, puis sur la pastille de l'appel"}]},
+  {"id":"fermeture","type":"enum","role":"content","label":"Fermeture","default":"rebond","options":[{"value":"rebond","label":"Le ballon rebondit sur la vague, puis sur la pastille de l'appel"},{"value":"saut","label":"Sans ballon : la pastille de l'appel saute seule et montre la suite"}]},
   {"id":"nom","type":"string","role":"content","label":"Nom","default":"Prénom Nom"},
   {"id":"fonction","type":"string","role":"content","label":"Fonction","default":"Ce que vous faites, et où"},
   {"id":"site","type":"string","role":"content","label":"Site","default":"votre-site.fr"},
@@ -56,9 +56,14 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
   "use strict";
   var V = (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
   var SPORT = V.sport || "foot", APERCU = V.fond === "apercu";
-  // la fermeture : comment la signature finit sur l'appel à s'abonner. « rebond », la seule pour l'instant : le ballon
-  // rebondit sur la vague, puis retombe sur la pastille de l'appel, qui saute. Sans ballon, la pastille sursaute seule.
-  var FERMETURE = V.fermeture || "rebond", REBOND = FERMETURE === "rebond" && SPORT !== "aucun";
+  // la fermeture : comment la signature finit sur l'appel à s'abonner.
+  // « rebond », par défaut : le ballon rebondit sur la vague, puis retombe sur la pastille de l'appel, qui saute, grossit et
+  // montre la suite de l'appel. Sans ballon, la pastille sursaute seule et garde son texte (vidéos hors série).
+  // « saut » : pour un épisode dont le sport n'a pas de ballon. Pas de ballon ; au même instant que le rebond,
+  // la pastille se ramasse, saute, grossit et montre la suite de l'appel.
+  var FERMETURE = V.fermeture || "rebond", SAUT = FERMETURE === "saut";
+  if (SAUT) SPORT = "aucun";
+  var REBOND = FERMETURE === "rebond" && SPORT !== "aucun";
   [["nom", "nom"], ["fonction", "fonction"], ["p1", "site"], ["p2", "compte"], ["p3a", "appel"]].forEach(function (k) { if (V[k[1]]) document.getElementById(k[0]).textContent = V[k[1]]; });
   if (V.suite != null) document.getElementById("p3b").textContent = V.suite;      // une suite vide : la pastille saute sans s'élargir
 
@@ -106,7 +111,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     if (t >= 0.12) { g.globalAlpha = 0.86 * Math.min(1, (t - 0.12) / 0.10); bande(pa, fond, "#ffffff"); g.globalAlpha = 1; }
     if (t >= 0.06) bande(hv, bvv, C2);
     bande(hb, jo, C1);
-    if (REBOND) eclat(t);
+    if (REBOND || SAUT) eclat(t);
   }
 
   // --- le rebond : après la vague, le ballon retombe sur l'épaule droite de la pastille de l'appel et ricoche ---
@@ -219,14 +224,16 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     tl.fromTo(id, { scale: 0.3, opacity: 0 }, { scale: 1.08, opacity: 1, duration: 0.13, ease: "power3.out" }, t0);
     tl.to(id, { scale: 1, duration: 0.09, ease: "power1.inOut" }, t0 + 0.13);
   });
-  if (!REBOND) {
+  if (!REBOND && !SAUT) {
     // sans ballon : la pastille « Abonnez-vous » sursaute seule
     tl.to("#p3", { scale: 1.06, duration: 0.07, ease: "power2.out" }, TI + 0.36);
     tl.to("#p3", { scale: 1, duration: 0.16, ease: "power2.inOut" }, TI + 0.43);
   } else {
-    // le ballon lui tombe sur l'épaule : elle s'enfonce et penche, puis saute, grossit et reste devant les deux autres
+    // rebond : le ballon lui tombe sur l'épaule, elle s'enfonce et penche. Saut : elle se ramasse d'elle-même, bien droite.
+    // Puis elle saute, grossit et reste devant les deux autres
     var t1 = TP - 0.005;
-    tl.to("#p3", { rotation: 5, y: 11, scaleX: 1.05, scaleY: 0.84, duration: 0.05, ease: "power2.out" }, t1);
+    if (REBOND) tl.to("#p3", { rotation: 5, y: 11, scaleX: 1.05, scaleY: 0.84, duration: 0.05, ease: "power2.out" }, t1);
+    else tl.to("#p3", { y: 7, scaleX: 1.04, scaleY: 0.86, duration: 0.05, ease: "power2.out" }, t1);
     tl.to("#p3", { rotation: 0, y: 0, scaleX: 1.14, scaleY: 1.14, duration: 0.8, ease: "elastic.out(1.15, 0.36)" }, t1 + 0.05);
     tl.set("#p3", { backgroundColor: "#FFC9C9" }, t1);
     tl.to("#p3", { backgroundColor: "#FF6B6B", duration: 0.26, ease: "power1.out" }, t1 + 0.002);

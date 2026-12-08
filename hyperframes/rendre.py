@@ -8,12 +8,17 @@ Usage :
   python3 rendre.py fin --sport foot [-o fin.mov]
   python3 rendre.py ouverture --club "Nom du club" --sport foot [--info "SAMEDI À 15 H"] [-o ouverture.mov]
   python3 rendre.py fin --sport tennis --apercu -o apercu_fin.mp4
+  python3 rendre.py fin --fermeture saut [-o fin.mov]                        (épisode dont le sport n'a pas de ballon)
   python3 rendre.py compteur --reglages compteur.json [-o compteur.mov]       (réglages : reglages.py compteur)
   python3 rendre.py pastille --reglages pastille.json [-o pastille.mov]       (réglages : reglages.py pastille)
 
 Ballons : foot, tennis, ou aucun (pas de ballon). Un autre se peint dans projet/assets/js/balles.js.
-Fermeture de la signature (--fermeture) : rebond, la seule pour l'instant. Avec un ballon, il rebondit sur la vague puis
-retombe sur la pastille de l'appel, qui saute et reste en avant ; sans ballon, la pastille sursaute seule.
+Fermeture de la signature (--fermeture) :
+  rebond (par défaut) : avec un ballon, il rebondit sur la vague puis retombe sur la pastille de l'appel, qui saute, grossit
+    et montre la suite de l'appel ; sans ballon (--sport aucun), la pastille sursaute seule et garde son texte : pour une
+    vidéo hors série.
+  saut : pour un épisode dont le sport n'a pas de ballon. Pas de ballon ; au même instant que le rebond, la pastille saute
+    seule, grossit et montre la suite de l'appel. À poser avec poser.py --saut.
 Le compteur et la pastille durent ce que disent leurs réglages (duree).
 Préalable : bash preparer.sh (une fois par session)."""
 import argparse
@@ -27,7 +32,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 PROJET = os.path.join(ICI, "projet")
 HF = os.path.join(ICI, "node_modules", ".bin", "hyperframes")
 SPORTS = ["foot", "tennis", "aucun"]
-FERMETURES = ["rebond"]          # façons de finir la signature sur l'appel à s'abonner ; une nouvelle s'ajoute ici et dans fin.html
+FERMETURES = ["rebond", "saut"]  # façons de finir la signature sur l'appel à s'abonner ; une nouvelle s'ajoute ici et dans fin.html
 
 
 def page_a_la_duree(quoi, duree):
@@ -55,6 +60,8 @@ def rendre(quoi, sortie, sport="foot", club=None, info=None, reglages=None, aper
             if fermeture not in FERMETURES:
                 sys.exit("fermeture inconnue : %s (connues : %s)" % (fermeture, ", ".join(FERMETURES)))
             variables["fermeture"] = fermeture
+            if fermeture == "saut":
+                variables["sport"] = "aucun"          # le saut est la fermeture sans ballon
     else:
         if not reglages:
             sys.exit("--reglages est obligatoire pour le %s (fichier de reglages.py %s)" % (quoi, quoi))
@@ -102,7 +109,12 @@ def main():
     ext = "" if a.images else ("mp4" if a.apercu else "mov")
     sortie = a.sortie or ("%s%s%s" % ("apercu_" if a.apercu else "", a.quoi, "." + ext if ext else ""))
     sortie = rendre(a.quoi, sortie, a.sport, a.club, a.info, reglages, a.apercu, a.images, a.fermeture)
-    print("%s%s -> %s" % (a.quoi, " (%s)" % a.sport if a.quoi in ("fin", "ouverture") else "", sortie))
+    detail = ""
+    if a.quoi == "fin" and a.fermeture == "saut":
+        detail = " (sans ballon, saut)"
+    elif a.quoi in ("fin", "ouverture"):
+        detail = " (%s)" % a.sport
+    print("%s%s -> %s" % (a.quoi, detail, sortie))
 
 
 if __name__ == "__main__":
