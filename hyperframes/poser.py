@@ -6,7 +6,8 @@ Usage :
 
 Sous la signature, le plan continue de jouer et se floute de 0,45 à 0,85 s après son départ, comme avec serie/fin.py.
 Bruitages du kit (whoosh, pops, un toc quand le ballon touche la vague, puis un toc et un pop quand il retombe sur la
-pastille de l'appel) ; --sans-ballon si le calque n'en a pas.
+pastille de l'appel) ; --sans-ballon si le calque n'en a pas ; --saut si la signature sans ballon finit par le saut de la
+pastille (rendre.py fin --fermeture saut) : le pop de ce saut est gardé.
 Le son est remis à -14 LUFS, l'image en H.264 CRF 18, puis le fichier est nettoyé (aucun nom d'encodeur)."""
 import argparse
 import json
@@ -15,13 +16,23 @@ import subprocess
 import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-# (fichier, instant en secondes depuis le départ du calque, volume[, "ballon"]) ; "ballon" : son qui n'existe qu'avec le ballon
+# (fichier, instant en secondes depuis le départ du calque, volume[, "ballon"[, "saut"]]) ; "ballon" : son qui n'existe qu'avec
+# le ballon ; "saut" : gardé aussi sans ballon quand la pastille de l'appel saute seule (fermeture « saut »). Voir a_poser().
 SONS_OUVERTURE = [("whoosh-2.wav", 0.00, 0.8), ("pop-1.wav", 0.18, 0.7), ("toc-1.wav", 0.62, 0.9, "ballon"), ("whoosh-1.wav", 1.40, 0.6)]
 SONS_FIN = [("whoosh-3.wav", 0.00, 0.8), ("pop-1.wav", 1.00, 0.6), ("toc-1.wav", 1.02, 1.0, "ballon"), ("pop-2.wav", 1.14, 0.6), ("pop-1.wav", 1.28, 0.6),
-            ("toc-1.wav", 2.20, 1.0, "ballon"), ("pop-1.wav", 2.215, 0.9, "ballon")]      # le ballon retombe sur la pastille, qui saute
+            ("toc-1.wav", 2.20, 1.0, "ballon"), ("pop-1.wav", 2.215, 0.9, "ballon", "saut")]   # le ballon retombe sur la pastille, qui saute
 # Un toc tombe sur l'instant donné : toc-1.wav a son coup à 0,128 s du début du fichier et un second coup, plus faible, à 0,33 s.
 # Le fichier est donc avancé de 0,128 s et coupé à 0,30 s (mesuré sur un rendu ; avant, le toc s'entendait quatre images après le contact).
 TOC_ATTAQUE, TOC_COUPE = 0.128, 0.30
+
+
+def a_poser(son, sans_ballon=False, saut=False):
+    """Vrai si ce son de la table se pose. sans_ballon : le calque n'a pas de ballon ; saut : il n'en a pas non plus, mais la
+    pastille de l'appel saute seule (fermeture « saut ») et garde son pop."""
+    etiquettes = son[3:]
+    if "ballon" not in etiquettes or not (sans_ballon or saut):
+        return True
+    return saut and "saut" in etiquettes
 
 
 def dossier_sons():
@@ -52,6 +63,7 @@ def main():
     p.add_argument("montage"); p.add_argument("sortie")
     p.add_argument("--ouverture"); p.add_argument("--fin")
     p.add_argument("--sans-ballon", action="store_true")
+    p.add_argument("--saut", action="store_true", help="signature sans ballon rendue avec --fermeture saut : garde le pop du saut")
     a = p.parse_args()
     ouv, fin = calque(a.ouverture), calque(a.fin)
     if not ouv and not fin:
@@ -93,7 +105,7 @@ def main():
             continue
         for son in liste:
             fichier, dec, vol = son[:3]
-            if a.sans_ballon and "ballon" in son[3:]:
+            if not a_poser(son, a.sans_ballon, a.saut):
                 continue
             entrees += ["-i", os.path.join(sons, fichier)]
             toc = fichier.startswith("toc")
