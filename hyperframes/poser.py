@@ -88,7 +88,9 @@ def main():
         if not c:
             continue
         entrees += ["-itsoffset", "%.3f" % c[1], "-i", c[0]]
-        graphe.append("%s[%d:v]overlay=eof_action=pass:format=auto[v%s]" % (v, n, nom))
+        # La signature tient sa dernière image jusqu'au bout du montage : un plan de fin plus long qu'elle d'une image
+        # finissait sur une image sans signature (vu le 10/12/2026). L'ouverture, elle, laisse la place à la suite.
+        graphe.append("%s[%d:v]overlay=eof_action=%s:format=auto[v%s]" % (v, n, "repeat" if nom == "f" else "pass", nom))
         v = "[v%s]" % nom
         n += 1
     graphe.append("%sformat=yuv420p[vout]" % v)

@@ -85,6 +85,7 @@ if P.get("captions"):
 sfx = [(b["t0"] + 0.25, "whoosh", 0.28) for b in BEHIND]
 for t, kind, g in P.get("sfx", []): sfx.append((t, kind, g))
 if hasattr(plan, "extra"): plan.extra(a, m, MAIN, TOTAL)
+if P.get("ass_709", True): C.compenser_ass(a)          # couleurs de la charte justes à l'image (voir charte.pour_ass) ; "ass_709": False pour refaire à l'identique un rendu d'avant cette correction (10/12/2026)
 ASS = f"{OUTDIR}/overlay.ass"; a.write(ASS)
 JOURNAL = []                                                # repères des bruitages, pour oreilles.py synchro
 write_wav(f"{OUTDIR}/sfx.wav", build_sfx_track(sfx, TOTAL, journal=JOURNAL))

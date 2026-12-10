@@ -98,6 +98,8 @@ Sur un reel en 1080 x 1920, Instagram recouvre le bas de l'image (légende, comp
 - Un texte derrière les têtes est recalculé dès que source_edit.mov change. Si les images sous le texte n'ont pas bougé, une clé ("cle" dans le plan) reprend le calcul déjà fait.
 - "caption_stops" coupe un sous-titre au changement de plan, pour qu'il ne déborde pas sur le titre ni sur le plan de fin.
 - Lire des images avec ffmpeg hors de ces scripts : préciser la matrice bt709 à la lecture et à l'écriture, sinon les couleurs du morceau se décalent.
+- Le filtre ass de ffmpeg 6.1 convertit ses couleurs avec la matrice BT.601 alors que la vidéo est en BT.709 : les couleurs vives de l'habillage (pastilles, cartons, mot courant des sous-titres) sortaient décalées, un vert vif perdait une quinzaine de niveaux. charte.compenser_ass corrige chaque couleur du fichier .ass avant le rendu (build_serie.py, teaser.py, story.py). Pour refaire à l'identique un rendu d'avant cette correction : "ass_709": False dans le plan.
+- Si le plan de fin dure plus longtemps que la signature posée dessus (3,9 s), hyperframes/poser.py tient la dernière image de la signature jusqu'à la fin du montage.
 
 ## L'exemple
 

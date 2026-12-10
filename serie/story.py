@@ -240,6 +240,7 @@ if LIEU:
             x += 2 * GAP + 10
     y_row = yc + 26
 assert y_row + 20 <= ZONE_STICKER[1], f"le carton de fin déborde sur la place du sticker ({y_row})"
+C.compenser_ass(a)                                           # couleurs de la charte justes à l'image (voir charte.pour_ass)
 ASS = f"{OUTDIR}/overlay.ass"; a.write(ASS)
 SFX += [(T_FIN + 0.02, "whoosh", 0.24)] + [(t, "pop", 0.24) for t in T_LIGNES] + [(t, "pop", 0.16) for t in T_INFOS] + list(getattr(T, "SFX", []))
 
