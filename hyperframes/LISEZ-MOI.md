@@ -10,7 +10,7 @@ Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three
 
 - `projet/ouverture.html` : l'ouverture, 1,9 s. Deux bandes de vagues montent du bas, l'étiquette au nom de la série claque, le nom du club monte avec la seconde vague, le ballon sort de l'eau, retombe sur la crête et la remonte en roulant, puis tout repart vers le bas. Elle remplace le titre d'ouverture de serie/charte.py et se pose au même instant que lui, sur le premier plan qui suit l'ouverture sur l'action.
 - `projet/fin.html` : la signature de fin, 3,9 s. Les vagues, les instants et les textes de serie/fin.py (panneau blanc, nom, fonction, trois pastilles), mais les vagues ondulent et le ballon traverse le haut de l'image, rebondit sur la première vague, qui se creuse, puis retombe sur le bout droit de la pastille de l'appel ("Abonnez-vous") à 2,2 s et ricoche hors de l'image. La pastille s'enfonce et penche, puis saute, grossit, s'élargit pour montrer la suite de l'appel ("Abonnez-vous, à bientôt") et garde une ombre jusqu'à la fin. Le regard suit le ballon : il finit sur ce qu'on demande au spectateur. Sans ballon (`--sport aucun`), la pastille sursaute seule et garde son texte.
-- La fermeture de la signature, c'est-à-dire la façon dont elle finit sur l'appel. `--fermeture rebond`, par défaut : celle du ballon. `--fermeture saut` : pour une vidéo dont le sport n'a pas de ballon. Pas de ballon ; à 2,2 s, la pastille se ramasse, saute, grossit et montre la suite de l'appel, comme sous le ballon. `poser.py --saut` garde le pop de ce saut. Une autre fermeture s'ajoute dans FERMETURES (rendre.py) et dans fin.html.
+- La fermeture de la signature, c'est-à-dire la façon dont elle finit sur l'appel. `--fermeture rebond`, par défaut : celle du ballon. `--fermeture saut` : pour une vidéo dont le sport n'a pas de ballon. Pas de ballon ; à 2,2 s, la pastille se ramasse, saute, grossit et montre la suite de l'appel, comme sous le ballon. `poser.py --saut` garde le pop de ce saut. `--fermeture ceinture` : pour un sport de combat. Une ceinture nouée tombe du haut de l'image sur la pastille de l'appel, au même instant que le rebond, puis ricoche vers la droite ; la pastille réagit comme sous le ballon. Elle est noire par défaut, `--couleur-ceinture` en donne une autre. `poser.py --ceinture` pose le souffle de sa chute, le toc et le pop du contact. Une autre fermeture s'ajoute dans FERMETURES (rendre.py) et dans fin.html.
 - `projet/assets/js/balles.js` : les ballons en 3D, foot et tennis, avec des textures peintes au chargement. Un autre ballon s'ajoute dans PEINTRES (sa texture) et MATIERE (son rendu).
 - `projet/compteur.html` : un nombre qui grimpe dans une pastille, un libellé dessous. Roues de compteur kilométrique avec retenue et flou de mouvement, valeur finale qui claque, éclat et reflet à l'arrivée.
 - `projet/pastille.html` : le mot qui pope de la série (pastille() de serie/charte.py), sur une ou plusieurs lignes. Un nombre dans le texte ("12 PAR ÉQUIPE") peut rouler jusqu'à sa valeur.
@@ -35,6 +35,9 @@ python3 poser.py montage.mp4 sortie.mp4 --ouverture ouverture.mov@1.5 --fin fin.
 python3 rendre.py ouverture --club "Nom du club" --sport aucun -o ouverture.mov
 python3 rendre.py fin --fermeture saut -o fin.mov
 python3 poser.py montage.mp4 sortie.mp4 --ouverture ouverture.mov@1.5 --fin fin.mov@118.2 --saut
+# sport de combat : une ceinture nouée tombe sur la pastille de l'appel
+python3 rendre.py fin --fermeture ceinture -o fin.mov
+python3 poser.py montage.mp4 sortie.mp4 --ouverture ouverture.mov@1.5 --fin fin.mov@118.2 --ceinture
 ```
 
 Le nombre après @ est l'instant du montage, en secondes, où le calque démarre. Sur un processeur sans carte graphique, chaque calque se rend en moins d'une minute.
