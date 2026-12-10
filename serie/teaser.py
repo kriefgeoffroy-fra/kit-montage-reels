@@ -10,6 +10,9 @@ Usage : python3 teaser.py ep/teaser.py [textes]
   baisser le son du plan, son=False pour le couper. Le dernier plan dure au moins 3,2 s : il porte le carton de fin.
   Réglages en option dans le même fichier : Y_ACCROCHE (centre des pastilles, 1060 par défaut), T_ACCROCHE, ACCROCHE_DUR, FIN_DUR (durée du
   carton de fin), SFX (bruitages en plus : instant, rôle, gain), CRF.
+  FIN = [] : pas de carton de fin (ni flou, ni whoosh, ni pops) ; la fin est alors dans les plans, ou dans extra(a, TOTAL), une fonction
+  du même fichier qui ajoute ses propres événements ASS à l'habillage (une flèche « LA SUITE DEMAIN » sur un arrêt sur image, par
+  exemple) ; ses textes vont dans TEXTES_EXTRA, avec les autres textes à relire.
   Quand les rushs n'existent plus et qu'il ne reste que le montage final, déjà habillé : FENETRE = (x, y, largeur, hauteur) fait
   passer les plans dans une fenêtre aux coins ronds, posée sur leur propre image floutée. Cadrer chaque plan avec v=dict(cy=...) pour
   ne montrer que la bande de l'image sans sous-titres, chapitre ni barre. SON = [dict(fichier=..., a=..., dur=..., t=...)] pose alors
@@ -33,9 +36,9 @@ OUTDIR = f"{WD}/teaser"; os.makedirs(OUTDIR, exist_ok=True)
 
 # ------------------------------------------------------------------ ce qui ne change pas d'un teaser à l'autre
 SERIE = C.NOM_SERIE
-FIN = [tuple(l) for l in C.REGLAGES.get("teaser", {}).get("fin", [("RENDEZ-VOUS", 150), ("BIENTÔT", 300)])]   # gabarit du titre d'ouverture
+FIN = getattr(T, "FIN", [tuple(l) for l in C.REGLAGES.get("teaser", {}).get("fin", [("RENDEZ-VOUS", 150), ("BIENTÔT", 300)])])   # gabarit du titre d'ouverture ; [] : pas de carton
 ACCROCHE = getattr(T, "ACCROCHE", C.REGLAGES.get("teaser", {}).get("accroche", "NOUVEL\nÉPISODE"))
-FIN_DUR = getattr(T, "FIN_DUR", 2.8)             # durée du carton de fin
+FIN_DUR = getattr(T, "FIN_DUR", 2.8) if FIN else 0.0      # durée du carton de fin
 POUSSEE = 0.05                                   # zoom avant de chaque plan, sur sa durée
 MARGE = 1.10                                     # les plans sont lus 10 % plus grands : la poussée ne grossit jamais un pixel
 FENETRE = getattr(T, "FENETRE", None)            # (x, y, largeur, hauteur) : les plans dans une fenêtre, pour une source déjà habillée
@@ -86,9 +89,9 @@ for p in T.PLANS:
     PLANS.append(p); f0 += p["n"]
 TOTAL_F = f0; TOTAL = TOTAL_F / FPS
 F_FIN = TOTAL_F - int(round(FIN_DUR * FPS)); T_FIN = F_FIN / FPS
-assert FENETRE or PLANS[-1]["dur"] >= FIN_DUR + 0.4, "le dernier plan doit durer au moins 0,4 s de plus que le carton de fin"
+assert FENETRE or not FIN or PLANS[-1]["dur"] >= FIN_DUR + 0.4, "le dernier plan doit durer au moins 0,4 s de plus que le carton de fin"
 if not 6.5 <= TOTAL <= 9.5: print(f"attention : le teaser dure {TOTAL:.1f} s, la cible est de 8 s")
-TEXTES = [SERIE] + ACCROCHE.split("\n") + [t for t, _ in FIN] + [st[2] for st in SOUS_TITRES]
+TEXTES = [SERIE] + ACCROCHE.split("\n") + [t for t, _ in FIN] + [st[2] for st in SOUS_TITRES] + list(getattr(T, "TEXTES_EXTRA", []))
 open(f"{WD}/textes_teaser.txt", "w", encoding="utf-8").write("\n".join(TEXTES) + "\n")
 if len(sys.argv) > 2 and sys.argv[2] == "textes":
     print("\n".join(TEXTES)); sys.exit(0)
@@ -137,7 +140,7 @@ def image(sortie):
             s = z * AW / W2; x0 = W2 * p["cx"] * (1 - 1 / z); y0 = H2 * p["cy"] * (1 - 1 / z)
             M = np.float32([[s, 0, s * (0.5 - x0) - 0.5], [0, s, s * (0.5 - y0) - 0.5]])
             out = cv2.warpAffine(fr, M, (AW, AH), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
-            beta = lisse((f - F_FIN) / (0.45 * FPS))
+            beta = lisse((f - F_FIN) / (0.45 * FPS)) if FIN else 0.0
             if FENETRE:                                                    # la fenêtre sur sa propre image floutée ; elle s'efface au carton de fin
                 vue = out.astype(np.float32)
                 petit = cv2.GaussianBlur(cv2.resize(vue, (AW // 5, AH // 5), interpolation=cv2.INTER_AREA), (0, 0), 5.0)
@@ -202,7 +205,7 @@ def son_plans():
         out[i0:i0 + n] += x[:len(out) - i0] * 10 ** (g / 20); info.append(f"{lvl:.0f} dB, gain {g:+.0f}")
     i = int(T_FIN * SR); k = int(0.5 * SR)                                # sous le carton de fin : plus bas, puis fondu
     env = np.ones(len(out), np.float32); bas = 10 ** (SOUS_CARTON / 20)
-    env[i:i + k] = np.linspace(1, bas, k); env[i + k:] = bas
+    if FIN: env[i:i + k] = np.linspace(1, bas, k)[:len(env[i:i + k])]; env[i + k:] = bas
     q = int(0.6 * SR); env[-q:] *= np.linspace(1, 0, q)
     print("  son des plans :", " | ".join(info))
     return out * env[:, None]
@@ -253,14 +256,15 @@ for i, (texte, size) in enumerate(FIN):
                                                       f"\\4a&H60&\\fad(60,0){pop}}}{texte}"))
     bas = yy + int(1.42 * size); yy += int(size * 1.12)                  # Anton : le bas des capitales est à 1,42 corps du point d'ancrage
 h_acc = int(96 * 1.46); bas_acc = Y_ACCROCHE + (int(h_acc * 0.94) * (len(ACCROCHE.split("\n")) - 1) + h_acc) // 2
-assert bas + 60 <= ZONE_STICKER[1], "le carton de fin déborde sur la place du sticker"
+assert not FIN or bas + 60 <= ZONE_STICKER[1], "le carton de fin déborde sur la place du sticker"
 assert bas_acc + 20 <= ZONE_STICKER[1], "l'accroche déborde sur la place du sticker"
+if hasattr(T, "extra"): T.extra(a, TOTAL)                    # habillage propre au teaser (sa zone : hors du sticker, entre HAUT et BAS)
 C.compenser_ass(a)                                           # couleurs de la charte justes à l'image (voir charte.pour_ass)
 ASS = f"{OUTDIR}/overlay.ass"; a.write(ASS)
-SFX = [(T_ACC, "pop", 0.26), (T_FIN + 0.02, "whoosh", 0.24)] + [(t, "pop", 0.24) for t in T_LIGNES] + list(getattr(T, "SFX", []))
+SFX = [(T_ACC, "pop", 0.26)] + ([(T_FIN + 0.02, "whoosh", 0.24)] if FIN else []) + [(t, "pop", 0.24) for t in T_LIGNES] + list(getattr(T, "SFX", []))
 
 # ------------------------------------------------------------------ le rendu
-print(f"teaser : {len(PLANS)} plans, {TOTAL:.2f} s, carton de fin à {T_FIN:.2f} s")
+print(f"teaser : {len(PLANS)} plans, {TOTAL:.2f} s, " + (f"carton de fin à {T_FIN:.2f} s" if FIN else "sans carton de fin"))
 BASE = f"{OUTDIR}/base.mp4"; image(BASE)
 mix = (son_pose() if BANDE_SON is not None else son_plans()) + build_sfx_track(SFX, TOTAL)[:int(round(TOTAL * SR))].astype(np.float32) / 32767.0
 mix *= min(1.0, 0.97 / (float(np.abs(mix).max()) + 1e-9))
@@ -288,7 +292,8 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", tmp, "-c", "copy", "-bsf:v"
 os.remove(tmp)
 
 # ------------------------------------------------------------------ la planche de contrôle
-temps = [0.3, T_ACC + 0.5] + [p["f0"] / FPS + 0.6 for p in PLANS[1:]] + [T_FIN + 0.3, T_FIN + 1.2, TOTAL - 0.1]
+temps = [0.3, T_ACC + 0.5] + [p["f0"] / FPS + 0.6 for p in PLANS[1:]] + ([T_FIN + 0.3, T_FIN + 1.2] if FIN else [TOTAL * 0.75]) + [TOTAL - 0.1]
+temps = sorted({round(min(TOTAL - 0.05, t), 2) for t in temps + list(getattr(T, "PLANCHE", []))})   # PLANCHE : instants en plus à contrôler
 tw, th = 360, 640; pl = Image.new("RGB", (len(temps) * tw, th), "black"); d = ImageDraw.Draw(pl); e = tw / W
 for i, t in enumerate(sorted(temps)):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", OUT, "-frames:v", "1", "-vf", f"scale={tw}:{th}", "-f", "rawvideo",
