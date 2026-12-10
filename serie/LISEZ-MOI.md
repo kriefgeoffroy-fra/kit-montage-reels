@@ -62,6 +62,7 @@ Une story verticale de huit secondes, à publier avant la sortie, par exemple av
 - Instagram recouvre le haut et le bas d'une story : rien d'important au-dessus de y = 250 ni au-dessous de y = 1580.
 - Le carton de fin reprend le gabarit du titre d'ouverture sur le dernier plan flouté et assombri.
 - Un pop accompagne l'accroche et chaque ligne du carton, un whoosh le passage au flou. La sonie est ramenée à -14 LUFS.
+- Un teaser sur une trend, sans carton : FIN = [] dans ep/teaser.py retire le carton, le flou, le whoosh et les pops de fin. La fin est alors dans les plans, par exemple un arrêt sur image tenu jusqu'au bout avec le titre de la trend seul (SON). extra(a, TOTAL), dans le même fichier, ajoute un habillage propre au teaser (une flèche qui entre sur l'arrêt sur image) ; ses textes vont dans TEXTES_EXTRA, et PLANCHE ajoute des instants à la planche.
 - Quand il ne reste que le montage final déjà habillé : FENETRE fait passer les plans dans une fenêtre aux coins ronds, posée sur leur propre image floutée, et v=dict(cy=...) la cadre sur la bande sans sous-titres, chapitre ni barre. SON pose alors le son à la main, extrait par extrait, et SOUS_TITRES écrit la phrase dite.
 
 ## La story de jour de match
