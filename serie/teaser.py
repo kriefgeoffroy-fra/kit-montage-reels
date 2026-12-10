@@ -255,6 +255,7 @@ for i, (texte, size) in enumerate(FIN):
 h_acc = int(96 * 1.46); bas_acc = Y_ACCROCHE + (int(h_acc * 0.94) * (len(ACCROCHE.split("\n")) - 1) + h_acc) // 2
 assert bas + 60 <= ZONE_STICKER[1], "le carton de fin déborde sur la place du sticker"
 assert bas_acc + 20 <= ZONE_STICKER[1], "l'accroche déborde sur la place du sticker"
+C.compenser_ass(a)                                           # couleurs de la charte justes à l'image (voir charte.pour_ass)
 ASS = f"{OUTDIR}/overlay.ass"; a.write(ASS)
 SFX = [(T_ACC, "pop", 0.26), (T_FIN + 0.02, "whoosh", 0.24)] + [(t, "pop", 0.24) for t in T_LIGNES] + list(getattr(T, "SFX", []))
 

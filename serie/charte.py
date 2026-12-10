@@ -78,6 +78,30 @@ STYLES = {   # styles ASS de la série : (police, taille, couleur, contour, ombr
 }
 
 
+def pour_ass(hexa):
+    """Couleur à donner au filtre ass pour retrouver `hexa` à l'image. Le filtre ass de ffmpeg 6.1 convertit ses couleurs avec la
+    matrice BT.601 alors que la vidéo est en BT.709 : sans cette correction, un vert vif perd une quinzaine de niveaux sur son canal
+    vert et les teintes saturées se décalent (mesuré le 8 décembre 2026 sur un rendu). Les gris, le blanc et le noir ne bougent pas."""
+    r, g, b = rgb(hexa)
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b; cb = (b - y) / 1.8556; cr = (r - y) / 1.5748          # ce que l'image doit contenir (BT.709)
+    v = (y + 1.402 * cr, y - 0.344136 * cb - 0.714136 * cr, y + 1.772 * cb)                          # la couleur qui y mène par BT.601
+    return "%02X%02X%02X" % tuple(max(0, min(255, int(round(c)))) for c in v)
+
+
+def compenser_ass(a):
+    """Corrige toutes les couleurs d'un habillage ASS (objet Ass du kit), juste avant son écriture : pastilles, cartons, chapitres et
+    mot courant des sous-titres retrouvent à l'image les couleurs de la charte, les mêmes que les vagues et le texte derrière les têtes.
+    Les gris, le blanc et le noir ne bougent pas. À n'appeler qu'une fois par habillage."""
+    import re
+
+    def rep(m):
+        bgr = m.group(3); h = pour_ass(bgr[4:6] + bgr[2:4] + bgr[0:2])
+        return f"{m.group(1)}&H{m.group(2) or ''}{h[4:6]}{h[2:4]}{h[0:2]}&"
+    a.ev = [ev[:4] + (re.sub(r"(\\[1234]?c)&H([0-9A-Fa-f]{2})?([0-9A-Fa-f]{6})&", rep, ev[4]),) for ev in a.ev]
+    a.styles = {k: (v[0], v[1], pour_ass(v[2])) + tuple(v[3:]) for k, v in a.styles.items()}
+    return a
+
+
 def installer(a):
     """ajoute les styles de la série à un objet Ass du kit"""
     a.styles.update(STYLES)
