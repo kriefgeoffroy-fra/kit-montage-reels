@@ -37,6 +37,21 @@ Si un outil de transfert refuse les gros fichiers, decouper-rushs.ps1 les copie 
 - Un outil ou un réglage nouveau sert à l'épisode suivant. Un épisode déjà validé reste tel quel : le refaire pour l'aligner coûte un réencodage de plus, et chaque passage du son en AAC avec les réglages par défaut de ffmpeg remplace une partie des aigus par du souffle.
 - Pour chaque épisode, garder un master propre et les pistes de son à part : l'image montée sans habillage ni musique (ep/source_edit.mov, qui porte la voix et l'ambiance), la musique, et les bruitages (ep/<name>/sfx.wav). Une retouche repart alors du master et ne s'encode qu'une fois.
 
+## Un titre de musique dans le montage
+
+Pour une trend ou un générique, l'extrait d'un titre se pose avec la clé "musique" de ep/plan.py, lue par build_serie.py. C'est une liste d'extraits, chacun un dictionnaire :
+
+- `fichier` : le mp3 ou le wav du titre.
+- `debut` et `fin` : le passage, en secondes du titre.
+- `t` et `ancre` : l'instant du montage où tombe l'ancre, et la place de l'ancre dans l'extrait, en secondes après `debut` (l'entrée du groupe, un mot chanté). Sans ancre, l'extrait part à `t`.
+- `lufs` : la sonie visée, -14 par défaut. `mesure=(a, b)` la fait mesurer sur le passage fort du titre et pas sur son introduction. `gain` impose un multiplicateur à la place.
+- `db` : un décalage après ce calage. Avec -9, une introduction qui joue sous une voix laisse la voix devant.
+- `fondu_in` et `fondu_out`, en secondes.
+
+L'extrait est posé après la mise à niveau de la voix, à sa vitesse et à sa hauteur d'origine. Il est écrit à part dans ep/<name>/musique.wav, à garder avec le master, et entre dans le journal des bruitages. Pendant l'extrait, le son du montage se tait (un segment de son naturel à `gain_abs=-60` dans edl.py) et aucun bruitage ne tombe dessus. Deux extraits du même titre qui se suivent, le premier fini en fondu là où le second commence en fondu, font une remontée de niveau sans coupure. Pour caler une entrée de basse et de batterie, lire l'énergie du titre sous 150 Hz.
+
+Le kit ne contient aucune musique : les droits d'un titre restent l'affaire de celui qui publie.
+
 ## Le teaser
 
 Une story verticale de huit secondes, à publier avant la sortie, par exemple avec le sticker compte à rebours d'Instagram.

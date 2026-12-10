@@ -2,7 +2,8 @@
 <html lang="fr" data-resolution="portrait" data-composition-variables='[
   {"id":"sport","type":"enum","role":"content","label":"Ballon","default":"foot","options":[{"value":"foot","label":"Foot"},{"value":"tennis","label":"Tennis"},{"value":"aucun","label":"Aucun"}]},
   {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d'aperçu"}]},
-  {"id":"fermeture","type":"enum","role":"content","label":"Fermeture","default":"rebond","options":[{"value":"rebond","label":"Le ballon rebondit sur la vague, puis sur la pastille de l'appel"},{"value":"saut","label":"Sans ballon : la pastille de l'appel saute seule et montre la suite"}]},
+  {"id":"fermeture","type":"enum","role":"content","label":"Fermeture","default":"rebond","options":[{"value":"rebond","label":"Le ballon rebondit sur la vague, puis sur la pastille de l'appel"},{"value":"saut","label":"Sans ballon : la pastille de l'appel saute seule et montre la suite"},{"value":"ceinture","label":"Sport de combat : une ceinture nouée tombe sur la pastille de l'appel"}]},
+  {"id":"ceinture","type":"string","role":"style","label":"Couleur de la ceinture (fermeture ceinture)","default":"#17191f"},
   {"id":"nom","type":"string","role":"content","label":"Nom","default":"Prénom Nom"},
   {"id":"fonction","type":"string","role":"content","label":"Fonction","default":"Ce que vous faites, et où"},
   {"id":"site","type":"string","role":"content","label":"Site","default":"votre-site.fr"},
@@ -26,7 +27,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
 #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Poppins", sans-serif; color: var(--encre); }
 .clip { position: absolute; inset: 0; }
 #apercu, #vagues, #balle { width: 1080px; height: 1920px; }
-#apercu { z-index: 0; } #vagues { z-index: 1; } #textes { z-index: 2; } #balle { z-index: 3; }
+#apercu { z-index: 0; } #vagues { z-index: 1; } #textes { z-index: 2; } #balle { z-index: 3; } #objet { z-index: 4; width: 1080px; height: 1920px; }
 .nom { position: absolute; left: 0; width: 1080px; top: 826px; text-align: center; font-weight: 800; font-size: 95px; line-height: 1; letter-spacing: -.01em; white-space: nowrap; }
 .fonction { position: absolute; left: 0; width: 1080px; top: 944px; text-align: center; font-weight: 500; font-size: 34px; line-height: 1; white-space: nowrap; }
 .pastille { position: absolute; left: 306px; width: 467px; height: 93px; border-radius: 47px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 39px; line-height: 1; }
@@ -50,6 +51,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     <p class="pastille p3" id="p3"><span id="p3a">Abonnez-vous</span><span id="p3b">, à bientôt</span></p>
   </div>
   <canvas id="balle" class="clip" width="1080" height="1920" data-start="0" data-duration="3.9" data-track-index="3"></canvas>
+  <canvas id="objet" class="clip" width="1080" height="1920" data-start="0" data-duration="3.9" data-track-index="4"></canvas>
 </div>
 <script>
 (function () {
@@ -61,8 +63,10 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
   // montre la suite de l'appel. Sans ballon, la pastille sursaute seule et garde son texte (vidéos hors série).
   // « saut » : pour un épisode dont le sport n'a pas de ballon. Pas de ballon ; au même instant que le rebond,
   // la pastille se ramasse, saute, grossit et montre la suite de l'appel.
-  var FERMETURE = V.fermeture || "rebond", SAUT = FERMETURE === "saut";
-  if (SAUT) SPORT = "aucun";
+  // « ceinture » : pour un sport de combat. Pas de ballon ; une ceinture nouée tombe du haut de l'image sur l'épaule droite de la
+  // pastille de l'appel, au même instant que le rebond, puis ricoche vers la droite. La pastille réagit comme au rebond.
+  var FERMETURE = V.fermeture || "rebond", SAUT = FERMETURE === "saut", CEINTURE = FERMETURE === "ceinture";
+  if (SAUT || CEINTURE) SPORT = "aucun";
   var REBOND = FERMETURE === "rebond" && SPORT !== "aucun";
   [["nom", "nom"], ["fonction", "fonction"], ["p1", "site"], ["p2", "compte"], ["p3a", "appel"]].forEach(function (k) { if (V[k[1]]) document.getElementById(k[0]).textContent = V[k[1]]; });
   if (V.suite != null) document.getElementById("p3b").textContent = V.suite;      // une suite vide : la pastille saute sans s'élargir
@@ -111,7 +115,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     if (t >= 0.12) { g.globalAlpha = 0.86 * Math.min(1, (t - 0.12) / 0.10); bande(pa, fond, "#ffffff"); g.globalAlpha = 1; }
     if (t >= 0.06) bande(hv, bvv, C2);
     bande(hb, jo, C1);
-    if (REBOND || SAUT) eclat(t);
+    if (REBOND || SAUT || CEINTURE) eclat(t);
   }
 
   // --- le rebond : après la vague, le ballon retombe sur l'épaule droite de la pastille de l'appel et ricoche ---
@@ -211,7 +215,75 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     }
     b.poser(liste); b.rendre();
   }
-  function dessiner(t) { apercu(t); vagues(t); balle(t); }
+
+  // --- la ceinture (fermeture « ceinture ») : nouée, ses deux pans au vent, elle tombe sur l'épaule droite de la pastille ---
+  // Même point de chute et même instant (TP) que le ballon ; elle arrive par le haut, penche, ses pans s'écartent avec la vitesse
+  // (ils restent vers le bas : c'est ce qui la fait reconnaître), puis claquent au contact pendant qu'elle ricoche vers la droite,
+  // sans rebondir autant qu'un ballon.
+  var co = document.getElementById("objet"), go = co.getContext("2d");
+  var tampon = document.createElement("canvas"); tampon.width = 1080; tampon.height = 1920; var gt = tampon.getContext("2d");
+  var RC = 70, TC0 = 1.25, REPRISE_C = 0.32;                         // rayon utile de la ceinture au contact, départ de la chute
+  function teinte(hex, k) {                                          // k < 0 : vers le noir ; k > 0 : vers le blanc
+    var n = parseInt(String(hex).replace("#", ""), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    c = c.map(function (v) { return Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); });
+    return "rgb(" + c.join(",") + ")";
+  }
+  var COUL = /^#[0-9a-fA-F]{6}$/.test(V.ceinture || "") ? V.ceinture : "#17191f";
+  var C_DOS = teinte(COUL, -0.42), C_FACE = COUL, C_NOEUD = teinte(COUL, 0.10), C_PIQURE = teinte(COUL, 0.34);
+  function contactC() { return { x: BOUT.x + (RC + P3.h / 2) * NX, y: BOUT.y + (RC + P3.h / 2) * NY }; }
+  function trajetC(t) {
+    if (t < TC0) return null;
+    var c = contactC(), T = TP - TC0, X0 = c.x + 130, YD = -230;
+    var vx = (c.x - X0) / T, vy0 = (c.y - YD - 0.5 * PESANTEUR * T * T) / T;
+    if (t <= TP) { var u = t - TC0; return { x: X0 + vx * u, y: YD + vy0 * u + 0.5 * PESANTEUR * u * u, angle: (-40 + 52 * u / T) * Math.PI / 180, vent: Math.min(1, (vy0 + PESANTEUR * u) / 1500) }; }
+    var w = t - TP, wy = vy0 + PESANTEUR * T, d = vx * NX + wy * NY;
+    var sx = vx - (1 + REPRISE_C) * d * NX, sy = wy - (1 + REPRISE_C) * d * NY;
+    return { x: c.x + sx * w, y: c.y + sy * w + 0.5 * PESANTEUR * w * w, angle: (12 + 300 * w) * Math.PI / 180, vent: Math.exp(-7 * w) * Math.cos(16 * w) };
+  }
+  function pan(g, k, t, vent) {                                      // un pan de la ceinture : k = -1 à gauche, 1 à droite
+    var rad = Math.PI / 180, flot = Math.sin(26 * t + k * 1.7) * (0.3 + 0.7 * Math.abs(vent));
+    var a = k * (34 + 30 * vent) * rad + 7 * rad * flot, b = a + k * 10 * rad * (1 - vent) + 12 * rad * Math.sin(26 * t + k * 1.7 + 1);
+    var x0 = k * 12, y0 = 30, L = 178;
+    var xm = x0 + Math.sin(a) * L * 0.5, ym = y0 + Math.cos(a) * L * 0.5, x1 = x0 + Math.sin(b) * L, y1 = y0 + Math.cos(b) * L;
+    g.lineCap = "butt"; g.strokeStyle = C_FACE; g.lineWidth = 40;
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(xm, ym, x1, y1); g.stroke();
+    g.strokeStyle = C_PIQURE; g.lineWidth = 2;                       // les piqûres, le long du pan
+    [-11, 11].forEach(function (o) {
+      var nx = Math.cos(a), ny = -Math.sin(a), mx = Math.cos(b), my = -Math.sin(b);
+      g.beginPath(); g.moveTo(x0 + nx * o, y0 + ny * o); g.quadraticCurveTo(xm + (nx + mx) / 2 * o, ym + (ny + my) / 2 * o, x1 + mx * o, y1 + my * o); g.stroke();
+    });
+    var dx = x1 - xm, dy = y1 - ym, n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;      // la surpiqûre du bout
+    g.lineWidth = 3; g.beginPath(); g.moveTo(x1 - dx * 20 - dy * 20, y1 - dy * 20 + dx * 20); g.lineTo(x1 - dx * 20 + dy * 20, y1 - dy * 20 - dx * 20); g.stroke();
+  }
+  function dessinerCeinture(g, e, t) {
+    var choc = Math.exp(-Math.pow((t - TP) / 0.035, 2));
+    g.save(); g.translate(e.x, e.y); g.rotate(e.angle); g.scale(1 + 0.10 * choc, 1 - 0.18 * choc);
+    var RX = 150, RY = 50, CY = -38;
+    g.lineCap = "butt";
+    g.strokeStyle = C_DOS; g.lineWidth = 42; g.beginPath(); g.ellipse(0, CY, RX, RY, 0, Math.PI, 2 * Math.PI); g.stroke();      // le dos de la boucle
+    pan(g, -1, t, e.vent); pan(g, 1, t, e.vent);
+    g.strokeStyle = C_FACE; g.lineWidth = 44; g.beginPath(); g.ellipse(0, CY, RX, RY, 0, -0.04, Math.PI + 0.04); g.stroke();   // le devant
+    g.strokeStyle = C_PIQURE; g.lineWidth = 2;
+    [-11, 11].forEach(function (o) { g.beginPath(); g.ellipse(0, CY, RX + o, RY + o, 0, 0.05, Math.PI - 0.05); g.stroke(); });
+    g.save(); g.translate(0, 14); g.rotate(-0.10);                                                                              // le nœud
+    g.fillStyle = C_NOEUD; g.beginPath();
+    var w = 80, h = 64, r = 16; g.moveTo(-w / 2 + r, -h / 2); g.arcTo(w / 2, -h / 2, w / 2, h / 2, r); g.arcTo(w / 2, h / 2, -w / 2, h / 2, r); g.arcTo(-w / 2, h / 2, -w / 2, -h / 2, r); g.arcTo(-w / 2, -h / 2, w / 2, -h / 2, r); g.closePath(); g.fill();
+    g.strokeStyle = C_PIQURE; g.lineWidth = 2; g.beginPath(); g.moveTo(-w / 2 + 10, -9); g.lineTo(w / 2 - 10, -15); g.moveTo(-w / 2 + 10, 13); g.lineTo(w / 2 - 10, 7); g.stroke();
+    g.restore();
+    g.restore();
+  }
+  function ceinture(t) {
+    go.clearRect(0, 0, 1080, 1920);
+    if (!CEINTURE) return;
+    [0.045, 0.03, 0.015].forEach(function (d, k) {                  // traînée de la chute
+      var e = trajetC(t - d); if (!e || e.x > 1400 || e.y > 2200) return;
+      go.save(); go.globalAlpha = [0.06, 0.10, 0.15][k]; dessinerCeinture(go, e, t - d); go.restore();
+    });
+    var e = trajetC(t); if (!e || e.x > 1400 || e.y > 2200) return;
+    gt.clearRect(0, 0, 1080, 1920); dessinerCeinture(gt, e, t);
+    go.save(); go.shadowColor = "rgba(26,26,46,.30)"; go.shadowBlur = 18; go.shadowOffsetY = 12; go.drawImage(tampon, 0, 0); go.restore();
+  }
+  function dessiner(t) { apercu(t); vagues(t); balle(t); ceinture(t); }
   window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
   dessiner(0);
 
@@ -224,7 +296,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     tl.fromTo(id, { scale: 0.3, opacity: 0 }, { scale: 1.08, opacity: 1, duration: 0.13, ease: "power3.out" }, t0);
     tl.to(id, { scale: 1, duration: 0.09, ease: "power1.inOut" }, t0 + 0.13);
   });
-  if (!REBOND && !SAUT) {
+  if (!REBOND && !SAUT && !CEINTURE) {
     // sans ballon : la pastille « Abonnez-vous » sursaute seule
     tl.to("#p3", { scale: 1.06, duration: 0.07, ease: "power2.out" }, TI + 0.36);
     tl.to("#p3", { scale: 1, duration: 0.16, ease: "power2.inOut" }, TI + 0.43);
@@ -232,7 +304,7 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: transp
     // rebond : le ballon lui tombe sur l'épaule, elle s'enfonce et penche. Saut : elle se ramasse d'elle-même, bien droite.
     // Puis elle saute, grossit et reste devant les deux autres
     var t1 = TP - 0.005;
-    if (REBOND) tl.to("#p3", { rotation: 5, y: 11, scaleX: 1.05, scaleY: 0.84, duration: 0.05, ease: "power2.out" }, t1);
+    if (REBOND || CEINTURE) tl.to("#p3", { rotation: 5, y: 11, scaleX: 1.05, scaleY: 0.84, duration: 0.05, ease: "power2.out" }, t1);
     else tl.to("#p3", { y: 7, scaleX: 1.04, scaleY: 0.86, duration: 0.05, ease: "power2.out" }, t1);
     tl.to("#p3", { rotation: 0, y: 0, scaleX: 1.14, scaleY: 1.14, duration: 0.8, ease: "elastic.out(1.15, 0.36)" }, t1 + 0.05);
     tl.set("#p3", { backgroundColor: "#FFC9C9" }, t1);

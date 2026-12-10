@@ -2,10 +2,17 @@
 Différences avec le kit : polices Poppins et Anton, sous-titres Poppins (mot courant à la couleur 2), textes qui passent
 derrière les têtes (couleur, hauteur et taille par texte), signature de fin en vagues (fin.py) rendue à part et posée sur le
 dernier plan, barre de progression aux couleurs de la série. Le plan est déjà dans le temps du montage (pas de section "cut").
+Musique : plan["musique"], une liste d'extraits d'un titre qui joue seul (une trend, un générique). Chaque extrait est un
+dictionnaire : fichier (mp3 ou wav), debut et fin (secondes du titre), t (instant du montage où tombe l'ancre), ancre (secondes
+après debut : l'entrée du groupe, un mot ; 0 par défaut, l'extrait part à t), lufs (sonie visée, -14 par défaut) ou gain
+(multiplicateur), mesure=(a, b) (passage du titre sur lequel la sonie est mesurée, l'extrait entier par défaut), db (décalage
+en dB après ce calage : -9 pour une introduction qui joue sous une voix), fondu_in et fondu_out (secondes). L'extrait est posé après la mise à niveau de la voix, à sa vitesse et à sa hauteur d'origine ; il est
+écrit à part dans <name>/musique.wav et entre dans le journal des bruitages.
 Usage : python3 build_serie.py plan.py [behind|fin|ass|all]
   behind : calcule les textes derrière les têtes et la signature de fin (le plus long, à lancer tôt) ; fin : la signature seule ;
   ass : écrit l'habillage (overlay.ass), les bruitages et events.json, de quoi lancer apercu.py ; all : tout, puis le rendu."""
-import os, sys, subprocess, json, hashlib, importlib.util
+import os, sys, subprocess, json, hashlib, importlib.util, re, wave
+import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.join(HERE, "..", "kit")
 sys.path.insert(0, KIT); sys.path.insert(0, HERE)
 from vidlib import Ass, col, W, H, build_sfx_track, write_wav, write_journal
@@ -89,6 +96,51 @@ if P.get("ass_709", True): C.compenser_ass(a)          # couleurs de la charte j
 ASS = f"{OUTDIR}/overlay.ass"; a.write(ASS)
 JOURNAL = []                                                # repères des bruitages, pour oreilles.py synchro
 write_wav(f"{OUTDIR}/sfx.wav", build_sfx_track(sfx, TOTAL, journal=JOURNAL))
+# ---------------- musique : des extraits d'un titre, posés après la mise à niveau de la voix
+_titres = {}
+
+
+def _titre(fichier, sr=48000):
+    """le titre entier, décodé une fois (sans recherche dans le fichier : un mp3 ne se cale pas toujours à l'échantillon près)"""
+    if fichier not in _titres:
+        brut = subprocess.run(["ffmpeg", "-v", "error", "-i", fichier, "-ac", "2", "-ar", str(sr), "-f", "s16le", "-"], capture_output=True, check=True).stdout
+        _titres[fichier] = np.frombuffer(brut, np.int16).reshape(-1, 2)
+    return _titres[fichier]
+
+
+def _sonie(x, sr=48000):
+    """sonie intégrée (LUFS) d'un passage, mesurée par ffmpeg (ebur128)"""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-", "-af", "ebur128", "-f", "null", "-"],
+                       input=np.ascontiguousarray(x, np.float32).tobytes(), capture_output=True).stderr.decode("utf-8", "replace")
+    m = re.findall(r"I:\s+(-?[0-9.]+) LUFS", r)
+    return float(m[-1]) if m else None
+
+
+def piste_musique(extraits, total, journal, sr=48000):
+    out = np.zeros((int(total * sr) + sr, 2), np.float32)
+    for e in extraits:
+        x = _titre(e["fichier"], sr); i0, i1 = int(round(e["debut"] * sr)), int(round(e["fin"] * sr))
+        ext = x[i0:i1].astype(np.float32) / 32768.0
+        if "gain" in e: g = float(e["gain"]); note = "gain imposé"
+        else:
+            a, b = e.get("mesure", (e["debut"], e["fin"]))
+            L = _sonie(x[int(round(a * sr)):int(round(b * sr))].astype(np.float32) / 32768.0, sr)
+            g = 10 ** ((e.get("lufs", -14.0) - L) / 20) if L is not None else 1.0; note = f"{L} LUFS mesurés de {a} à {b} s"
+        if e.get("db"): g *= 10 ** (float(e["db"]) / 20); note += f", {float(e['db']):+.1f} dB"       # en retrait sous une voix, par exemple
+        ki, ko = int(e.get("fondu_in", 0.02) * sr), int(e.get("fondu_out", 0.3) * sr)
+        if ki: ext[:ki] *= np.linspace(0, 1, ki, dtype=np.float32)[:, None]
+        if ko: ext[-ko:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, ko, dtype=np.float32)))[:, None]
+        ancre = float(e.get("ancre", 0.0)); p0 = int(round((e["t"] - ancre) * sr))
+        a0, p0 = max(0, -p0), max(0, p0); n = max(0, min(len(ext) - a0, len(out) - p0))
+        out[p0:p0 + n] += ext[a0:a0 + n] * g
+        print(f"musique : {os.path.basename(e['fichier'])} de {e['debut']} à {e['fin']} s, posée à {e['t'] - ancre:.3f} s du montage, gain {20 * np.log10(g):+.1f} dB ({note})", flush=True)
+        journal.append({"t": round(float(e["t"]), 4), "role": "musique", "fichier": os.path.basename(e["fichier"]), "dossier": os.path.dirname(os.path.abspath(e["fichier"])),
+                        "ancre": round(ancre, 4), "debut": e["debut"], "fin": e["fin"], "gain": round(float(g), 4)})
+    return (np.clip(out, -1, 1) * 32767).astype(np.int16)
+
+
+MUSIQUE = P.get("musique") or []
+if MUSIQUE: write_wav(f"{OUTDIR}/musique.wav", piste_musique(MUSIQUE, TOTAL, JOURNAL))
 write_journal(f"{OUTDIR}/bruitages.json", JOURNAL, "build_serie.py")
 BAR_END = P.get("bar_end", MAIN)
 bar = Image.new("RGBA", (W, 7), C.rgb(P.get("bar_color", C.COULEUR_2)) + (240,)); bar.save(f"{OUTDIR}/bar.png")
@@ -112,7 +164,10 @@ if P.get("progress_bar"):
 fc.append(f"[{cur}]ass={ASS}:fontsdir={C.FONTS}[vout]")
 inputs += ["-i", f"{OUTDIR}/sfx.wav"]
 fc.append(f"[0:a]atrim=0:{MAIN},asetpts=PTS-STARTPTS,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[a0]")
-fc.append(f"[a0][{idx}:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.94:level=false[aout]")
+pistes = f"[a0][{idx}:a]"; idx += 1
+if MUSIQUE:
+    inputs += ["-i", f"{OUTDIR}/musique.wav"]; pistes += f"[{idx}:a]"; idx += 1
+fc.append(f"{pistes}amix=inputs={pistes.count('[')}:normalize=0:duration=first,alimiter=limit=0.94:level=false[aout]")
 tmp = f"{OUTDIR}/render.mp4"; OUT = f"{WD}/{P.get('output', 'montage')}.mp4"
 cmd = ["ffmpeg", "-y", "-v", "error", "-stats"] + inputs + ["-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
        "-c:v", "libx264", "-preset", "fast", "-crf", str(P.get("crf", 18)), "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS),
