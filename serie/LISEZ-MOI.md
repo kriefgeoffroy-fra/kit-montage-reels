@@ -52,6 +52,15 @@ L'extrait est posé après la mise à niveau de la voix, à sa vitesse et à sa 
 
 Le kit ne contient aucune musique : les droits d'un titre restent l'affaire de celui qui publie.
 
+## La version YouTube
+
+YouTube bloque dans le monde entier un Short de plus d'une minute qui porte une revendication Content ID active, quelle que soit la politique de l'ayant droit. Quelques secondes d'un titre connu suffisent. Pour YouTube, on sort donc une version à part : aucun titre du commerce, une musique de fond libre de droits sous toute la vidéo, l'image validée copiée telle quelle. Les autres réseaux gardent leur version.
+
+- `python3 serie/version_youtube.py VIDEO MUSIQUE SORTIE.mp4` pose la musique sous le son du montage : -22 LUFS seule, 6 dB plus bas quand quelqu'un parle (seuil de parole à -26 dBFS), 6 dB plus haut sur les 3,9 dernières secondes, celles de la signature. `--fin-naturelle` cale la vraie fin d'un morceau qui finit sur un coup sur la dernière image ; un morceau qui finit en long fondu se cale avec `--debut-musique`. Le mélange revient à -14 LUFS, le son est encodé une seule fois et l'image n'est pas réencodée.
+- VIDEO : un montage sans le titre. Si la seule version finie en porte un, `python3 serie/retirer_titres.py FINAL.mp4 ep/<name>/musique.wav SORTIE.mkv` le retire avec la piste de musique gardée avec le master : il la retranche, alignée à l'échantillon près, puis coupe ce qui en reste par une porte. Le rapport donne la trace restante (vers -50 dB).
+- La musique : un modèle de musique local (ACE-Step par exemple, avec `[Instrumental]` en paroles et le style décrit en anglais, dont "steady background groove under speech") ou une bibliothèque sans revendication. Demander un tiers de plus que la durée de la vidéo, le modèle finit souvent avant. Deux morceaux à proposer à l'écoute.
+- Contrôles : même empreinte du flux vidéo que la source (`ffmpeg -v error -i X -map 0:v:0 -c copy -f md5 -`), puis kit/verify.py.
+
 ## Le teaser
 
 Une story verticale de huit secondes, à publier avant la sortie, par exemple avec le sticker compte à rebours d'Instagram.
