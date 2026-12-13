@@ -27,6 +27,11 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | AST, Audio Spectrogram Transformer publié par le MIT, avec earshot | étiquettes AudioSet | BSD 3-Clause | huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593 |
 | PyTorch pour processeur, avec earshot | calcul des deux modèles d'écoute | BSD 3-Clause | pytorch.org |
 | transformers et librosa, avec earshot | chargement des modèles, analyse du son | Apache 2.0 (transformers), ISC (librosa) | github.com/huggingface/transformers, github.com/librosa/librosa |
+| WhisperX, en option (kit/caler_mots.py) | calage des mots sur la voix | BSD 2-Clause | github.com/m-bain/whisperX |
+| wav2vec2-large-xlsr-53-french (Jonatas Grosman), avec WhisperX | modèle d'alignement du français | Apache 2.0 | huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-french |
+| PyTorch et torchaudio pour processeur, avec WhisperX | calcul du modèle d'alignement | BSD 3-Clause (PyTorch), BSD 2-Clause (torchaudio) | pytorch.org |
+| Modèles punkt de NLTK (Jan Strunk), avec WhisperX | découpe du texte en phrases avant le calage | aucune licence indiquée dans l'index de nltk_data ; le code de NLTK est sous Apache 2.0 | github.com/nltk/nltk_data |
+| librosa, en option (kit/rythme.py) | tempo, temps et drop d'une musique | ISC | github.com/librosa/librosa |
 
 ## Utilisé à côté, en option
 
@@ -34,6 +39,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | --- | --- | --- |
 | ffmpeg | décodage, filtres, encodage | LGPL ou GPL selon la compilation |
 | Remotion | calques animés (dossier remotion) | Licence Remotion : gratuite pour un particulier, même en usage commercial, et pour une structure de trois personnes au plus ; payante au-delà ; les organismes publics et les établissements d'enseignement ont besoin d'un accord écrit de Remotion. Voir remotion.dev/docs/license. La licence change avec la version 5.0. |
+| cinetic, en option (outils/cinetic.py) | films en code : lancement, teaser, motion design | MIT (github.com/Leonxlnx/cinetic). Rend avec Remotion (ligne ci-dessus) ; ses banques de sons, de musiques et d'images ont leurs propres licences, à vérifier pour chaque fichier. |
 | HyperFrames (HeyGen) | ouverture et signature en vagues, compteurs, pastilles et sept effets (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
 | GSAP | animation des textes de l'ouverture et de la signature HyperFrames | Licence GSAP standard "No Charge" (Webflow) : gratuite, y compris en usage commercial ; un outil qui permet de créer des animations sans code, en concurrence avec Webflow, demande l'accord écrit de Webflow. Voir gsap.com/standard-license. |
 | three.js | ballons en 3D de l'ouverture et de la signature HyperFrames, titre en éclat de verre | MIT |

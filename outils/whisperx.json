@@ -1,0 +1,17 @@
+{
+ "note": "Versions épinglées pour le calage des mots (kit/caler_mots.py, WhisperX). torch : les roues CPU de torch et de torchaudio qu'exige cette version de WhisperX, pour chaque version de Python de la liste. modele : le modèle d'alignement (wav2vec2) donné à WhisperX pour la langue : celui de Jonatas Grosman pour le français, sous licence Apache 2.0, plutôt que celui que WhisperX prend de lui-même (VoxPopuli, licence CC BY-NC 4.0, sans usage commercial). release : la version GitHub qui porte ces fichiers, quand le script connaît un dépôt qui en a une (variable WHISPERX_DEPOT) ; sinon, téléchargement direct.",
+ "whisperx": {
+  "depot": "m-bain/whisperX",
+  "version": "3.8.6"
+ },
+ "torch": {
+  "version": "2.8.0",
+  "torchaudio": "2.8.0",
+  "pythons": ["3.11", "3.12", "3.13"]
+ },
+ "modele": {
+  "langue": "fr",
+  "nom": "jonatasgrosman/wav2vec2-large-xlsr-53-french"
+ },
+ "release": "whisperx-modeles"
+}
