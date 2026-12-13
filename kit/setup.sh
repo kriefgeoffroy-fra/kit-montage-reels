@@ -1,13 +1,16 @@
 #!/bin/bash
 # Prépare l'environnement de montage (une fois par session ou par machine).
-# Usage : bash kit/setup.sh [dossier_modeles] [--whisper] [--oreilles]
+# Usage : bash kit/setup.sh [dossier_modeles] [--whisper] [--oreilles] [--whisperx] [--rythme]
 #   dossier_modeles : où ranger les modèles (par défaut ~/models)
 #   --whisper       : ajoute Whisper turbo pour une seconde transcription de relecture (1 Go de plus)
 #   --oreilles      : installe earshot et ses modèles d'écoute (outils/oreilles.py, 1,4 Go de plus)
+#   --whisperx      : installe WhisperX pour caler les mots sur la voix (kit/caler_mots.py, 1,5 Go de plus,
+#                     dans son propre environnement Python)
+#   --rythme        : installe librosa, pour le tempo et les temps d'une musique (kit/rythme.py)
 set -e
 M=${1:-$HOME/models}
-WHISPER=0; OREILLES=0
-for a in "${@:2}"; do case "$a" in --whisper) WHISPER=1 ;; --oreilles) OREILLES=1 ;; esac; done
+WHISPER=0; OREILLES=0; WHISPERX=0; RYTHME=0
+for a in "${@:2}"; do case "$a" in --whisper) WHISPER=1 ;; --oreilles) OREILLES=1 ;; --whisperx) WHISPERX=1 ;; --rythme) RYTHME=1 ;; esac; done
 mkdir -p "$M"
 pip install --break-system-packages -q sherpa-onnx onnxruntime opencv-python-headless numpy pillow fonttools scipy 2>/dev/null \
   || pip install -q sherpa-onnx onnxruntime opencv-python-headless numpy pillow fonttools scipy
@@ -37,6 +40,11 @@ SFX="${SFX_DIR:-$KIT/../sfx}"
 if [ "$OREILLES" = 1 ]; then
   python3 "$KIT/../outils/oreilles.py" installer || echo "oreilles : installation incomplète (voir plus haut)"
 fi
+# Calage des mots (WhisperX) et rythme d'une musique (librosa), à côté de ce script
+if [ "$WHISPERX" = 1 ]; then
+  python3 "$KIT/caler_mots.py" installer || echo "WhisperX : installation incomplète (voir plus haut) ; les temps de Parakeet restent"
+fi
+if [ "$RYTHME" = 1 ]; then python3 "$KIT/rythme.py" installer || echo "librosa ne s'installe pas"; fi
 ffmpeg -version | head -1
 python3 -c "import sherpa_onnx, onnxruntime, cv2; print('python ok')"
 echo "setup ok, modèles dans $M"

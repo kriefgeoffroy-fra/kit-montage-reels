@@ -17,9 +17,9 @@ Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rus
 
 ## Prise de parole : la procédure
 
-1. Préparer. Copier la vidéo dans un dossier de travail (`travail/source.mp4`), puis `bash kit/setup.sh ~/models` (ajouter `--whisper` pour une relecture Whisper, et `--oreilles` pour earshot, qui écoute les bruitages et contrôle leur synchro : 1,4 Go de plus). Les modèles se téléchargent depuis GitHub : 650 Mo pour la transcription, 170 Mo pour le détourage. Sans eux, il n'y a ni transcription ni texte derrière la tête, mais coupe, bandeaux, chapitres et chute restent possibles. `export U2NET=chemin/u2net_human_seg.onnx` si les modèles sont ailleurs.
+1. Préparer. Copier la vidéo dans un dossier de travail (`travail/source.mp4`), puis `bash kit/setup.sh ~/models` (ajouter `--whisper` pour une relecture Whisper, `--oreilles` pour earshot, qui écoute les bruitages et contrôle leur synchro : 1,4 Go de plus, `--whisperx` pour caler les mots sur la voix à l'étape 3 : 1,5 Go de plus, et `--rythme` quand le montage se coupe sur une musique). Les modèles se téléchargent depuis GitHub : 650 Mo pour la transcription, 170 Mo pour le détourage. Sans eux, il n'y a ni transcription ni texte derrière la tête, mais coupe, bandeaux, chapitres et chute restent possibles. `export U2NET=chemin/u2net_human_seg.onnx` si les modèles sont ailleurs.
 2. Analyser. `python3 kit/analyze.py source.mp4 .` écrit le format, les silences (silences.json), les coupures de plan (scenes.json : ce sont les inserts, photos, extraits) et des planches-contact dans look/. Regarder les planches : cadrage, place de la tête, ce qui est déjà incrusté, où finit la vidéo. Une vidéo de téléphone en HDR (HLG ou PQ, souvent du HEVC 10 bits), en 4K ou à 60 images par seconde : analyze.py le signale et s'arrête après le son et les silences. La convertir avec `python3 kit/sdr.py source.mp4 source_sdr.mp4`, en tâche de fond (compter dix fois la durée de la vidéo sur deux cœurs), puis relancer analyze.py sur source_sdr.mp4 et faire tout le reste avec. Sans conversion, les couleurs sortent fausses et chaque étape décode de la 4K. La transcription peut tourner pendant la conversion, sur le son déjà extrait.
-3. Transcrire. `python3 kit/transcribe.py audio16k.wav silences.json words.json ~/models [--whisper]`, environ 2 minutes pour 7 minutes de vidéo. Relire words.txt (et words_whisper.txt) : noms propres, mots mal entendus, blocs partis en anglais. Les corrections vont dans le plan.
+3. Transcrire. `python3 kit/transcribe.py audio16k.wav silences.json words.json ~/models [--whisper]`, environ 2 minutes pour 7 minutes de vidéo. Puis caler les mots sur la voix : `python3 kit/caler_mots.py audio16k.wav words.json words_cale.json --silences silences.json` (WhisperX, environ 3 minutes pour 7 minutes de vidéo sur deux cœurs). Si le rapport est bon (aucun passage gardé tel quel, moins de mots dans un silence qu'avant), words_cale.json et words_cale.txt remplacent words.json et words.txt ; garder les originaux à côté. Les sous-titres mot à mot s'allument alors avec la voix : sur un essai, l'écart aux bords des phrases est passé de 236 ms à 20 ms. Le texte, lui, ne change pas. Relire words.txt (et words_whisper.txt) : noms propres, mots mal entendus, blocs partis en anglais. Les corrections vont dans le plan.
 4. Choisir l'accroche, avant le plan (voir "Accroches" plus bas). Dans la transcription et les planches, repérer trois ouvertures de familles différentes. Pour chacune, ses trois couches : la première image (quelque chose bouge dès l'image 0 : un geste, un résultat, un avant/après), la phrase dite (une douzaine de mots au plus, telle que la personne l'a dite) et le texte à l'écran (six mots au plus, tirés de ses mots quand c'est possible). Les proposer, la recommandée en premier. Aucune phrase que la personne n'a pas dite ne passe pour la sienne.
 5. Écrire le plan (format plus bas, modèle dans exemples/prise-de-parole/plan.py) : coupes, inserts à protéger, mots derrière la tête (8 au plus pour 7 minutes, 3 à 4 secondes chacun), bandeaux, listes, chapitres, chute, carte de fin. Plusieurs prises dans le même fichier : cut.py garde l'ordre du fichier. Pour placer une phrase d'une prise avant celle d'une autre, passer par la série (liste de montage, serie/LISEZ-MOI.md) ; c'est aussi ce qui décide des accroches possibles.
 6. Rendre, en tâche de fond : `python3 kit/cut.py plan.py` (seulement si le plan a une section cut), `python3 kit/captions.py plan.py` (relire caption_text.txt), `python3 kit/build.py plan.py behind` (environ 25 secondes de calcul par seconde de texte derrière la tête), puis `python3 kit/build.py plan.py all` (environ deux fois la durée de la vidéo sur deux cœurs). Avant un rendu complet, essayer sur un extrait de 40 secondes (`ffmpeg -ss 0 -t 40 -i source.mp4 -c copy extrait.mp4`) avec un plan réduit.
@@ -93,6 +93,22 @@ earshot (github.com/Leonxlnx/earshot, licence MIT, version épinglée dans outil
 - Le journal des bruitages : build.py, serie/build_serie.py, serie/mixage.py, hyperframes/poser.py et hyperframes/episode.py écrivent NOM.bruitages.json à côté de leur vidéo, et l'étape suivante le reprend. Un script qui pose des sons à sa façon doit en écrire un aussi (vidlib.write_journal) ; une vidéo sans journal se contrôle avec `--repere T:FICHIER[:ANCRE[:FIN]]`.
 - Ce qu'il ne juge pas : le goût, l'accord d'une musique avec la vidéo, le genre et l'humeur d'une musique, la parole. Ne jamais dire qu'un son "sonne bien" sans un chiffre d'earshot : la personne juge à l'oreille.
 
+## Couper sur une musique (librosa)
+
+Dès qu'un montage se coupe sur une musique (trend, récap, teaser) : `python3 kit/rythme.py analyser MUSIQUE rythme.json --planche rythme.png --clic clic.wav`. Il donne le tempo, une grille fixe calculée sur tous les temps (t = t0 + n x période), les premiers temps des mesures, l'énergie de chaque mesure, le drop, et des coupes toutes les mesures et toutes les deux mesures.
+
+- Changer de plan sur les premiers temps, garder le moment fort pour le drop. Regarder la planche.
+- clic.wav, la musique avec un clic sur chaque temps (plus fort sur le premier de la mesure), est pour la personne : l'agent n'entend pas, et librosa ne juge pas le goût. Un premier temps qui sonne faux au clic s'impose avec `--premier-temps T`.
+- Musique posée plus tard dans l'appli du réseau social : monter sur la grille dès la première image, dire à quelle seconde du morceau démarrer, et montrer un aperçu sur une boucle libre de droits au même tempo, `python3 kit/rythme.py boucle BPM SECONDES boucle.wav`.
+
+## Films en code (cinetic)
+
+Pour un film de lancement, un teaser ou une démonstration d'appli tout en motion design : cinetic (github.com/Leonxlnx/cinetic, licence MIT, version épinglée dans outils/cinetic.json). `python3 outils/cinetic.py preparer` récupère cette version, vérifie Node 22, ffmpeg 6 et un Chrome, puis dit où lire sa fiche, à suivre telle quelle.
+
+- À garder pour les vidéos qui comptent : son auteur mesure en moyenne 95 minutes et 626 000 tokens par film.
+- Il rend avec Remotion : gratuit pour un particulier ou une structure de trois personnes au plus, payant au-delà, et un organisme public n'y a droit qu'avec l'accord écrit de Remotion.
+- Les règles de la personne (sa charte, ses textes, la zone utile du réseau) passent avant celles de cinetic.
+
 ## Format du plan (prise de parole)
 
 ```python
@@ -135,6 +151,9 @@ Réglages facultatifs lus par build.py : `behind_y` (hauteur du mot derrière la
 Quand un épisode se monte à partir de plusieurs rushs (interview, plans de coupe, ambiance), passer par serie : liste de montage (edl.py), assemble.py, transcription par segment, plan à la charte de la série (serie.json), build_serie.py, signature de fin, miniature, teaser. Mode d'emploi complet et exemple dans serie/LISEZ-MOI.md et serie/exemple.
 
 - Ne jamais couper au milieu d'un geste : le laisser aller au bout.
+- Avant serie/aligner.py, caler les mots sur la voix : `python3 kit/caler_mots.py ep/base16k.wav ep/words_raw.json ep/words_raw.json`.
+- Le motion design reste un appoint, mêlé aux vraies images : une scène animée là où l'image ne montre que deux personnes qui parlent (un chiffre, une liste, un gag), les vraies images pour l'action. Tout en animation, on ne voit plus ce qui se passe ; dans le doute, montrer deux dosages.
+- Peu de bruitages, variés, jamais deux fois le même de suite : une trentaine pour deux minutes. Une pastille ou un carton ne recouvre jamais le geste.
 - Quand l'invité présente plusieurs objets ou activités, les garder tous, en court, plutôt que d'en choisir un.
 - Ouvrir sur l'action : une seconde et demie du geste le plus fort des rushs, avec une phrase à l'écran, avant le titre. L'accroche se choisit comme pour une prise de parole (étape 4) : c'est une des trois ouvertures à proposer.
 - Une idée dite deux fois : n'en garder qu'une, et resserrer la fin plutôt que la laisser durer.

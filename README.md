@@ -12,6 +12,9 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 - Partir de la vidéo telle que le téléphone la donne (HDR, 4K, 60 images par seconde) : analyze.py le repère, kit/sdr.py la ramène au format du montage.
 - Choisir l'accroche : trois ouvertures de familles différentes, chacune en trois couches (première image, phrase dite, texte à l'écran), puis un contrôle des trois premières secondes du rendu.
 - Transcrire en français : Parakeet en plusieurs passes, qui garde le bloc le mieux transcrit quand le modèle bascule en anglais, et Whisper en relecture si besoin.
+- Caler chaque mot sur la voix avec WhisperX (alignement forcé), pour des sous-titres mot à mot qui s'allument au bon moment : sur un essai, l'écart aux bords des phrases passe de 236 ms à 20 ms.
+- Couper sur une musique avec librosa : tempo, grille des temps, premiers temps des mesures, drop, et une boucle libre de droits au même tempo pour un aperçu.
+- Faire un film de lancement ou un teaser tout en motion design avec cinetic, à une version épinglée.
 - Faire passer un mot en grand derrière la personne, grâce à un détourage image par image.
 - Tenir une série d'épisodes à la même charte : titre d'ouverture, cartons de nom, pastilles, signature de fin, miniature, teaser pour les stories.
 - Animer l'ouverture et la signature de la série avec HyperFrames : deux vagues qui ondulent et un ballon en 3D qui rebondit dessus. Elles se posent aussi sur un épisode déjà monté, à la place de l'ancien habillage.
@@ -25,7 +28,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 ## Ce qu'il faut
 
 - Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
-- Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus ; les oreilles du kit, earshot, en option : 1,4 Go de plus).
+- Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus ; les oreilles du kit, earshot, en option : 1,4 Go de plus ; le calage des mots, WhisperX, en option : 1,5 Go de plus).
 - En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, sept effets), Node.js et npm pour les calques Remotion, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
 
 ## Installer
@@ -33,7 +36,8 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 ```
 git clone <adresse de ce dépôt>
 cd kit-montage-reels
-bash kit/setup.sh ~/models            # ajouter --whisper pour la relecture Whisper, --oreilles pour earshot
+bash kit/setup.sh ~/models            # ajouter --whisper pour la relecture Whisper, --oreilles pour earshot,
+                                      # --whisperx pour le calage des mots, --rythme pour librosa
 ```
 
 Modèles ailleurs que dans ~/models : `export U2NET=<dossier>/u2net_human_seg.onnx` avant les scripts qui détourent (texte derrière la tête, effets).
@@ -106,6 +110,32 @@ Les scripts qui posent des bruitages (kit/build.py, serie/build_serie.py, serie/
 Pour un bruitage qui manque, earshot passe en premier. Une écoute à l'aveugle les a départagés : six sifflets d'arbitre et six foules, notés de 1 à 5 sans savoir qui était qui, au même volume ; dans chaque série, les trois meilleures prises d'earshot et les trois meilleurs candidats d'Openverse selon `classer`. Moyenne d'earshot 3,3, d'Openverse 3,0. Gardez la meilleure prise si le modèle qu'earshot a choisi est bien la chose demandée (`fabriquer` l'écrit à côté de chaque prise) et si `classer` la dit nette ou bonne ; sinon, passez par Openverse.
 
 Les modèles se téléchargent depuis Hugging Face et l'index de PyTorch. Si l'agent travaille dans un espace qui ne les joint pas, une version GitHub d'un dépôt peut les porter : la variable `OREILLES_DEPOT` (propriétaire/dépôt) désigne ce dépôt, et `installer` les y prend avec gh. earshot ne juge ni le goût, ni l'accord d'une musique avec la vidéo, ni le genre ou l'humeur d'une musique, ni ce qui se dit : ça, c'est à vous de l'écouter.
+
+## Caler les mots (WhisperX)
+
+Parakeet transcrit bien mais pose les mots à peu près. WhisperX (github.com/m-bain/whisperX, licence BSD-2-Clause, version épinglée dans `outils/whisperx.json`) recale chaque mot sur la voix par alignement forcé, sans toucher au texte.
+
+```
+python3 kit/caler_mots.py installer                                     # WhisperX, PyTorch pour processeur, le modèle du français
+python3 kit/caler_mots.py audio16k.wav words.json words_cale.json --silences silences.json
+```
+
+WhisperX vit dans son propre environnement Python (`WHISPERX_VENV`, ~/.venv-whisperx par défaut), parce qu'il demande une autre version de PyTorch que les oreilles. Pour le français, le script lui donne le modèle wav2vec2-large-xlsr-53-french de Jonatas Grosman (licence Apache 2.0) à la place de celui qu'il prend par défaut, VoxPopuli, sous licence CC BY-NC 4.0 (sans usage commercial). Il étire parfois le dernier mot d'une phrase dans le silence qui suit : le script ramène ce bord au début du silence. Le rapport (`words_cale_rapport.json`) dit de combien chaque mot a bougé, combien tombaient dans un silence avant et après, et quels passages gardent les temps de Parakeet. Sans `--silences`, il repère les silences lui-même. Les roues de PyTorch et le modèle se téléchargent depuis l'index de PyTorch et Hugging Face ; un espace qui ne les joint pas peut les prendre dans une version GitHub d'un dépôt, que désigne `WHISPERX_DEPOT`.
+
+Un essai sur 27 secondes de voix de synthèse en français, dont on connaît le début et la fin de chaque phrase : écart médian aux bords des phrases de 236 ms avec Parakeet seul, 20 ms après calage, et plus aucun mot posé dans un silence. Une voix de synthèse est plus nette qu'un selfie dans la rue : regardez vos premiers sous-titres calés sur une planche.
+
+## Le rythme d'une musique (librosa)
+
+```
+python3 kit/rythme.py analyser musique.mp3 rythme.json --planche rythme.png --clic clic.wav
+python3 kit/rythme.py boucle 124 60 boucle.wav --intro 4                # boucle libre de droits au même tempo
+```
+
+Il donne le tempo, une grille fixe calculée sur tous les temps (t = t0 + n x période), les premiers temps des mesures (une estimation : `--premier-temps T` l'impose), l'énergie de chaque mesure, le drop, des coupes toutes les mesures et toutes les deux mesures, et les attaques les plus fortes. La planche montre tout cela sur la forme du son ; clic.wav pose un clic sur chaque temps de la grille, à écouter pour vérifier. librosa (github.com/librosa/librosa, licence ISC) ne juge ni le goût ni l'humeur d'une musique. Essais sur deux boucles fabriquées (124 BPM et 97 BPM décalée de 0,73 s) : tempo, premier temps et drop justes à quelques millisecondes près.
+
+## Films en code (cinetic)
+
+cinetic (github.com/Leonxlnx/cinetic, licence MIT, version épinglée dans `outils/cinetic.json`) fait écrire et rendre par l'agent un film de motion design : film de lancement, teaser, démonstration d'appli, typographie animée. `python3 outils/cinetic.py preparer` récupère la version épinglée, vérifie son commit, Node 22, ffmpeg 6 et un Chrome, puis dit où lire sa fiche. Comptez beaucoup de calcul : son auteur mesure en moyenne 95 minutes et 626 000 tokens par film. Il rend avec Remotion, dont la licence est rappelée dans LICENCES-TIERS.md. Les banques de sons, de musiques et d'images qu'il appelle peuvent être refusées par un proxy : les bruitages du kit font l'affaire.
 
 ## Règles d'usage
 
