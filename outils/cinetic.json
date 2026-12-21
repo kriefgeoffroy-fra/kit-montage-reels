@@ -1,6 +1,6 @@
 {
- "note": "Version épinglée de cinetic (films de lancement, teasers et motion design écrits en code, rendus avec Remotion), lue par outils/cinetic.py. Le commit fait foi : preparer refuse une copie qui ne lui correspond pas.",
+ "note": "Version épinglée de cinetic (films de lancement, teasers et motion design écrits en code), lue par outils/cinetic.py. Le commit fait foi : preparer refuse une copie qui ne lui correspond pas.",
  "depot": "Leonxlnx/cinetic",
- "version": "2.0.0",
- "commit": "95252313ff821e8c450455e13bdf013acb557369"
+ "version": "3.0.0",
+ "commit": "ba59853731b5c1a8053fcdc979120f62921ce040"
 }
