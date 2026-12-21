@@ -135,7 +135,9 @@ Il donne le tempo, une grille fixe calculée sur tous les temps (t = t0 + n x p�
 
 ## Films en code (cinetic)
 
-cinetic (github.com/Leonxlnx/cinetic, licence MIT, version épinglée dans `outils/cinetic.json`) fait écrire et rendre par l'agent un film de motion design : film de lancement, teaser, démonstration d'appli, typographie animée. `python3 outils/cinetic.py preparer` récupère la version épinglée, vérifie son commit, Node 22, ffmpeg 6 et un Chrome, puis dit où lire sa fiche. Comptez beaucoup de calcul : son auteur mesure en moyenne 95 minutes et 626 000 tokens par film. Il rend avec Remotion, dont la licence est rappelée dans LICENCES-TIERS.md. Les banques de sons, de musiques et d'images qu'il appelle peuvent être refusées par un proxy : les bruitages du kit font l'affaire.
+cinetic (github.com/Leonxlnx/cinetic, licence MIT, version épinglée dans `outils/cinetic.json`) fait écrire et rendre par l'agent un film de motion design : film de lancement, teaser, démonstration d'appli, typographie animée. `python3 outils/cinetic.py preparer` récupère la version épinglée, vérifie son commit et ffmpeg 6, puis dit quelle fiche suivre. Pour un nouveau film, c'est Studio : une méthode et des outils en Python (effets de composition, mesure du rythme, comparaison de musiques, contrôle du fichier fini), avec le moteur de rendu de votre choix, HyperFrames par exemple. Le kit Remotion de la version 2 est livré avec, pour reprendre un film déjà commencé : il demande Node 22 et un Chrome, et sa licence est rappelée dans LICENCES-TIERS.md.
+
+Comptez beaucoup de calcul : avec les premières versions, son auteur mesurait en moyenne 95 minutes et 626 000 tokens par film, et il n'a rien publié pour la 3, qui n'a pas encore servi à un film avec ce kit. Son catalogue de musiques et de sons ne contient que des liens, chacun avec sa licence, et un proxy peut les refuser : les bruitages du kit font l'affaire.
 
 ## Règles d'usage
 

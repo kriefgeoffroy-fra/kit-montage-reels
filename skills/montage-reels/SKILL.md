@@ -103,10 +103,11 @@ Dès qu'un montage se coupe sur une musique (trend, récap, teaser) : `python3 k
 
 ## Films en code (cinetic)
 
-Pour un film de lancement, un teaser ou une démonstration d'appli tout en motion design : cinetic (github.com/Leonxlnx/cinetic, licence MIT, version épinglée dans outils/cinetic.json). `python3 outils/cinetic.py preparer` récupère cette version, vérifie Node 22, ffmpeg 6 et un Chrome, puis dit où lire sa fiche, à suivre telle quelle.
+Pour un film de lancement, un teaser ou une démonstration d'appli tout en motion design : cinetic (github.com/Leonxlnx/cinetic, licence MIT, version épinglée dans outils/cinetic.json). `python3 outils/cinetic.py preparer` récupère cette version, vérifie ffmpeg 6, puis dit quelle fiche suivre telle quelle : Studio (skills/cinetic-studio) pour un nouveau film, avec le moteur de rendu de son choix, HyperFrames par exemple.
 
-- À garder pour les vidéos qui comptent : son auteur mesure en moyenne 95 minutes et 626 000 tokens par film.
-- Il rend avec Remotion : gratuit pour un particulier ou une structure de trois personnes au plus, payant au-delà, et un organisme public n'y a droit qu'avec l'accord écrit de Remotion.
+- À garder pour les vidéos qui comptent : avec les premières versions, son auteur mesurait en moyenne 95 minutes et 626 000 tokens par film. Rien n'est publié pour la 3.
+- Sans consigne, Studio part en 1920 x 1080 à 60 images par seconde, avec une seule ligne de texte, fine et courte : lui donner dès le départ le format vertical et la charte.
+- Le kit Remotion de la version 2 est livré avec, pour reprendre un film fait avec lui. Remotion est gratuit pour un particulier ou une structure de trois personnes au plus, payant au-delà, et un organisme public n'y a droit qu'avec son accord écrit.
 - Les règles de la personne (sa charte, ses textes, la zone utile du réseau) passent avant celles de cinetic.
 
 ## Format du plan (prise de parole)
