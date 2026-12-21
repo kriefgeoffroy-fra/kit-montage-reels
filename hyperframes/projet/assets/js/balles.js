@@ -1,4 +1,4 @@
-/* Balles 3D de l'ouverture et de la signature en vagues (HyperFrames) : foot et tennis. Un autre ballon s'ajoute
+/* Balles 3D de l'ouverture et de la signature en vagues (HyperFrames) : foot, tennis et tennis de table. Un autre s'ajoute
    dans PEINTRES (sa texture) et MATIERE (son rendu).
    Textures peintes au chargement (projection équirectangulaire), rendu Three.js transparent, 1 unité = 100 px.
    Rien d'aléatoire : un générateur à graine fixe, pour que chaque rendu donne la même image.
@@ -66,11 +66,28 @@
         var col = tous[k1][3] ? NOIR : BLANC;
         return melange(COUTURE, col, Math.min(1, Math.max(0, ((b1 - b2) - 0.003) / 0.006)));
       });
+    },
+    // tennis de table : balle orange mate, trois étoiles et « 40+ » (le format officiel) dessinés au trait, sans marque
+    ping: function () {
+      var c = toile(W, H), g = c.getContext("2d"), ENCRE = "#14233a"; g.fillStyle = "#ffa136"; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(150,62,0,.16)"; g.fillRect(0, H / 2 - 2, W, 4);                       // la ligne de collage, à peine visible
+      function etoile(x, y, r) { g.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.42 : r; g[i ? "lineTo" : "moveTo"](x + q * Math.cos(a), y + q * Math.sin(a)); } g.closePath(); g.fill(); }
+      function marque(cx, cy, k) {
+        g.save(); g.translate(cx, cy); g.scale(k, k); g.fillStyle = ENCRE; g.strokeStyle = ENCRE; g.lineWidth = 27; g.lineCap = "round"; g.lineJoin = "round";
+        etoile(-104, -86, 50); etoile(0, -98, 50); etoile(104, -86, 50);
+        g.beginPath(); g.moveTo(-64, 116); g.lineTo(-64, -8); g.lineTo(-138, 74); g.lineTo(-36, 74); g.stroke();   // 4
+        g.beginPath(); g.ellipse(34, 54, 40, 62, 0, 0, Math.PI * 2); g.stroke();                                  // 0
+        g.beginPath(); g.moveTo(104, 54); g.lineTo(160, 54); g.moveTo(132, 26); g.lineTo(132, 82); g.stroke();     // +
+        g.restore();
+      }
+      for (var q = 0; q < 4; q++) marque(W * (q + 0.5) / 4, H * (q % 2 ? 0.42 : 0.58), 0.92);
+      return c;
     }
   };
   var MATIERE = {
     tennis: { roughness: 0.95, sheen: 1, sheenRoughness: 0.5, sheenColor: "#f4ffa8", envMapIntensity: 0.6 },
-    foot: { roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 1 }
+    foot: { roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 1 },
+    ping: { roughness: 0.55, sheen: 0.8, sheenRoughness: 0.5, sheenColor: "#ffe0b8", envMapIntensity: 1.15, emissive: "#ff7a12", emissiveIntensity: 0.34 }   // le celluloïd laisse passer un peu de lumière
   };
 
   function creer(canvas, largeur, hauteur) {

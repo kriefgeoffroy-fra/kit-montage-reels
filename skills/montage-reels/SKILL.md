@@ -67,6 +67,8 @@ Mesurer : depuis décembre 2025, Instagram donne pour chaque reel la part des vu
 - Chaque texte derrière la tête coûte environ 90 secondes de calcul : lancer `build.py plan.py behind` tôt, pendant que le plan se termine.
 - Deux rendus ffmpeg en parallèle sur deux cœurs se ralentissent l'un l'autre : les enchaîner.
 - Un texte derrière la tête qui finirait après le début d'un insert est raccourci automatiquement ; un bandeau, non : vérifier ses temps à la main.
+- Une pastille se lit en une seconde. Si le plan se termine plus tôt, la laisser sur le début du suivant, et vérifier ses temps dans overlay.ass avant le rendu complet.
+- Un fait dit dans une interview (un chiffre, un numéro d'édition, un horaire) se compare au site de l'invité avant de s'écrire en grand. S'ils ne disent pas la même chose, ne rien écrire et le signaler à la livraison.
 - `ffmpeg -ss` placé après `-i` garde les horodatages, ce qu'il faut pour essayer un .ass sur une image.
 - Les mots d'un passage coupé sortent des sous-titres. Le premier mot d'une reprise reste, même s'il tombe dans la coupe : la transcription le place souvent 0,1 à 0,5 s trop tôt. Il peut donc s'allumer un peu avant la voix.
 - Un snap zoom agrandit toute l'image : posé sur la vidéo finie, il grossit aussi les sous-titres et la barre de progression. Le poser sur base.mp4, après cut.py et avant build.py, puis reprendre ses bruitages dans la clé sfx du plan.
@@ -152,7 +154,7 @@ Réglages facultatifs lus par build.py : `behind_y` (hauteur du mot derrière la
 Quand un épisode se monte à partir de plusieurs rushs (interview, plans de coupe, ambiance), passer par serie : liste de montage (edl.py), assemble.py, transcription par segment, plan à la charte de la série (serie.json), build_serie.py, signature de fin, miniature, teaser. Mode d'emploi complet et exemple dans serie/LISEZ-MOI.md et serie/exemple.
 
 - Ne jamais couper au milieu d'un geste : le laisser aller au bout.
-- Avant serie/aligner.py, caler les mots sur la voix : `python3 kit/caler_mots.py ep/base16k.wav ep/words_raw.json ep/words_raw.json`.
+- Après serie/aligner.py, caler les mots sur la voix, segment par segment : `python3 kit/caler_mots.py ep/base16k.wav ep/words.json ep/words_cale.json --montage ep/timemap.json`. Si le rapport est bon, words_cale.json remplace words.json.
 - Le motion design reste un appoint, mêlé aux vraies images : une scène animée là où l'image ne montre que deux personnes qui parlent (un chiffre, une liste, un gag), les vraies images pour l'action. Tout en animation, on ne voit plus ce qui se passe ; dans le doute, montrer deux dosages.
 - Peu de bruitages, variés, jamais deux fois le même de suite : une trentaine pour deux minutes. Une pastille ou un carton ne recouvre jamais le geste.
 - Quand l'invité présente plusieurs objets ou activités, les garder tous, en court, plutôt que d'en choisir un.

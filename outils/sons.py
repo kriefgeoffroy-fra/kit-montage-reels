@@ -240,8 +240,8 @@ def ranger(depot, role, num, debut=None, fin=None, nom=None, avec=None, avec_gai
 def credits():
     cat = catalogue()
     lignes = ["# Crédits des bruitages", "",
-              "Sons trouvés sur Openverse, sous licence CC0 (domaine public), ou fabriqués par earshot (outils/oreilles.py) : aucun "
-              "crédit n'est exigé dans les vidéos.",
+              "Sons trouvés sur Openverse, sous licence CC0 (domaine public), ou fabriqués pour le kit, par earshot (outils/oreilles.py) "
+              "ou par calcul : aucun crédit n'est exigé dans les vidéos.",
               "La liste reste ici pour retrouver chaque son et son auteur.", ""]
     for s in cat["sons"]:
         lic = s.get("licence") or "?"

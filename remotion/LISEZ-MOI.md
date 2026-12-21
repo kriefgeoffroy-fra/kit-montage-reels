@@ -60,3 +60,4 @@ Les bruitages de l'ancien élément sont déjà dans le son : caler l'arrivée d
 - Sans tsconfig.json, la commande remotion refuse de démarrer (remotion.config.ts en dépend).
 - Un nombre à roues doit gérer la retenue : une roue supérieure n'avance que quand celle d'en dessous passe de 9 à 0.
 - `setpts` du calque est avancé d'une demi-milliseconde dans poser.py : sinon la première image du calque peut tomber une image trop tard.
+- rendre.py ouvre une page par cœur, et EssaiSelfie ne sort alors pas deux fois pareil : d'un passage à l'autre, dans la même version, quelques images changent d'un rien, et l'une d'elles peut perdre un morceau du compteur (vu en 4.0.547 comme en 4.0.550). Avec une page à la fois (`npx remotion render ... --concurrency=1`), les 150 images sont identiques. Pour comparer deux versions de Remotion, rendre avec une seule page.
