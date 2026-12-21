@@ -21,6 +21,7 @@ La liste reste ici pour retrouver chaque son et son auteur.
 - pop-2.wav : "Pop 5", greenvwbeetle, CC0, https://freesound.org/people/greenvwbeetle/sounds/244657
 - porte-1.wav : "Wooden Door Open 1.wav", NicholasJudy567, CC0, https://freesound.org/people/NicholasJudy567/sounds/672517
 - porte-2.wav : "Door - Creak.wav", JarredGibb, CC0, https://freesound.org/people/JarredGibb/sounds/219499
+- rebond-1.wav : "ping_pong/rally (earshot, prise 3), le même coup plus clair et plus court : la balle sur la table", earshot (Leon Lin) et calcul du kit, libre (sons rendus par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - sifflet-1.wav : "Referee whistle sound.wav", Rosa-Orenes256, CC0, https://freesound.org/people/Rosa-Orenes256/sounds/538422
 - tampon-1.wav : "Stamp + Thump.mp3", kermite607 + mpuffenbarger, CC0 + CC0, https://freesound.org/people/kermite607/sounds/362624 + https://freesound.org/people/mpuffenbarger/sounds/683031
 - tampon-2.wav : "piecz_17.wav + hits_bathroomStom3.wav", radwoc + jasinski, CC0 + CC0, https://freesound.org/people/radwoc/sounds/256757 + https://freesound.org/people/jasinski/sounds/113150

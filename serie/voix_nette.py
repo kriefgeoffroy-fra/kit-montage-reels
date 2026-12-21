@@ -94,6 +94,29 @@ def filtre_timbre(ecart, part, sr, taps=4097):
     return h, dict(zip(fcs.tolist(), np.round(g, 1).tolist()))
 
 
+def rendre_la_voix(y, z, sr):
+    """Le débruiteur prend une voyelle tenue (un « euh » qui dure, une fin de mot qui traîne) pour un ronflement et l'efface : la voix
+    baisse d'un coup, une ou deux secondes. Là où le son d'origine z (même timbre) est voisé, bien au-dessus du bruit du lieu, et que y l'a baissé de plus de 4 dB,
+    on reprend z sous 4 kHz, avec des fondus de 30 ms (au-dessus, y reste : la voyelle n'y est plus, le souffle si). Renvoie
+    (son, [(début, fin, baisse en dB)])."""
+    h, f = int(0.010 * sr), int(0.040 * sr); k = (len(z) - f) // h; q = 6                                            # voisement calculé à 8 kHz
+    bz, by = (sg.sosfiltfilt(sg.butter(4, [100, 4000], btype="band", fs=sr, output="sos"), v) for v in (z, y))
+    niv = lambda v: 10 * np.log10(np.convolve(v * v, np.ones(f) / f, "valid")[::h][:k] + 1e-12)
+    Lz, Ly = niv(bz), niv(by); n = min(len(Lz), len(Ly)); Lz, Ly = Lz[:n], Ly[:n]; fond = np.percentile(Lz, 12); parole = np.percentile(Lz[Ly > np.percentile(Ly, 60)], 50)
+    d = sg.decimate(sg.sosfiltfilt(sg.butter(4, [80, 1000], btype="band", fs=sr, output="sos"), z), q, ftype="fir"); sd = sr // q; hd, fd = h // q, f // q
+    suspects = (Lz - Ly > 4) & (Lz > fond + 10) & (Lz > parole - 16); voise = np.zeros(n, bool)
+    for i in np.flatnonzero(suspects):
+        v = d[i * hd:i * hd + fd]; v = v - v.mean(); v = v * np.hanning(len(v)); c = np.correlate(v, v, "full")[len(v) - 1:]; w = np.correlate(np.hanning(len(v)), np.hanning(len(v)), "full")[len(v) - 1:]
+        a, b = int(sd / 350), min(len(v) - 40, int(sd / 75)); r = (c[a:b] / (w[a:b] + 1e-9)) / (c[0] / w[0] + 1e-12); voise[i] = r.max() > 0.62
+    m = np.convolve(voise, np.ones(15), "same") >= 1; m = np.convolve(m, np.ones(15), "same") >= 15                  # trous de moins de 0,15 s bouchés
+    bords = np.flatnonzero(np.diff(np.r_[0, m.astype(np.int8), 0])).reshape(-1, 2); L = []; g = np.zeros(len(z), np.float32); r = int(0.030 * sr); rampe = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, r))
+    for i0, i1 in bords:
+        if voise[i0:i1].sum() < 8: continue                                                                          # moins de 80 ms effacés : rien à rendre
+        a, b = max(0, i0 * h - r // 2), min(len(z), i1 * h + f + r // 2); u = np.ones(b - a); u[:r] = rampe[:len(u[:r])]; u[-r:] = np.minimum(u[-r:], rampe[::-1][-len(u[-r:]):]); g[a:b] = np.maximum(g[a:b], u)
+        L.append((a / sr, b / sr, float(np.mean((Lz - Ly)[i0:i1][voise[i0:i1]]))))
+    return y + g * sg.sosfiltfilt(sg.butter(4, 4000, btype="low", fs=sr, output="sos"), z - y), L
+
+
 def voix_dans(clip, t0, t1):
     """y a-t-il une voix proche dans cette plage ? (le débruiteur ne garde que la parole : on compare ce qu'il en reste au son d'origine)"""
     sr, x = lire(f"{TRAVAIL}/c{clip}/audio48k.wav"); m = x.mean(1)[int(t0 * sr):int(t1 * sr)]
@@ -116,6 +139,8 @@ if __name__ == "__main__":
         h, gains = filtre_timbre(ecart_timbre(propre, sr), r["eq"], sr)
         y = sg.sosfiltfilt(sg.butter(2, 80, btype="high", fs=sr, output="sos"), y)
         y = sg.fftconvolve(y, h, mode="same")
+        z = sg.fftconvolve(sg.sosfiltfilt(sg.butter(2, 80, btype="high", fs=sr, output="sos"), m), h, mode="same")       # le son d'origine, au même timbre
+        y, rendus = rendre_la_voix(y, z, sr)
         pk = float(np.abs(y).max())
         if pk > 0.98: y = y * (0.98 / pk)
         ecrire(f"{TRAVAIL}/c{clip}/audio48k_net.wav", np.stack([y, y], 1), sr)
@@ -123,3 +148,5 @@ if __name__ == "__main__":
         p10 = lambda z: float(np.percentile(20 * np.log10(np.sqrt((z[:k * f].reshape(k, f) ** 2).mean(1)) + 1e-9), 10))
         print(f"{clip} : {n} crêtes réparées ; fond sonore (10e centile) {p10(m):.1f} -> {p10(y):.1f} dB ; niveau {db(m):.1f} -> {db(y):.1f} dB ; crête {pk:.2f}")
         print("   correction de timbre (dB) :", json.dumps(gains))
+        json.dump([[round(a, 3), round(b, 3), round(d, 1)] for a, b, d in rendus], open(f"{TRAVAIL}/c{clip}/voix_rendue.json", "w"))
+        print(f"   voix rendue là où le débruiteur l'effaçait : {len(rendus)} passages, {sum(b - a for a, b, d in rendus):.1f} s (c{clip}/voix_rendue.json)")
