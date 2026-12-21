@@ -7,7 +7,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | Élément | Licence | Où |
 | --- | --- | --- |
 | Polices Poppins et Anton | SIL Open Font License 1.1 | serie/polices (fichiers OFL-*.txt) |
-| Bruitages | CC0 (domaine public), trouvés sur Openverse ; foule-2, verre-1, clavier-1, clic-1, obturateur-1 et feutre-1 fabriqués par earshot | sfx (auteurs et pages d'origine dans sfx/CREDITS.md) |
+| Bruitages | CC0 (domaine public), trouvés sur Openverse ; foule-2, verre-1, clavier-1, clic-1, obturateur-1, feutre-1, vague-1, interrupteur-1, ping-1 et buzzer-1 fabriqués par earshot (code MIT) ; neon-1 calculé pour le kit | sfx (auteurs et pages d'origine dans sfx/CREDITS.md) |
 
 ## Téléchargé à l'installation
 

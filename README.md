@@ -17,7 +17,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 - Faire un film de lancement ou un teaser tout en motion design avec cinetic, à une version épinglée.
 - Faire passer un mot en grand derrière la personne, grâce à un détourage image par image.
 - Tenir une série d'épisodes à la même charte : titre d'ouverture, cartons de nom, pastilles, signature de fin, miniature, teaser pour les stories.
-- Animer l'ouverture et la signature de la série avec HyperFrames : deux vagues qui ondulent et un ballon en 3D qui rebondit dessus. Elles se posent aussi sur un épisode déjà monté, à la place de l'ancien habillage.
+- Animer l'ouverture et la signature de la série avec HyperFrames : deux vagues qui ondulent et un ballon en 3D (foot, tennis ou tennis de table) qui rebondit dessus. Elles se posent aussi sur un épisode déjà monté, à la place de l'ancien habillage.
 - Rattraper un lieu difficile : lampes jaunes, voix dans le bruit, deux personnes au premier plan avec du monde derrière.
 - Truquer une image (recettes) : un ballon qui rentre dans le panier, un arrêt sur image avec émoji, une affiche détourée, une fin musicale, un clip généré par IA remis au format vertical.
 - Animer des calques avec HyperFrames : compteurs qui roulent, pastilles qui claquent, éclats et reflets. Les mêmes existent en Remotion (dossier remotion).
@@ -91,7 +91,7 @@ Les couleurs livrées sont neutres, à remplacer par les vôtres.
 
 ## Bruitages
 
-`sfx` contient des bruitages trouvés sur Openverse, sous licence CC0, et six fabriqués par earshot (`foule-2`, `verre-1`, `clavier-1`, `clic-1`, `obturateur-1`, `feutre-1`) : aucun crédit à mettre dans les vidéos. `sfx/sons.json` donne pour chacun son gain et l'instant de son impact, pour qu'un boom ou un pop tombe pile sur l'image. Pour en ajouter, fabriquez-le d'abord avec earshot (section suivante). S'il n'a pas ce son, ou que ses prises ne conviennent pas : ajoutez un rôle dans `sfx/commande.json`, puis `python3 outils/openverse.py commande sfx/commande.json candidats`, `python3 outils/sons.py analyser candidats --planches planches` et `python3 outils/sons.py ranger candidats ROLE NUMERO`. Si votre agent ne joint pas api.openverse.org, l'action GitHub "Sons Openverse" fait la recherche à sa place et dépose les candidats sur la branche depot-sons.
+`sfx` contient seize bruitages trouvés sur Openverse, sous licence CC0, dix fabriqués par earshot (`foule-2`, `verre-1`, `clavier-1`, `clic-1`, `obturateur-1`, `feutre-1`, `vague-1`, `interrupteur-1`, `ping-1`, `buzzer-1`) et un calculé pour le kit (`neon-1`) : aucun crédit à mettre dans les vidéos. Un plan les appelle par leur rôle : boom, buzzer (la mauvaise réponse d'un jeu télévisé), clavier, clic, clochette, feutre, foule, interrupteur (un tableau électrique qu'on coupe), neon (un tube qui hoquette puis tient), obturateur, ping (un rebond de balle de ping-pong), pop, porte, sifflet, tampon, toc, vague (elle enfle, casse et se retire), verre et whoosh. `sfx/sons.json` donne pour chacun son gain et l'instant de son impact, pour qu'un boom ou un pop tombe pile sur l'image. Pour en ajouter, fabriquez-le d'abord avec earshot (section suivante). S'il n'a pas ce son, ou que ses prises ne conviennent pas : ajoutez un rôle dans `sfx/commande.json`, puis `python3 outils/openverse.py commande sfx/commande.json candidats`, `python3 outils/sons.py analyser candidats --planches planches` et `python3 outils/sons.py ranger candidats ROLE NUMERO`. Si votre agent ne joint pas api.openverse.org, l'action GitHub "Sons Openverse" fait la recherche à sa place et dépose les candidats sur la branche depot-sons.
 
 ## Les oreilles du kit (earshot)
 
@@ -118,7 +118,10 @@ Parakeet transcrit bien mais pose les mots à peu près. WhisperX (github.com/m-
 ```
 python3 kit/caler_mots.py installer                                     # WhisperX, PyTorch pour processeur, le modèle du français
 python3 kit/caler_mots.py audio16k.wav words.json words_cale.json --silences silences.json
+python3 kit/caler_mots.py ep/base16k.wav ep/words.json ep/words_cale.json --montage ep/timemap.json   # un épisode de la série
 ```
+
+Pour un épisode de la série, il passe après `aligner.py`, sur le texte relu. `--montage` cale chaque segment à part, pour qu'un mot ne se pose pas sur la voix du plan voisin. Les nombres écrits en chiffres sont lus comme on les dit.
 
 WhisperX vit dans son propre environnement Python (`WHISPERX_VENV`, ~/.venv-whisperx par défaut), parce qu'il demande une autre version de PyTorch que les oreilles. Pour le français, le script lui donne le modèle wav2vec2-large-xlsr-53-french de Jonatas Grosman (licence Apache 2.0) à la place de celui qu'il prend par défaut, VoxPopuli, sous licence CC BY-NC 4.0 (sans usage commercial). Il étire parfois le dernier mot d'une phrase dans le silence qui suit : le script ramène ce bord au début du silence. Le rapport (`words_cale_rapport.json`) dit de combien chaque mot a bougé, combien tombaient dans un silence avant et après, et quels passages gardent les temps de Parakeet. Sans `--silences`, il repère les silences lui-même. Les roues de PyTorch et le modèle se téléchargent depuis l'index de PyTorch et Hugging Face ; un espace qui ne les joint pas peut les prendre dans une version GitHub d'un dépôt, que désigne `WHISPERX_DEPOT`.
 

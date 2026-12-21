@@ -76,11 +76,36 @@
     return base + Math.min(1, Math.max(0, (reste - 0.9) / 0.1));
   }
 
+  function nbChiffres(v) { return String(Math.round(Math.abs(v))).length; }
+
+  // Roues de tête vides à l'instant t (une fraction pendant le glissement), pour centrer un nombre tenu avant de rouler : un
+  // « 5 » qui attend de passer à « 60 » reste au milieu de la pastille, puis glisse à la place des unités en 0,2 s quand le
+  // compteur part. Un palier de moins de 0,3 s ne compte pas : un compteur qui part tout de suite ne change pas.
+  function rouesVides(etapes, t) {
+    var m = etapes.filter(function (e) { return e.a !== e.de; }).map(function (e) {
+      var d = e.duree > 0 ? e.duree : 0.2;
+      return { t0: e.duree > 0 ? e.t : e.t - 0.2, d: d, de: e.de, a: e.a };
+    });
+    if (!m.length) return 0;
+    var n = nbChiffres(m[m.length - 1].a);
+    function palier(v, debut, fin) { return fin - debut >= 0.3 ? Math.max(0, n - nbChiffres(v)) : 0; }
+    var paliers = [palier(m[0].de, 0, m[0].t0)], vides = paliers[0];
+    m.forEach(function (e, j) { paliers.push(palier(e.a, e.t0 + e.d, j + 1 < m.length ? m[j + 1].t0 : Infinity)); });
+    m.forEach(function (e, j) {
+      if (t >= e.t0) vides = paliers[j] + (paliers[j + 1] - paliers[j]) * sortieCubique((t - e.t0) / Math.min(0.2, e.d));
+    });
+    return vides;
+  }
+
   // Nombre à roues, comme un compteur kilométrique (composant Odometre) : la roue des unités tourne en continu, chaque
   // roue au-dessus n'avance que pendant la retenue ; flou vertical quand une roue tourne vite ; haut et bas estompés.
+  // vides (facultatif) : roues de tête encore vides, dont la moitié de la largeur recentre le nombre (rouesVides).
   function odometre(o) {
-    var chiffres = String(Math.round(Math.abs(o.final))).split(""), n = chiffres.length, h = o.size * 1.25;
-    var html = '<div style="display: flex; align-items: center; height: ' + h + 'px;">'
+    var chiffres = String(Math.round(Math.abs(o.final))).split(""), n = chiffres.length, h = o.size * 1.25, recul = 0;
+    var largeurs = chiffres.map(function (c) { return ((AVANCE_CHIFFRE[c] !== undefined ? AVANCE_CHIFFRE[c] : 620) / 1000) * o.size; });
+    var caches = chiffres.map(function (c, i) { return clamp01((o.vides || 0) - i); });
+    caches.forEach(function (q, i) { recul += (q * largeurs[i]) / 2; });
+    var html = '<div style="display: flex; align-items: center; height: ' + h + "px;" + (recul ? " transform: translateX(" + -recul + "px);" : "") + '">'
       + '<svg width="0" height="0" style="position: absolute;"><defs>';
     FLOUS.forEach(function (f) {
       html += '<filter id="odometre-flou-' + f + '" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="0 ' + f + '"></feGaussianBlur></filter>';
@@ -89,8 +114,8 @@
     chiffres.forEach(function (c, i) {
       var rang = n - 1 - i, brut = positionRoue(o.valeur, rang), pos = ((brut % 10) + 10) % 10;
       var tours = Math.abs(brut - positionRoue(o.precedente, rang));
-      var largeur = ((AVANCE_CHIFFRE[c] !== undefined ? AVANCE_CHIFFRE[c] : 620) / 1000) * o.size;
-      var presence = rang === 0 ? 1 : Math.min(1, Math.max(0, brut));   // pas de zéro de tête
+      var largeur = largeurs[i];
+      var presence = (rang === 0 ? 1 : Math.min(1, Math.max(0, brut))) * (1 - caches[i]);   // pas de zéro de tête
       var ecart = tours * h * 0.07;
       var flou = ecart < 1.5 ? null : FLOUS.reduce(function (a, b) { return Math.abs(b - ecart) < Math.abs(a - ecart) ? b : a; });
       html += '<div style="position: relative; width: ' + largeur + "px; height: " + h + "px; clip-path: inset(0 -45% 0 -45%);"
@@ -191,7 +216,8 @@
       html += '<div style="position: absolute; left: ' + p.cx + "px; top: " + p.cy + "px; transform: translate(-50%, -50%) rotate(" + rotCss(p.rot)
         + "deg) scale(" + sNombre + ');">'
         + pilule(L, H, couleur(p.couleurNombre), reflet, '<div style="transform: scale(' + claque + ');">'
-          + odometre({ valeur: valeur, precedente: valeurA(tau - 1 / FPS), final: final, size: p.size, couleur: SERIE.encre, police: POPPINS, poids: 800 })
+          + odometre({ valeur: valeur, precedente: valeurA(tau - 1 / FPS), final: final, size: p.size, couleur: SERIE.encre, police: POPPINS, poids: 800,
+            vides: rouesVides(p.etapes, tau) })
           + "</div>")
         + "</div>";
     }

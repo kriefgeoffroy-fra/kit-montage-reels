@@ -3,6 +3,8 @@
 Usage :
   python3 poser.py montage.mp4 sortie.mp4 --ouverture ouverture.mov@1.5 --fin fin.mov@118.2
   (le nombre après @ : l'instant du montage, en secondes, où le calque démarre ; l'un ou l'autre peut manquer)
+  --calque compteur.mov@22.36 : un calque transparent de plus (compteur, pastille), posé sans bruitage ; option répétable.
+  Un compteur se pose ainsi dans le même encodage que l'ouverture et la signature, au lieu d'en ajouter un avec episode.py.
 
 Sous la signature, le plan continue de jouer et se floute de 0,45 à 0,85 s après son départ, comme avec serie/fin.py.
 Bruitages du kit (whoosh, pops, un toc quand le ballon touche la vague, puis un toc et un pop quand il retombe sur la
@@ -66,13 +68,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("montage"); p.add_argument("sortie")
     p.add_argument("--ouverture"); p.add_argument("--fin")
+    p.add_argument("--calque", action="append", default=[], help="calque transparent de plus, FICHIER@T, sans bruitage ; répétable")
     p.add_argument("--sans-ballon", action="store_true")
     p.add_argument("--saut", action="store_true", help="signature sans ballon rendue avec --fermeture saut : garde le pop du saut")
     p.add_argument("--ceinture", action="store_true", help="signature rendue avec --fermeture ceinture : souffle de la chute, toc et pop du contact")
     a = p.parse_args()
     ouv, fin = calque(a.ouverture), calque(a.fin)
-    if not ouv and not fin:
-        sys.exit("rien à poser : --ouverture et/ou --fin")
+    plus = [calque(c) for c in a.calque]
+    if not ouv and not fin and not plus:
+        sys.exit("rien à poser : --ouverture, --fin et/ou --calque")
     duree, a_du_son = sonde(a.montage)
     sons = dossier_sons()
 
@@ -89,7 +93,7 @@ def main():
         graphe.append("%s[flou]overlay=eof_action=pass:format=auto[vf]" % v)
         v = "[vf]"
         n += 1
-    for c, nom in ((ouv, "o"), (fin, "f")):
+    for c, nom in [(c, "c%d" % k) for k, c in enumerate(plus)] + [(ouv, "o"), (fin, "f")]:
         if not c:
             continue
         entrees += ["-itsoffset", "%.3f" % c[1], "-i", c[0]]
@@ -143,7 +147,7 @@ def main():
                    check=True)
     os.remove(tmp)
     ecrire_journal(a.montage, a.sortie, journal)
-    print("posé : %s -> %s" % (", ".join(k for k, c in (("ouverture", ouv), ("fin", fin)) if c), a.sortie))
+    print("posé : %s -> %s" % (", ".join([k for k, c in (("ouverture", ouv), ("fin", fin)) if c] + [os.path.basename(c[0]) for c in plus]), a.sortie))
 
 
 def ecrire_journal(montage, sortie, reperes):

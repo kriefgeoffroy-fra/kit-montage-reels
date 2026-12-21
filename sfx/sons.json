@@ -26,6 +26,18 @@
    "openverse": "10342426-5513-47bd-9c73-635b2e2db687"
   },
   {
+   "role": "buzzer",
+   "fichier": "buzzer-1.wav",
+   "duree": 0.372,
+   "attaque": 0.0,
+   "gain": 0.419,
+   "titre": "buzzer/deny (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:buzzer/deny:3"
+  },
+  {
    "role": "clavier",
    "fichier": "clavier-1.wav",
    "duree": 3.36,
@@ -110,6 +122,28 @@
    "earshot": "earshot:crowd/cheer:1"
   },
   {
+   "role": "interrupteur",
+   "fichier": "interrupteur-1.wav",
+   "duree": 1.5,
+   "attaque": 0.03,
+   "gain": 0.9372,
+   "titre": "switch/industrial + switch/heater + switch/panel (earshot), et la lumière qui retombe",
+   "auteur": "earshot (Leon Lin) et calcul du kit",
+   "licence": "libre (sons rendus par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot"
+  },
+  {
+   "role": "neon",
+   "fichier": "neon-1.wav",
+   "duree": 1.15,
+   "attaque": 0.0,
+   "gain": 0.2923,
+   "titre": "néon qui hoquette puis tient, calculé (100 Hz et harmoniques)",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
    "role": "obturateur",
    "fichier": "obturateur-1.wav",
    "duree": 0.382,
@@ -120,6 +154,17 @@
    "licence": "libre (son rendu par earshot, code MIT)",
    "page": "https://github.com/Leonxlnx/earshot",
    "earshot": "earshot:camera/shutter:3"
+  },
+  {
+   "role": "ping",
+   "fichier": "ping-1.wav",
+   "duree": 0.3,
+   "attaque": 0.038,
+   "gain": 1.4314,
+   "titre": "ping_pong/rally (earshot, prise 3), un seul rebond",
+   "auteur": "earshot (Leon Lin) et calcul du kit",
+   "licence": "libre (sons rendus par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot"
   },
   {
    "role": "pop",
@@ -216,6 +261,17 @@
    "licence": "cc0",
    "page": "https://freesound.org/people/rcproductions54/sounds/265044",
    "openverse": "8a90e63b-2210-4ef6-b13d-07cc6b8afea4"
+  },
+  {
+   "role": "vague",
+   "fichier": "vague-1.wav",
+   "duree": 4.75,
+   "attaque": 0.76,
+   "gain": 0.4403,
+   "titre": "waves/sand + waves/rocks (earshot), façonnés en une vague qui enfle, casse et se retire",
+   "auteur": "earshot (Leon Lin) et calcul du kit",
+   "licence": "libre (sons rendus par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot"
   },
   {
    "role": "verre",

@@ -89,20 +89,25 @@ assert sum(p["n"] for p in pieces) == TOTAL_F, (sum(p["n"] for p in pieces), TOT
 def vf_for(p):
     z, cx, cy = p["z"], p["cx"], p["cy"]
     chain = [f"fps={FPS}"] if p.get("speed", 1.0) == 1.0 else [f"setpts=PTS/{p['speed']}", f"fps={FPS}"]
-    if p.get("z1"):                                 # zoom progressif z -> z1 sur la durée du segment
-        z0, z1 = z, p["z1"]; N = max(1, p["dur_seg"] - 1); o = p["off"]
-        zexpr = f"({z0}+({z1}-{z0})*(n+{o})/{N})"
-        chain.append(f"crop=w='2*trunc({SW}/{zexpr}/2)':h='2*trunc({SH}/{zexpr}/2)':x='({SW}-out_w)*{cx}':y='({SH}-out_h)*{cy}':exact=1")
-    elif z != 1.0:
-        cw, ch = int(SW / z) // 2 * 2, int(SH / z) // 2 * 2
-        x, y = int((SW - cw) * cx), int((SH - ch) * cy)
+    z1 = p.get("z1"); zb = min(z, z1) if z1 else z   # zoom progressif z -> z1 : on part du cadre le plus large des deux
+    if zb != 1.0:
+        cw, ch = int(SW / zb) // 2 * 2, int(SH / zb) // 2 * 2
+        # décalage toujours pair : sur du 4:2:0 10 bits, un décalage impair lit la couleur de travers et brûle toute l'image
+        x, y = int((SW - cw) * cx) // 2 * 2, int((SH - ch) * cy) // 2 * 2
         chain.append(f"crop={cw}:{ch}:{x}:{y}")
+    LW, LH = (1296, 2304) if z1 else (1080, 1920)   # marge de définition pour l'avancée, ramenée à 1080 x 1920 à la fin
+    fin = "yuv444p" if z1 else "yuv420p"
     if p.get("lut"):                                # table 3D : entrée HLG BT.2020, sortie BT.709 (balance des blancs comprise)
-        chain.append(f"zscale=w=1080:h=1920:filter=lanczos,format=gbrp16le,lut3d=file={p['lut']}:interp=tetrahedral,"
-                     "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p")
+        chain.append(f"zscale=w={LW}:h={LH}:filter=lanczos,format=gbrp16le,lut3d=file={p['lut']}:interp=tetrahedral,"
+                     f"scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format={fin}")
     else:
-        chain.append("zscale=w=1080:h=1920:filter=lanczos:t=linear:npl=130,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0,"
-                     "zscale=t=bt709:m=bt709:r=tv,format=yuv420p")
+        chain.append(f"zscale=w={LW}:h={LH}:filter=lanczos:t=linear:npl=130,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:desat=0,"
+                     f"zscale=t=bt709:m=bt709:r=tv,format={fin}")
+    if z1:                                          # crop ne relit pas w et h à chaque image : l'avancée se fait ici, au centième de pixel
+        q = f"({zb}/({z}+({z1}-{z})*(on+{p['off']})/{max(1, p['dur_seg'] - 1)}))"
+        gx, gy = f"(1-{q})*{cx}", f"(1-{q})*{cy}"
+        chain.append(f"perspective=x0='W*{gx}':y0='H*{gy}':x1='W*({gx}+{q})':y1='H*{gy}':x2='W*{gx}':y2='H*({gy}+{q})':"
+                     f"x3='W*({gx}+{q})':y3='H*({gy}+{q})':interpolation=cubic:sense=source:eval=frame,scale=1080:1920:flags=lanczos,format=yuv420p")
     return ",".join(chain)
 
 
@@ -117,7 +122,7 @@ def lut_cle(chemin):
 def piece_path(p):
     key = json.dumps([p["clip"], round(p["src_t"], 4), p["n"], p["z"], p["cx"], p["cy"], p.get("z1"), p.get("speed", 1.0),
                       p["off"] if p.get("z1") else 0, p["dur_seg"] if p.get("z1") else 0, VF_VER, FPS]
-                     + ([lut_cle(p["lut"])] if p.get("lut") else []))
+                     + ([lut_cle(p["lut"])] if p.get("lut") else []) + (["zoom-v2"] if p.get("z1") else []))
     return f"{CACHE}/{hashlib.md5(key.encode()).hexdigest()[:16]}.mp4"
 
 

@@ -314,8 +314,7 @@ def preparer(e, k, travail, charte, source, carte):
                           "impact_x": e.get("impact_x", -0.3), "impact_y": e.get("impact_y", 0.15)})
         e["_calque"] = rendre("eclat", variables, d, dos)
         e["_fin"] = T + d
-        # gains baissés d'environ 6 dB le 6/12/2026, à son oreille : « le son du début et de la fin est trop fort pour le
-        # titre éclaté » (l'arrivée dépassait la voix de 2 à 3 dB en sonie momentanée)
+        # gains baissés d'environ 6 dB après écoute : l'arrivée dépassait la voix de 2 à 3 dB en sonie momentanée
         sons += [(T + ta - 0.2, "whoosh", 0.2, 0, 0, None), (T + ta, "boom", 0.08, None, 0, None)]
         if e.get("mode", "eclate") != "assemble":
             sons += [(T + ti, "verre", 0.7, None, 0, None), (T + ti, "boom", 0.12, None, 0, None)]

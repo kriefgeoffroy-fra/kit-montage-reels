@@ -13,7 +13,7 @@ Usage :
   python3 rendre.py compteur --reglages compteur.json [-o compteur.mov]       (réglages : reglages.py compteur)
   python3 rendre.py pastille --reglages pastille.json [-o pastille.mov]       (réglages : reglages.py pastille)
 
-Ballons : foot, tennis, ou aucun (pas de ballon). Un autre se peint dans projet/assets/js/balles.js.
+Ballons : foot, tennis, ping (tennis de table), ou aucun (pas de ballon). Un autre se peint dans projet/assets/js/balles.js.
 Fermeture de la signature (--fermeture) :
   rebond (par défaut) : avec un ballon, il rebondit sur la vague puis retombe sur la pastille de l'appel, qui saute, grossit
     et montre la suite de l'appel ; sans ballon (--sport aucun), la pastille sursaute seule et garde son texte : pour une
@@ -35,7 +35,7 @@ import sys
 ICI = os.path.dirname(os.path.abspath(__file__))
 PROJET = os.path.join(ICI, "projet")
 HF = os.path.join(ICI, "node_modules", ".bin", "hyperframes")
-SPORTS = ["foot", "tennis", "aucun"]
+SPORTS = ["foot", "tennis", "ping", "aucun"]
 FERMETURES = ["rebond", "saut", "ceinture"]  # façons de finir la signature sur l'appel à s'abonner ; une nouvelle s'ajoute ici et dans fin.html
 
 

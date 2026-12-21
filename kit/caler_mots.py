@@ -2,8 +2,10 @@
 Le texte ne change pas, seuls les temps des mots bougent : des sous-titres mot à mot qui tombent pile sur la voix.
 Usage :
   python3 caler_mots.py installer                          une fois par session (environ 1 Go, deux à trois minutes)
-  python3 caler_mots.py AUDIO MOTS.json SORTIE.json [--silences silences.json] [--langue fr]
+  python3 caler_mots.py AUDIO MOTS.json SORTIE.json [--silences silences.json] [--montage timemap.json] [--langue fr]
 AUDIO : le son de analyze.py (audio16k.wav) ; MOTS.json : words.json de transcribe.py (liste de {w, s, e}), relu ou non.
+--montage : le timemap.json d'un épisode de la série ; chaque segment se cale à part, sans déborder sur le plan voisin. À
+lancer après aligner.py, sur ep/words.json et ep/base16k.wav : WhisperX lit alors le texte relu, pas celui de la machine.
 Sortie : SORTIE.json (mêmes mots, mêmes clés, temps recalés), SORTIE.txt (relecture, comme words.txt) et
 SORTIE_rapport.json (décalage de chaque mot, score de l'alignement, mots posés dans un silence avant et après).
 Un passage que WhisperX ne sait pas caler garde les temps de la transcription. WhisperX vit dans son propre environnement
@@ -203,6 +205,48 @@ def decouper(mots, silences, duree, max_seg=30.0):
     return segs
 
 
+UNITES = ("zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit "
+          "dix-neuf").split()
+DIZAINES = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante", 7: "soixante", 8: "quatre-vingt", 9: "quatre-vingt"}
+
+
+def par_segment(mots, montage):
+    """un passage par segment du montage (timemap.json de la série) : un mot ne se cale jamais sur la voix du plan voisin"""
+    segs = []
+    for s in json.load(open(montage, encoding="utf-8"))["segs"]:
+        g = [i for i, m in enumerate(mots) if (m["seg"] == s["id"] if "seg" in m else s["out_a"] - 1e-3 <= m["s"] < s["out_b"] - 1e-3)]
+        if g:
+            segs.append((g[0], g[-1] + 1, round(s["out_a"], 3), round(s["out_b"], 3)))
+    return segs
+
+
+def en_lettres(n):
+    """un nombre comme on le dit : 71 -> soixante-et-onze, 200 -> deux-cents, 1200 -> mille-deux-cents"""
+    if n < 20:
+        return UNITES[n]
+    if n < 100:
+        d, u = divmod(n, 10)
+        if d in (7, 9):
+            u += 10
+        if u == 0:
+            return DIZAINES[d] + ("s" if d == 8 else "")
+        return DIZAINES[d] + ("-et-" if u in (1, 11) and d < 8 else "-") + UNITES[u]
+    if n < 1000:
+        c, r = divmod(n, 100)
+        return ("" if c == 1 else UNITES[c] + "-") + "cent" + ("s" if c > 1 and not r else "") + ("-" + en_lettres(r) if r else "")
+    if n < 1000000:
+        m, r = divmod(n, 1000)
+        return ("" if m == 1 else en_lettres(m).rstrip("s") + "-") + "mille" + ("-" + en_lettres(r) if r else "")
+    return str(n)
+
+
+def dit(mot):
+    """le mot tel que WhisperX doit le lire, en un seul morceau : « bravo ! » (sortie de aligner.py) sans son espace, et les
+    nombres en lettres (le modèle ne connaît pas les chiffres : un nombre se calait sur le mot suivant)"""
+    import re
+    return re.sub(r"\d+", lambda m: en_lettres(int(m.group())), "".join(mot.split()))
+
+
 def cales_idx(scores):
     return [k for k, s in enumerate(scores) if s is not None]
 
@@ -242,7 +286,7 @@ def ecrire_txt(mots, chemin):
     open(chemin, "w", encoding="utf-8").write("\n".join(lignes))
 
 
-def caler(audio, entree, sortie, silences=None, langue=None):
+def caler(audio, entree, sortie, silences=None, langue=None, montage=None):
     import torch, whisperx
     torch.set_num_threads(max(1, os.cpu_count() or 2))
     p = epingle()
@@ -258,19 +302,20 @@ def caler(audio, entree, sortie, silences=None, langue=None):
     duree = son.shape[-1] / SR
     mots = [m for m in json.load(open(entree, encoding="utf-8")) if m.get("w", "").strip()]
     sil = json.load(open(silences, encoding="utf-8")) if silences else silences_du_son(audio)
-    segs = decouper(mots, sil, duree)
+    segs = par_segment(mots, montage) if montage else decouper(mots, sil, duree)
     sortie_mots = [dict(m) for m in mots]
     scores = [None] * len(mots)
     gardes = []
     for i0, i1, t1, t2 in segs:
-        texte = " ".join(m["w"].strip() for m in mots[i0:i1])
+        dits = [dit(m["w"]) for m in mots[i0:i1]]
+        texte = " ".join(dits)
         try:
             res = whisperx.align([{"start": t1, "end": t2, "text": texte}], model, meta, son, "cpu",
                                  return_char_alignments=False)
             ws = res["word_segments"]
         except Exception:   # un passage qui ne se cale pas garde ses temps
             ws = []
-        if len(ws) != i1 - i0 or any(w["word"].strip() != m["w"].strip() for w, m in zip(ws, mots[i0:i1])):
+        if len(ws) != i1 - i0 or any(w["word"].strip() != d for w, d in zip(ws, dits)):
             gardes.append({"de": t1, "a": t2, "texte": texte[:80]})
             continue
         for k, w in enumerate(ws):
@@ -344,7 +389,7 @@ def main():
 
     def opt(nom):
         return a[a.index(nom) + 1] if nom in a and a.index(nom) + 1 < len(a) else None
-    caler(a[0], a[1], a[2], silences=opt("--silences"), langue=opt("--langue"))
+    caler(a[0], a[1], a[2], silences=opt("--silences"), langue=opt("--langue"), montage=opt("--montage"))
 
 
 if __name__ == "__main__":
