@@ -28,13 +28,17 @@ def cale(x, n):
     return np.concatenate([x, np.zeros((max(0, n - len(x)), 2), np.float32)])[:n]
 
 
+# le son du montage ; base_net.wav (fond.py --baisser) le remplace tant qu'il est plus récent que lui
+BASE = f"{EP}/base.wav"
+if os.path.exists(f"{EP}/base_net.wav") and os.path.getmtime(f"{EP}/base_net.wav") >= os.path.getmtime(BASE): BASE = f"{EP}/base_net.wav"
+print("son :", os.path.basename(BASE))
 # 1. voix et ambiances : compression légère, mesure, gain fixe vers -14 LUFS
 COMP = "acompressor=threshold=0.09:ratio=2:attack=10:release=160:makeup=1"
-r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", f"{EP}/base.wav", "-af", f"{COMP},loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", BASE, "-af", f"{COMP},loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
                     "-f", "null", "-"], capture_output=True, text=True).stderr
 mes = json.loads(re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r, re.S).group(0))
 gain = -14.0 - float(mes["input_i"])
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{EP}/base.wav", "-af", f"{COMP},volume={gain:.2f}dB,aresample={SR}", "-c:a", "pcm_s24le", "-f", "wav", f"{TMP}/voix.wav"],
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", BASE, "-af", f"{COMP},volume={gain:.2f}dB,aresample={SR}", "-c:a", "pcm_s24le", "-f", "wav", f"{TMP}/voix.wav"],
                check=True)
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{TMP}/voix.wav", "-c:a", "pcm_s32le", f"{TMP}/voix32.wav"], check=True)
 n = int(round(MAIN * SR))

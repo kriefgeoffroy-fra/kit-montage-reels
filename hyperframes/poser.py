@@ -69,6 +69,7 @@ def main():
     p.add_argument("montage"); p.add_argument("sortie")
     p.add_argument("--ouverture"); p.add_argument("--fin")
     p.add_argument("--calque", action="append", default=[], help="calque transparent de plus, FICHIER@T, sans bruitage ; répétable")
+    p.add_argument("--crf", type=int, default=18, help="qualité de l'image ; 19 ou 20 au-delà de 2 min 45, pour rester sous 400 Mo")
     p.add_argument("--sans-ballon", action="store_true")
     p.add_argument("--saut", action="store_true", help="signature sans ballon rendue avec --fermeture saut : garde le pop du saut")
     p.add_argument("--ceinture", action="store_true", help="signature rendue avec --fermeture ceinture : souffle de la chute, toc et pop du contact")
@@ -137,7 +138,7 @@ def main():
     tmp = a.sortie + ".tmp.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y"] + entrees + ["-filter_complex", ";".join(graphe),
                     "-map", "[vout]", "-map", "[aout]", "-t", "%.3f" % duree,
-                    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-r", "30",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-r", "30",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
                     "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-flags:a", "+bitexact", tmp], check=True)
     # nettoyage : ni nom d'encodeur ni métadonnées d'outil dans le fichier livré

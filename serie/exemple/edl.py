@@ -1,5 +1,5 @@
 """Exemple d'épisode : la liste de montage. Segments son et image (SEGS), plans de coupe posés par-dessus (BROLL), nappe
-d'ambiance sous l'interview (BED). Un rush se désigne par l'heure de son nom de fichier (voir rushs.py) :
+d'ambiance (BED, aucune par défaut). Un rush se désigne par l'heure de son nom de fichier (voir rushs.py) :
 "120000" pour 20260101_120000.mp4. Les temps a et b sont ceux du rush source, en secondes."""
 FPS = 30
 L = "120000"   # grand rush : l'interview
@@ -17,4 +17,6 @@ BROLL = [
     dict(id="b_rep", over="rep2", at_src=75.10, dur=0, until=("rep2", 79.80), clip="120900", a=0.50, nat=-33),
     dict(id="b_suite", over="suite1", at_src=122.40, dur=4.5, clip="121500", a=6.00, nat=-33),
 ]
-BED = dict(clip="121500", a=1.0, b=30.0, level=-43.0, **{"from": "intro", "to": "suite2"})
+# Une nappe s'entend vite comme une ventilation : seulement si un micro coupe vraiment le son entre les phrases (LISEZ-MOI, "Souffle").
+# BED = dict(clip="121500", a=1.0, b=30.0, level=-50.0, **{"from": "intro", "to": "suite2"})
+BED = None

@@ -208,7 +208,7 @@ def build_audio():
         i0 = int(round(b["f0"] / FPS * SR))
         out[i0:i0 + n] += x * (10 ** (g / 20))
     bed = getattr(edl, "BED", None)
-    if bed:                                             # nappe d'ambiance continue sous l'interview (les micros coupent net entre les phrases)
+    if bed:                                             # nappe d'ambiance sous l'interview : seulement si un micro coupe vraiment le son entre les phrases (LISEZ-MOI, « Souffle »)
         x = audio(bed["clip"]); loop = x[int(bed["a"] * SR):int(bed["b"] * SR)].copy()
         r = float(np.sqrt((loop ** 2).mean()) + 1e-9); loop = np.clip(loop, -3 * r, 3 * r)
         g = 10 ** (bed["level"] / 20) / float(np.sqrt((loop ** 2).mean()) + 1e-9)
