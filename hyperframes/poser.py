@@ -70,6 +70,7 @@ def main():
     p.add_argument("--ouverture"); p.add_argument("--fin")
     p.add_argument("--calque", action="append", default=[], help="calque transparent de plus, FICHIER@T, sans bruitage ; répétable")
     p.add_argument("--crf", type=int, default=18, help="qualité de l'image ; 19 ou 20 au-delà de 2 min 45, pour rester sous 400 Mo")
+    p.add_argument("--image", help="fichier déjà posé dont l'image est reprise telle quelle : seul le son est refait (retouche de son, sans réencoder)")
     p.add_argument("--sans-ballon", action="store_true")
     p.add_argument("--saut", action="store_true", help="signature sans ballon rendue avec --fermeture saut : garde le pop du saut")
     p.add_argument("--ceinture", action="store_true", help="signature rendue avec --fermeture ceinture : souffle de la chute, toc et pop du contact")
@@ -104,6 +105,7 @@ def main():
         v = "[v%s]" % nom
         n += 1
     graphe.append("%sformat=yuv420p[vout]" % v)
+    debut_son = len(graphe)
 
     pistes = []
     if a_du_son:
@@ -136,10 +138,18 @@ def main():
                   % ("".join(pistes), len(pistes)))
 
     tmp = a.sortie + ".tmp.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y"] + entrees + ["-filter_complex", ";".join(graphe),
-                    "-map", "[vout]", "-map", "[aout]", "-t", "%.3f" % duree,
-                    "-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-r", "30",
-                    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
+    image = ["-map", "[vout]"]
+    codage = ["-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-r", "30",
+              "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+    if a.image:                                              # seul le son change : l'image vient du fichier déjà posé
+        d2, _ = sonde(a.image)
+        if abs(d2 - duree) > 0.04:
+            sys.exit("--image : %.3f s contre %.3f s pour le montage, l'image et le son ne vont pas ensemble" % (d2, duree))
+        graphe = graphe[debut_son:]
+        entrees += ["-i", a.image]
+        image, codage = ["-map", "%d:v" % n], ["-c:v", "copy"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y"] + entrees + ["-filter_complex", ";".join(graphe)] + image +
+                   ["-map", "[aout]", "-t", "%.3f" % duree] + codage + [
                     "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-flags:a", "+bitexact", tmp], check=True)
     # nettoyage : ni nom d'encodeur ni métadonnées d'outil dans le fichier livré
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp, "-map", "0", "-c", "copy", "-map_metadata", "-1",

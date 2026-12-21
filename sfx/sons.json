@@ -167,6 +167,17 @@
    "page": "https://github.com/Leonxlnx/earshot"
   },
   {
+   "role": "rebond",
+   "fichier": "rebond-1.wav",
+   "duree": 0.19,
+   "attaque": 0.024,
+   "gain": 1.4093,
+   "titre": "ping_pong/rally (earshot, prise 3), le même coup plus clair et plus court : la balle sur la table",
+   "auteur": "earshot (Leon Lin) et calcul du kit",
+   "licence": "libre (sons rendus par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot"
+  },
+  {
    "role": "pop",
    "fichier": "pop-1.wav",
    "duree": 0.143,
