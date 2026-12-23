@@ -1,5 +1,7 @@
-"""Pose les sept effets du kit sur une vidéo verticale : navigateur animé, téléphone 3D, titre en éclat de verre,
-orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran.
+"""Pose les effets du kit sur une vidéo verticale : navigateur animé, téléphone 3D, titre en éclat de verre,
+orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran ; et, depuis
+le 23 décembre 2026, les animations : texte animé, graphique animé, chiffre ou logo en particules, loupe de verre sur un
+document, transition entre deux plans, écran partagé avant/après.
 
 Usage : python3 effets.py plan.json            (un exemple complet : effets/exemple.json)
         python3 effets.py plan.json --apercu   (rendu rapide : CRF 26, sans le nettoyage final)
@@ -17,7 +19,14 @@ Le plan (JSON) :
     {"type": "telephone", "t": 16.0, "duree": 4.0, "video": "clip.mp4", "debut": 0.0, "sortie": "plein_ecran"},
     {"type": "eclat", "t": 21.0, "duree": 2.8, "titre": "MONTÉE|PAR CLAUDE", "mode": "eclate"},
     {"type": "conversation", "t": 24.0, "duree": 6.0, "messages": [{"de": "moi", "texte": "Monte ma vidéo", "t": 0.3}],
-     "t_envahir": 4.9, "mot_final": "PRÊT À PUBLIER"}
+     "t_envahir": 4.9, "mot_final": "PRÊT À PUBLIER"},
+    {"type": "texte", "t": 31.0, "duree": 2.6, "mode": "masque", "texte": "UN TITRE|QUI *CLAQUE*"},
+    {"type": "graphique", "t": 34.0, "duree": 4.5, "mode": "barres_courbe", "titre": "Un titre", "source": "Source : ...",
+     "donnees": [{"libelle": "2024", "valeur": 260}, {"libelle": "2025", "valeur": 310}, {"libelle": "2026", "valeur": 400}]},
+    {"type": "particules", "t": 39.0, "duree": 4.0, "texte": "400", "libelle": "EXEMPLE"},
+    {"type": "loupe", "t": 44.0, "duree": 3.6, "image": "document.png", "zones": [{"x": 110, "y": 536, "w": 800, "h": 56}]},
+    {"type": "transition", "t": 48.0, "style": "volet"},
+    {"type": "compare", "t": 50.0, "duree": 4.0, "avant": "avant.jpg"}
   ]
 }
 
@@ -25,8 +34,9 @@ Tous les « t » des effets sont des temps de la source. Un arrêt en mode « pa
 sa durée : la vidéo s'allonge d'autant, et tout ce qui suit est décalé tout seul. En mode « voix », l'image se fige
 mais le son continue, puis l'image reprend à l'instant où en est la voix.
 Ce que chaque effet accepte en plus (centre de l'orbite ou du zoom, décor flou sous le navigateur et le téléphone, etc.) :
-LISEZ-MOI.md, « Les sept effets ». Le centre du snap zoom et de l'orbite se trouve seul (détection du visage) si le plan
-ne le donne pas. Les bruitages viennent du kit (~/sfx ou le dossier sfx) et chaque son posé entre dans le journal
+LISEZ-MOI.md, « Les sept effets » et « Les animations ». Pour une transition, « t » est l'instant de la coupe. Le
+centre du snap zoom et de l'orbite se trouve seul (détection du visage) si le plan ne le donne pas.
+Les bruitages viennent du kit (~/sfx ou le dossier sfx) et chaque son posé entre dans le journal
 NOM.bruitages.json, que lit outils/oreilles.py synchro. Son à -14 LUFS, H.264 CRF 18, fichier nettoyé.
 Préalable : bash preparer.sh (une fois par session) ; pour l'orbite, le modèle u2net de kit/setup.sh."""
 import argparse
@@ -206,6 +216,88 @@ def ressort(t, raideur=9.0, amorti=7.0):
     return 0.0 if t <= 0 else 1 - np.exp(-amorti * t) * np.cos(raideur * t)
 
 
+def entree_sortie3(p):
+    p = min(1.0, max(0.0, p))
+    return 4 * p * p * p if p < 0.5 else 1 - (-2 * p + 2) ** 3 / 2
+
+
+IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+# durée d'une animation quand le plan n'en donne pas (s)
+DUREES = {"texte": 2.6, "graphique": 4.0, "particules": 4.0, "loupe": 3.6, "transition": 0.7, "compare": 4.0}
+
+
+class Media:
+    """Une image fixe ou une vidéo, lue image après image, au format de la sortie (RGB, float32, 1080 x 1920)."""
+
+    def __init__(self, chemin, debut=0.0):
+        self.fixe, self.proc, self.i, self.img = None, None, -1, None
+        filtre = ("scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d" % (W, H, W, H))
+        if os.path.splitext(chemin)[1].lower() in IMAGES:
+            r = subprocess.run(["ffmpeg", "-v", "error", "-i", chemin, "-frames:v", "1", "-vf", filtre + ",format=rgb24",
+                                "-f", "rawvideo", "-"], capture_output=True, check=True)
+            self.fixe = np.frombuffer(r.stdout[:W * H * 3], np.uint8).reshape(H, W, 3).astype(np.float32)
+        else:
+            self.proc = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", "%.3f" % debut, "-i", chemin, "-vf",
+                                          filtre + ",fps=%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24" % FPS,
+                                          "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+
+    def image(self, i):
+        """L'image numéro i depuis le début (lecture vers l'avant ; après la fin de la vidéo, la dernière image reste)."""
+        if self.fixe is not None:
+            return self.fixe
+        while self.i < i:
+            raw = self.proc.stdout.read(W * H * 3)
+            if len(raw) < W * H * 3:
+                break
+            self.img = np.frombuffer(raw, np.uint8).reshape(H, W, 3).astype(np.float32)
+            self.i += 1
+        return self.img
+
+    def fermer(self):
+        if self.proc is not None:
+            self.proc.stdout.close()
+            self.proc.kill()
+            self.proc.wait()
+
+
+def instants_graphique(e):
+    """Les instants d'un graphique, les mêmes que dans projet/graphique.html : barre mise en avant posée, passage à la courbe,
+    étiquette de la courbe, écart d'un avant/après (secondes depuis le début du calque)."""
+    mode, n = e.get("mode", "barres"), max(1, len(e.get("donnees", [])))
+    if mode == "avant_apres":
+        n = min(2, n)
+    rang = int(e.get("accent", -1))
+    if rang < 0 or rang >= n:
+        rang = n - 1
+    pas = 0.45 if mode == "avant_apres" else min(0.09, 0.7 / n)
+    fin_barres = 0.3 + (n - 1) * pas + 0.55
+    tm = 0.35 if mode == "courbe" else (e["t_morph"] if e.get("t_morph", -1) >= 0 else fin_barres + 0.45)
+    return {"barre": 0.3 + rang * pas + 0.45, "fin_barres": fin_barres, "morph": tm,
+            "etiquette": tm + (0.95 if mode == "courbe" else 0.9), "ecart": fin_barres + 0.35}
+
+
+def positions_compare(e, n, depart):
+    """La place du séparateur à chaque image d'un avant/après (abscisse en pixels). Il entre du côté « depart » (0 : la gauche,
+    W : la droite), s'arrête au milieu et s'y balance un peu, puis finit selon « fin » : retour (il repart d'où il vient, la
+    vidéo reprend sans saut), balayage (il traverse et découvre tout l'autre côté) ou milieu (il reste)."""
+    d = n / float(FPS)
+    milieu = float(e.get("milieu", W * 0.5))
+    # sans consigne : retour quand un des deux côtés est la vidéo (elle reprend sans saut), milieu entre deux images à part
+    fin = e.get("fin", "milieu" if e.get("avant", "source") != "source" and e.get("apres", "source") != "source" else "retour")
+    t_fin = e.get("t_fin", d - 0.8)
+    arrivee = {"retour": depart, "balayage": W - depart, "milieu": None}.get(fin, depart)
+    xs = []
+    for i in range(n):
+        t = i / float(FPS)
+        x = depart + (milieu - depart) * sortie3(t / 0.65)
+        tenue = min(1.0, max(0.0, (t - 0.65) / 0.4)) * (1.0 if arrivee is None else min(1.0, max(0.0, (t_fin - t) / 0.4)))
+        x += 46 * tenue * np.sin(2 * np.pi * (t - 0.65) / 2.6)
+        if arrivee is not None and t > t_fin:
+            x += (arrivee - x) * entree_sortie3((t - t_fin) / 0.6)
+        xs.append(round(float(min(W, max(0, x))), 2))
+    return xs
+
+
 # ------------------------------------------------------------------ préparation des effets
 def copier_asset(chemin, nom):
     """Copie un fichier dans projet/assets/tmp (dossier ignoré par git), sous un nom tiré de son contenu."""
@@ -222,9 +314,10 @@ def preparer(e, k, travail, charte, source, carte):
     """Rend les calques d'un effet et calcule ses instants (sortie) et ses bruitages. carte : temps source -> sortie."""
     typ, T = e["type"], carte(e["t"])
     e["_t"] = T
-    d = e.get("duree")
+    d = e.get("duree", DUREES.get(typ))
     sons = []                       # (instant de sortie, rôle ou fichier, gain, ancre, debut, fin)
     variables = dict(charte)
+    variables.update({k: e[k] for k in ("c_fond", "c_accent", "c_texte", "c_encre", "police") if k in e})   # charte propre à un effet
     dos = os.path.join(travail, "%02d-%s" % (k, typ))
     if typ == "snapzoom":                    # t : l'instant du coup de zoom (un claquement de doigts, un mot)
         img = image_a(source, e["t"])
@@ -343,8 +436,109 @@ def preparer(e, k, travail, charte, source, carte):
             if el.get("son", True):
                 sons.append((T + el.get("t", 0), "pop" if el.get("type") in ("kicker", "numero", "pastilles", "lien", "etape") else "whoosh",
                              0.3 if el.get("type") != "titre" else 0.22, None if el.get("type") != "titre" else 0, 0, None))
+    elif typ == "texte":                      # texte animé : masque, remplissage, elastique, decodage, surlignage
+        if not str(e.get("texte", "")).strip():
+            sys.exit("texte : il faut le texte à animer (texte)")
+        for cle in ("texte", "mode", "par", "sous_titre", "taille", "largeur", "x", "y", "cadence", "jeu", "ombre"):
+            if cle in e:
+                variables[cle] = str(e[cle]) if cle in ("texte", "sous_titre") else e[cle]
+        variables["t_sortie"] = e.get("t_sortie", round(d - 0.5, 3))
+        e["_calque"] = rendre("texte", variables, d, dos)
+        e["_fin"] = T + d
+        mode, cad = e.get("mode", "masque"), float(e.get("cadence", 1))
+        if mode == "decodage":
+            sons.append((T, "clavier", 0.9, 0, 0.0, min(3.3, 1.5 * cad)))
+        elif mode == "surlignage":
+            sons.append((T + 0.5 * cad, "feutre", 0.12, None, 1.80, 2.30))
+        elif mode == "elastique":
+            sons.append((T + 0.3 * cad + 0.2 * cad, "pop", 0.3, None, 0, None))
+        else:
+            sons.append((T + (0.3 * cad if mode == "remplissage" else 0), "whoosh", 0.22, 0, 0, None))
+    elif typ == "graphique":                  # graphique animé : barres, courbe, barres_courbe, avant_apres
+        if not e.get("donnees"):
+            sys.exit("graphique : il faut les valeurs (donnees : libelle, valeur, et au besoin texte)")
+        variables["donnees"] = json.dumps(e.get("donnees", []), ensure_ascii=False)
+        for cle in ("mode", "titre", "source", "ecart", "accent", "etiquettes", "t_morph", "x", "y", "largeur", "hauteur"):
+            if cle in e:
+                variables[cle] = str(e[cle]) if cle in ("titre", "source", "ecart") else e[cle]
+        variables["t_sortie"] = e.get("t_sortie", round(d - 0.4, 3))
+        e["_calque"] = rendre("graphique", variables, d, dos)
+        e["_fin"] = T + d
+        ins, mode = instants_graphique(e), e.get("mode", "barres")
+        sons.append((T, "whoosh", 0.22, 0, 0, None))
+        if mode != "courbe":
+            sons.append((T + ins["barre"], "pop", 0.3, None, 0, None))
+        if mode in ("courbe", "barres_courbe"):
+            sons += [(T + ins["morph"] + (0 if mode == "courbe" else 0.2), "whoosh", 0.2, 0, 0, None),
+                     (T + ins["etiquette"], "pop", 0.28, None, 0, None)]
+        if mode == "avant_apres" and e.get("ecart"):
+            sons.append((T + ins["ecart"], "pop", 0.3, None, 0, None))
+    elif typ == "particules":                 # un chiffre, ou un logo (image), dessiné par des points qui se rassemblent
+        remplacer = {}
+        if not e.get("image") and not str(e.get("texte", "")).strip():
+            sys.exit("particules : il faut le chiffre à dessiner (texte) ou un logo (image)")
+        if e.get("image"):
+            remplacer["<!--IMAGE-->"] = '<img id="logo" src="%s" alt="">' % copier_asset(e["image"], "logo" + os.path.splitext(e["image"])[1])
+        for cle in ("texte", "libelle", "nombre", "taille", "largeur", "hauteur_logo", "x", "y", "t_rassemble", "d_rassemble", "plein", "voile"):
+            if cle in e:
+                variables[cle] = e[cle]
+        for cle in ("texte", "libelle"):
+            if cle in variables:
+                variables[cle] = str(variables[cle])
+        ts = e.get("t_sortie", round(d - 0.85, 3))
+        variables["t_sortie"] = ts
+        e["_calque"] = rendre("particules", variables, d, dos, remplacer)
+        e["_fin"] = T + d
+        tr, dr = float(e.get("t_rassemble", 0.35)), float(e.get("d_rassemble", 1.15))
+        sons += [(T + tr, "whoosh", 0.26, 0, 0, None), (T + tr + dr + 0.05, "pop", 0.28, None, 0, None)]
+        if ts >= 0:
+            sons.append((T + ts, "whoosh", 0.2, 0, 0, None))
+    elif typ == "loupe":                      # une loupe de verre se pose sur la ligne d'un document (image)
+        if not e.get("image"):
+            sys.exit("loupe : il faut l'image du document (image)")
+        zones = e.get("zones") or ([dict(zip("xywh", e["zone"]))] if e.get("zone") else None)
+        if not zones:
+            sys.exit("loupe : il faut la ligne à lire (zones : x, y, w, h en pixels de l'image)")
+        for cle in ("agrandissement", "flou", "largeur", "hauteur", "x", "y"):
+            if cle in e:
+                variables[cle] = e[cle]
+        variables.update({"zones": json.dumps(zones, ensure_ascii=False), "t_sortie": e.get("t_sortie", round(d - 0.4, 3))})
+        e["_calque"] = rendre("loupe", variables, d, dos,
+                              {"<!--IMAGE-->": '<img src="%s" alt="">' % copier_asset(e["image"], "doc" + os.path.splitext(e["image"])[1])})
+        e["_fin"] = T + d
+        t_pose = float(zones[-1].get("t", 1.2 + 0.7 * (len(zones) - 1)))
+        sons += [(T, "whoosh", 0.3, 0, 0, None), (T + t_pose, "pop", 0.3, None, 0, None)]
+    elif typ == "transition":                 # t : l'instant de la coupe ; le calque commence avant et finit après
+        tc = float(e.get("t_coupe", d / 2.0))
+        for cle in ("style", "sens", "cx", "cy"):
+            if cle in e:
+                variables[cle] = e[cle]
+        variables["t_coupe"] = tc
+        e["_calque"] = rendre("transition", variables, d, dos)
+        e["_t"] = max(0.0, T - tc)
+        e["_fin"] = e["_t"] + d
+        sons.append((e["_t"], "whoosh", 0.3, 0, 0, None))
+    elif typ == "compare":                    # écran partagé avant/après : deux images ou vidéos, un séparateur qui glisse
+        av, ap = e.get("avant", "source"), e.get("apres", "source")
+        if av == "source" and ap == "source":
+            sys.exit("compare : il faut au moins une image ou une vidéo à comparer (avant ou apres)")
+        depart = float(e.get("depart", 0 if ap == "source" else W))
+        n = int(round(d * FPS))
+        e["_xs"] = positions_compare(e, n, depart)
+        for cle in ("etiquette_avant", "etiquette_apres", "y_etiquettes", "y_poignee"):
+            if cle in e:
+                variables[cle] = str(e[cle]) if cle.startswith("etiquette") else e[cle]
+        variables["positions"] = json.dumps(e["_xs"])
+        e["_calque"] = rendre("compare", variables, d, dos)
+        e["_gauche"] = None if av == "source" else Media(av, e.get("debut_avant", 0.0))
+        e["_droite"] = None if ap == "source" else Media(ap, e.get("debut_apres", 0.0))
+        e["_fin"] = T + d
+        sons.append((T, "whoosh", 0.3, 0, 0, None))
+        if e.get("fin", "milieu" if av != "source" and ap != "source" else "retour") != "milieu":
+            sons.append((T + e.get("t_fin", d - 0.8), "whoosh", 0.26, 0, 0, None))
     else:
         sys.exit("effet inconnu : %s" % typ)
+    e["duree"] = d
     g = float(e.get("gain_sons", 1.0))          # plus fort ou plus doux : tous les bruitages de l'effet d'un coup
     e["_sons"] = [(t, r, gain * g, an, de, fi) for (t, r, gain, an, de, fi) in sons]
 
@@ -433,11 +627,14 @@ def lire_son(f, debut=0.0, fin=None):
 
 
 def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
-    """Le son de la source (silence pendant les pauses), plus les bruitages ; renvoie le son et le journal."""
+    """Le son de la source (silence pendant les pauses), plus les bruitages ; renvoie le son, le journal, et si la source
+    porte un vrai son (une voix, une musique) ou seulement du silence."""
     n = int(round(duree_sortie * SR)) + SR
     out = np.zeros((n, 2), np.float32)
+    programme = False
     if a_du_son:
         x = lire_son(source)
+        programme = len(x) > 0 and float(np.abs(x).max()) > 0.003
         pos_src, pos_out = 0, 0
         for (t_src, d) in pauses:              # t_src : instant de la source où l'image se fige ; d : durée ajoutée
             i = int(round(t_src * SR))
@@ -476,7 +673,7 @@ def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
             out[i0:i0 + m] += x[a0:a0 + m]
             journal.append({"t": round(t, 4), "role": role, "fichier": s["fichier"], "dossier": sons_dir, "ancre": round(ancre, 4),
                             "debut": debut, "fin": fin, "gain": round(g, 3), "etape": ETAPE})
-    return out[:int(round(duree_sortie * SR))], journal
+    return out[:int(round(duree_sortie * SR))], journal, programme
 
 
 # ------------------------------------------------------------------ programme
@@ -494,8 +691,8 @@ def main():
         return x if os.path.isabs(x) else os.path.join(base_plan, x)
     source, sortie = chemin(plan["source"]), chemin(plan["sortie"])
     for e in plan["effets"]:
-        for cle in ("image", "video"):
-            if e.get(cle):
+        for cle in ("image", "video", "avant", "apres"):
+            if e.get(cle) and e[cle] != "source":
                 e[cle] = chemin(e[cle])
         for m in e.get("messages", []):
             if m.get("piece"):
@@ -591,24 +788,52 @@ def main():
                     elif decor == "noir":
                         f = f * (1 - 0.85 * pd)
                 f = poser(f, c)
+            elif typ == "compare":
+                x = int(round(e["_xs"][min(i, len(e["_xs"]) - 1)]))
+                gauche = f if e["_gauche"] is None else e["_gauche"].image(i)
+                droite = f if e["_droite"] is None else e["_droite"].image(i)
+                if gauche is not None and droite is not None:
+                    g2 = droite.copy()
+                    g2[:, :x] = gauche[:, :x]
+                    f = g2
+                f = poser(f, calque(e["_calque"], i))
+            elif typ in ("texte", "graphique", "particules", "loupe", "transition"):
+                c = calque(e["_calque"], i)
+                decor = e.get("decor", "flou" if typ == "loupe" else "net")     # ce qu'on voit autour : net, flou ou noir
+                if c is not None and decor != "net":
+                    pd = min(1.0, (t - T0) / 0.3) * min(1.0, max(0.0, (T1 - t) / 0.3))
+                    if decor == "flou":
+                        f = f * (1 - pd) + flou(f, 0.6) * pd
+                    elif decor == "noir":
+                        f = f * (1 - 0.85 * pd)
+                f = poser(f, c)
             else:
                 f = poser(f, calque(e["_calque"], i))
         enc.stdin.write(np.clip(f + 0.5, 0, 255).astype(np.uint8).tobytes())
         if o % 60 == 0:
             print("  image %d / %d" % (o, n_out), flush=True)
     enc.stdin.close(); enc.wait(); dec.stdout.close(); dec.wait()
+    for e in effets:
+        for cle in ("_gauche", "_droite"):
+            if isinstance(e.get(cle), Media):
+                e[cle].fermer()
 
     # son : source + bruitages, -14 LUFS
     sons_dir = dossier_sons()
-    son, journal = piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir)
+    son, journal, programme = piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir)
     wav = os.path.join(travail, "son.wav")
     import wave
     with wave.open(wav, "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((np.clip(son, -1, 1) * 32767).astype(np.int16).tobytes())
     tmp = sortie + ".tmp.mp4"
+    # Source sans voix ni musique (un aperçu sur un fond d'essai) : les bruitages restent à leur niveau de mixage. Seuls
+    # dans la piste, la mise à -14 LUFS les remonterait d'une quinzaine de décibels (mesuré le 23/12/2026).
+    niveau = "loudnorm=I=-14:TP=-1.5:LRA=11," if programme else ""
+    if not programme:
+        print("source sans son : bruitages laissés à leur niveau de mixage, pas de mise à -14 LUFS")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video_tmp, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-                    "-af", "loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.94,aresample=48000",
+                    "-af", niveau + "alimiter=limit=0.94,aresample=48000",
                     "-c:a", "aac", "-b:a", "256k", "-aac_pns", "0", "-aac_is", "0", "-flags:a", "+bitexact", "-shortest", tmp], check=True)
     if a.apercu:
         os.replace(tmp, sortie)

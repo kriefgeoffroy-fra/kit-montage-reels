@@ -40,8 +40,8 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | ffmpeg | décodage, filtres, encodage | LGPL ou GPL selon la compilation |
 | Remotion | calques animés (dossier remotion) | Licence Remotion : gratuite pour un particulier, même en usage commercial, et pour une structure de trois personnes au plus ; payante au-delà ; les organismes publics et les établissements d'enseignement ont besoin d'un accord écrit de Remotion. Voir remotion.dev/docs/license. La licence change avec la version 5.0. |
 | cinetic, en option (outils/cinetic.py) | films en code : lancement, teaser, motion design | MIT (github.com/Leonxlnx/cinetic). Depuis la version 3, le moteur de rendu est au choix ; seul le kit de la version 2, livré avec, rend avec Remotion (ligne ci-dessus). Les musiques et les sons de son catalogue ont leurs propres licences, à vérifier pour chaque fichier. |
-| HyperFrames (HeyGen) | ouverture et signature en vagues, compteurs, pastilles et sept effets (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
-| GSAP | animation des textes de l'ouverture et de la signature HyperFrames | Licence GSAP standard "No Charge" (Webflow) : gratuite, y compris en usage commercial ; un outil qui permet de créer des animations sans code, en concurrence avec Webflow, demande l'accord écrit de Webflow. Voir gsap.com/standard-license. |
+| HyperFrames (HeyGen) | ouverture et signature en vagues, compteurs, pastilles, sept effets et animations (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
+| GSAP | animation des textes de l'ouverture et de la signature HyperFrames, courbes d'accélération des animations | Licence GSAP standard "No Charge" (Webflow) : gratuite, y compris en usage commercial ; un outil qui permet de créer des animations sans code, en concurrence avec Webflow, demande l'accord écrit de Webflow. Voir gsap.com/standard-license. |
 | three.js | ballons en 3D de l'ouverture et de la signature HyperFrames, titre en éclat de verre | MIT |
 | WanGP | génération de plans vidéo sur le PC | WanGP Non-Commercial Evaluation License : logiciel réservé à un usage non commercial, vidéos produites libres d'usage. Le kit ne fait que l'installer depuis github.com/deepbeepmeep/Wan2GP. |
 | Wan 2.1 | modèle vidéo utilisé par WanGP | Apache 2.0 |
@@ -51,6 +51,10 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 ## Robust Video Matting
 
 Son code est sous GPL-3.0. Le kit ne l'intègre pas : serie/derriere_rvm.py télécharge le modèle ONNX publié par le projet et le fait tourner avec onnxruntime. Si vous redistribuez le kit avec ce modèle, ou du code tiré de ce projet, vérifiez ce que la GPL vous demande.
+
+## Recettes des animations
+
+Les animations du dossier hyperframes reprennent, en les réécrivant pour HyperFrames, des idées de deux dépôts sous licence MIT : le graphique animé, le chiffre et le logo en particules, le contour qui se remplit, le texte élastique et la loupe de verre (charlie947/motion-graphics-skills) ; les textes qui montent de sous un masque, le décodage, le surlignage, les transitions et l'écran partagé (notedit/happy-skills, skill gsap-animation). Aucun passage de ces dépôts n'est copié. Chacun garde sa licence et sa mention de copyright, dans son fichier LICENSE.
 
 ## Méthode des accroches
 

@@ -1,5 +1,6 @@
 /* Outils communs des sept effets (navigateur, téléphone, éclat, orbite, annotation, conversation ; le snap zoom se fait
-   en Python). Tout ce qui bouge est fonction du temps : pas de hasard non fixé, pas de minuterie (contrat de HyperFrames).
+   en Python) et des animations (texte, graphique, particules, loupe, transition, compare). Tout ce qui bouge est
+   fonction du temps : pas de hasard non fixé, pas de minuterie (contrat de HyperFrames).
    Couleurs et polices viennent des variables de la page (charte), avec les valeurs par défaut de CHARTE. */
 (function () {
   "use strict";
@@ -41,6 +42,17 @@
     }
   };
 
+  // Courbes de GSAP, par leur nom (« power2.out », « back.out(1.7) », « elastic.out(1,0.35) ») : la bibliothèque est déjà
+  // chargée par chaque page. Renvoie une fonction de 0..1, bornée ; sans GSAP, une sortie cubique.
+  var COURBES = {};
+  function courbe(nom) {
+    if (!COURBES[nom]) {
+      var f = (window.gsap && window.gsap.parseEase) ? window.gsap.parseEase(nom) : null;
+      COURBES[nom] = f ? function (p) { return f(borne(p, 0, 1)); } : E.sortie3;
+    }
+    return COURBES[nom];
+  }
+
   function variables() {
     return (window.__hyperframes && window.__hyperframes.getVariables) ? window.__hyperframes.getVariables() : {};
   }
@@ -77,6 +89,6 @@
     g.beginPath(); g.ellipse(540, 700, 150, 190, 0, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.moveTo(250, 1920); g.bezierCurveTo(260, 1150, 360, 980, 540, 960); g.bezierCurveTo(720, 980, 820, 1150, 830, 1920); g.fill();
   }
-  window.Effets = { CHARTE: CHARTE, graine: graine, borne: borne, mix: mix, part: part, E: E, variables: variables,
-                    charte: charte, rgba: rgba, apercu: apercu };
+  window.Effets = { CHARTE: CHARTE, graine: graine, borne: borne, mix: mix, part: part, E: E, courbe: courbe,
+                    variables: variables, charte: charte, rgba: rgba, apercu: apercu };
 })();

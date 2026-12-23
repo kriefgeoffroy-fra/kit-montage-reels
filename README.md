@@ -22,6 +22,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 - Truquer une image (recettes) : un ballon qui rentre dans le panier, un arrêt sur image avec émoji, une affiche détourée, une fin musicale, un clip généré par IA remis au format vertical.
 - Animer des calques avec HyperFrames : compteurs qui roulent, pastilles qui claquent, éclats et reflets. Les mêmes existent en Remotion (dossier remotion).
 - Poser sept effets animés sur une vidéo, avec leurs bruitages : navigateur animé, téléphone en 3D, titre en éclat de verre, orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran. Un plan JSON les décrit, hyperframes/effets.py les rend et les pose. Et un glitch, l'image qui saute avec son petit son, à poser depuis un script de montage (hyperframes/glitch.py).
+- Poser six animations avec le même plan : texte animé (cinq façons d'amener un titre), graphique animé qui n'arrondit aucun chiffre, chiffre ou logo en particules, loupe de verre sur un document, transition entre deux plans, écran partagé avant/après.
 - Poser des bruitages libres de droits (CC0), calés sur l'impact.
 - Écouter les sons à la place de l'agent, avec earshot : classer des bruitages candidats, en fabriquer en code, et vérifier sur la vidéo finie que chacun tombe à moins de 40 ms de l'image.
 
@@ -29,7 +30,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 
 - Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
 - Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus ; les oreilles du kit, earshot, en option : 1,4 Go de plus ; le calage des mots, WhisperX, en option : 1,5 Go de plus).
-- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, sept effets), Node.js et npm pour les calques Remotion, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
+- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, sept effets, animations), Node.js et npm pour les calques Remotion, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
 
 ## Installer
 
@@ -71,7 +72,7 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 | skills/montage-reels | Le skill de l'agent : procédure, réglages, pièges, format du plan. |
 | exemples | Un plan d'exemple pour une prise de parole. |
 | serie | Une série d'épisodes à partir de plusieurs rushs : liste de montage, plans de coupe, charte, signature, teaser, miniature. |
-| hyperframes | Les calques animés, rendus avec HyperFrames : ouverture et signature de la série en vagues, compteurs, pastilles, et les sept effets à poser sur une vidéo. |
+| hyperframes | Les calques animés, rendus avec HyperFrames : ouverture et signature de la série en vagues, compteurs, pastilles, et les sept effets et les six animations à poser sur une vidéo. |
 | recettes | Les trucages, scripts commentés à adapter à chaque plan. |
 | remotion | Les mêmes compteurs et pastilles en Remotion, pour les vidéos qui en ont déjà. |
 | ia | Générer des plans (WanGP, Gemini) et des voix (VoiceStudio). |
@@ -85,7 +86,7 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 - Compteurs et pastilles HyperFrames : en tête de `hyperframes/projet/assets/js/serie.js`.
 - Calques Remotion : `remotion/src/charte.ts`.
 - Ouverture et signature en vagues : en tête de `hyperframes/projet/ouverture.html` et de `hyperframes/projet/fin.html` (`:root`).
-- Sept effets : en tête de `hyperframes/projet/assets/js/effets.js` (CHARTE), ou la clé `charte` du plan.
+- Sept effets et animations : en tête de `hyperframes/projet/assets/js/effets.js` (CHARTE), ou la clé `charte` du plan.
 
 Les couleurs livrées sont neutres, à remplacer par les vôtres.
 

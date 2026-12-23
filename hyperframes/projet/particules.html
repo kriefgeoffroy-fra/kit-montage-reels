@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"texte","type":"string","role":"content","label":"Le chiffre ou le mot que les points dessinent, tel quel","default":"400"},
+  {"id":"libelle","type":"string","role":"content","label":"Libellé sous le trait (facultatif)","default":"EXEMPLE"},
+  {"id":"nombre","type":"number","role":"content","label":"Nombre de points","default":3200},
+  {"id":"taille","type":"number","role":"content","label":"Taille de la police (px), réduite si le texte dépasse la largeur","default":440},
+  {"id":"largeur","type":"number","role":"content","label":"Largeur maximale (px)","default":900},
+  {"id":"hauteur_logo","type":"number","role":"content","label":"Logo : hauteur maximale (px)","default":560},
+  {"id":"x","type":"number","role":"content","label":"Centre horizontal (px)","default":540},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical du chiffre (px)","default":760},
+  {"id":"t_rassemble","type":"number","role":"content","label":"Instant où les points se rassemblent (s)","default":0.35},
+  {"id":"d_rassemble","type":"number","role":"content","label":"Durée du rassemblement (s)","default":1.15},
+  {"id":"plein","type":"enum","role":"content","label":"Une fois rassemblé","default":"oui","options":[{"value":"oui","label":"Le chiffre se remplit (plus lisible)"},{"value":"non","label":"Il reste en points"}]},
+  {"id":"voile","type":"number","role":"style","label":"Voile sombre derrière (0 : aucun ; 1 : noir)","default":0.5},
+  {"id":"t_sortie","type":"number","role":"content","label":"Début de la sortie (s), -1 sans sortie","default":-1},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent (le trait)","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Points et texte","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Texte sur l&apos;accent","default":"#15171C"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Anton et Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu, #points { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #points { z-index: 1; }
+#logo { position: absolute; left: -4000px; top: 0; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="particules" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <canvas id="points" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="1"></canvas>
+  <!--IMAGE-->
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Chiffre (ou logo) en particules, fonction du temps. Des points dérivent comme un ciel de nuit, puis se rassemblent
+     sur des arcs doux pour dessiner le chiffre ; un trait d'accent se trace dessous, le libellé arrive. Le chiffre
+     s'écrit tel qu'il est donné : rien n'est arrondi ni compté. Le hasard est fixé (graine) : chaque rendu est le même.
+     Avec une image (un logo au fond transparent ou uni), les points prennent ses couleurs et le dessinent. */
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var W = 1080, H = 1920;
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var TEXTE = String(V.texte === undefined ? "400" : V.texte), LIB = String(V.libelle === undefined ? "" : V.libelle);
+  var N = Math.max(200, Math.min(9000, Math.round(num("nombre", 3200)))), TAILLE = num("taille", 440), LARG = num("largeur", 900);
+  var HLOGO = num("hauteur_logo", 560), XC = num("x", 540), YC = num("y", 760), TR = num("t_rassemble", 0.35), DR = Math.max(0.2, num("d_rassemble", 1.15));
+  var PLEIN = V.plein !== "non", VOILE = F.borne(num("voile", 0.5), 0, 1), TS = num("t_sortie", -1);
+  var p2 = F.courbe("power2.out"), p2es = F.courbe("power2.inOut"), p3e = F.courbe("power3.in");
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d"), g = document.getElementById("points").getContext("2d");
+  var logo = document.getElementById("logo");
+
+  var P = null;          // les points : cibles, départs, rayons, retards
+  function installer() {
+    var off = document.createElement("canvas"); off.width = W; off.height = H;
+    var o = off.getContext("2d", { willReadFrequently: true });
+    var boite, forme = { logo: null };
+    if (logo) {
+      var k = Math.min(LARG / logo.naturalWidth, HLOGO / logo.naturalHeight);
+      var lw = logo.naturalWidth * k, lh = logo.naturalHeight * k;
+      o.drawImage(logo, XC - lw / 2, YC - lh / 2, lw, lh);
+      boite = { x: Math.floor(XC - lw / 2), y: Math.floor(YC - lh / 2), w: Math.ceil(lw), h: Math.ceil(lh) };
+      forme.logo = { x: XC - lw / 2, y: YC - lh / 2, w: lw, h: lh };
+      forme.bas = YC + lh / 2; forme.large = lw;
+    } else {
+      var taille = TAILLE;
+      o.font = C.graisseTitre + " " + taille + "px " + C.titre;
+      while (o.measureText(TEXTE).width > LARG && taille > 60) { taille -= 4; o.font = C.graisseTitre + " " + taille + "px " + C.titre; }
+      var m = o.measureText(TEXTE), haut = m.actualBoundingBoxAscent, bas = m.actualBoundingBoxDescent;
+      o.textAlign = "center"; o.textBaseline = "alphabetic"; o.fillStyle = "#fff";
+      forme.police = o.font; forme.yBase = YC + (haut - bas) / 2;
+      o.fillText(TEXTE, XC, forme.yBase);
+      boite = { x: Math.max(0, Math.floor(XC - m.width / 2 - 8)), y: Math.max(0, Math.floor(forme.yBase - haut - 8)), w: Math.ceil(m.width + 16), h: Math.ceil(haut + bas + 16) };
+      forme.bas = forme.yBase + bas; forme.large = m.width; forme.taille = taille;
+    }
+    boite.w = Math.min(boite.w, W - boite.x); boite.h = Math.min(boite.h, H - boite.y);
+    var data = o.getImageData(boite.x, boite.y, boite.w, boite.h).data;
+    // un pixel est « plein » s'il est opaque et, pour une image sans transparence, s'il s'écarte de la couleur du coin
+    var opaque = true, n4 = data.length;
+    for (var q = 3; q < n4; q += 4 * 37) if (data[q] < 250) { opaque = false; break; }
+    var r0 = data[0], g0 = data[1], b0 = data[2];
+    function plein(x, y) {
+      if (x < 0 || y < 0 || x >= boite.w || y >= boite.h) return false;
+      var i = (y * boite.w + x) * 4;
+      if (!opaque || !logo) return data[i + 3] > 110;
+      return Math.abs(data[i] - r0) + Math.abs(data[i + 1] - g0) + Math.abs(data[i + 2] - b0) > 60;
+    }
+    if (logo && opaque) {
+      // logo sans transparence (un JPEG sur fond uni) : son fond est retiré, sinon le rectangle de l'image apparaîtrait
+      var copie = new ImageData(new Uint8ClampedArray(data), boite.w, boite.h), cd = copie.data;
+      for (var u = 0; u < cd.length; u += 4) {
+        var ecart = Math.abs(cd[u] - r0) + Math.abs(cd[u + 1] - g0) + Math.abs(cd[u + 2] - b0);
+        cd[u + 3] = Math.round(255 * F.borne((ecart - 30) / 50, 0, 1));
+      }
+      var dec = document.createElement("canvas"); dec.width = boite.w; dec.height = boite.h;
+      dec.getContext("2d").putImageData(copie, 0, 0);
+      forme.decoupe = { c: dec, x: boite.x, y: boite.y };
+    }
+    var aire = 0, x, y;
+    for (y = 0; y < boite.h; y += 2) for (x = 0; x < boite.w; x += 2) if (plein(x, y)) aire += 4;
+    var rnd = F.graine(20261223), pas = Math.max(1.5, Math.sqrt(Math.max(1, aire) / N)), cibles = [];
+    for (var gy = 0; gy < boite.h; gy += pas) for (var gx = 0; gx < boite.w; gx += pas) {
+      var px = Math.round(gx + (rnd() - 0.5) * pas * 0.9), py = Math.round(gy + (rnd() - 0.5) * pas * 0.9);
+      if (plein(px, py)) cibles.push([px, py]);
+    }
+    for (var j = cibles.length - 1; j > 0; j--) { var z = Math.floor(rnd() * (j + 1)), tmp = cibles[j]; cibles[j] = cibles[z]; cibles[z] = tmp; }
+    var essais = 0;
+    while (cibles.length < N && essais < N * 40 && aire > 0) {         // pas assez de points sur la grille : on en tire d'autres
+      essais++;
+      var qx = Math.floor(rnd() * boite.w), qy = Math.floor(rnd() * boite.h);
+      if (plein(qx, qy)) cibles.push([qx, qy]);
+    }
+    cibles.length = Math.min(cibles.length, N);
+    P = cibles.map(function (c) {
+      var i = (c[1] * boite.w + c[0]) * 4, tx = boite.x + c[0], ty = boite.y + c[1];
+      var ang = Math.atan2(ty - YC, tx - XC) + (rnd() - 0.5) * 1.2, loin = 420 + rnd() * 620;
+      return {
+        tx: tx, ty: ty, sx: -80 + rnd() * (W + 160), sy: -80 + rnd() * (H + 160), vx: (rnd() - 0.5) * 26, vy: (rnd() - 0.5) * 26,
+        r: 1.7 + rnd() * rnd() * 2.6, retard: rnd() * 0.42 * DR + 0.10 * DR * (tx - boite.x) / Math.max(1, boite.w), arc: (rnd() - 0.5) * 300,
+        ph: rnd() * 6.283, ox: tx + Math.cos(ang) * loin, oy: ty + Math.sin(ang) * loin, rs: rnd() * 0.35,
+        coul: logo ? "rgb(" + data[i] + "," + data[i + 1] + "," + data[i + 2] + ")" : null
+      };
+    });
+    P.forme = forme;
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, W, H);
+    if (V.fond === "apercu") F.apercu(ga, t, W, H);
+    g.clearRect(0, 0, W, H);
+    if (!P) {
+      if (logo ? !(logo.complete && logo.naturalWidth) : (document.fonts && !document.fonts.check(C.graisseTitre + " 100px " + C.titre))) return;
+      if (LIB && document.fonts && !document.fonts.check("700 40px " + C.corps)) return;
+      installer();
+    }
+    var f = P.forme, entree = F.part(t, 0, 0.3), i, p;
+    if (VOILE > 0) { g.fillStyle = "rgba(4,8,14," + (VOILE * entree * (1 - F.part(t, TS >= 0 ? TS + 0.3 : 1e9, TS + 0.75))).toFixed(4) + ")"; g.fillRect(0, 0, W, H); }
+    var arrive = F.part(t, TR + 0.78 * DR, TR + DR + 0.15), part = TS >= 0 ? F.part(t, TS, TS + 0.25) : 0;
+    // le chiffre plein, sous les points : il rend le chiffre lisible d'un coup d'œil
+    if (PLEIN && arrive > 0) {
+      g.globalAlpha = arrive * (1 - part);
+      if (f.decoupe) g.drawImage(f.decoupe.c, f.decoupe.x, f.decoupe.y);
+      else if (f.logo) g.drawImage(logo, f.logo.x, f.logo.y, f.logo.w, f.logo.h);
+      else { g.font = f.police; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = C.texte; g.fillText(TEXTE, XC, f.yBase); }
+      g.globalAlpha = 1;
+    }
+    var blanc = C.texte, voile = PLEIN ? 1 - 0.55 * arrive : 1;
+    for (i = 0; i < P.length; i++) {
+      p = P[i];
+      var td = TR + p.retard, e = p2es(F.part(t, td, td + 0.58 * DR)), tdrift = Math.min(t, td);
+      var ax = p.sx + p.vx * tdrift, ay = p.sy + p.vy * tdrift;
+      var dx = p.tx - ax, dy = p.ty - ay, lon = Math.sqrt(dx * dx + dy * dy) || 1, bosse = Math.sin(Math.PI * e) * p.arc;
+      var x = ax + dx * e - dy / lon * bosse, y = ay + dx / lon * bosse + dy * e;
+      if (e >= 1) { x += Math.sin(t * 2.1 + p.ph) * 1.1; y += Math.cos(t * 1.7 + p.ph * 1.3) * 1.1; }
+      var a = entree * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.1 + p.ph))) * (e > 0 ? F.mix(1, voile, e) : 1);
+      if (e > 0 && e < 1) a = Math.max(a, 0.85 * entree);
+      if (TS >= 0) {
+        var s = p3e(F.part(t, TS + p.rs, TS + p.rs + 0.4));
+        x = F.mix(x, p.ox, s); y = F.mix(y, p.oy, s); a *= 1 - s;
+      }
+      if (a <= 0.01) continue;
+      g.fillStyle = p.coul || blanc;
+      g.globalAlpha = a * 0.16; g.beginPath(); g.arc(x, y, p.r * 2.6, 0, 6.2832); g.fill();
+      g.globalAlpha = a; g.beginPath(); g.arc(x, y, p.r, 0, 6.2832); g.fill();
+    }
+    g.globalAlpha = 1;
+    // le trait d'accent, puis le libellé
+    var TL = TR + DR + 0.05, et = p2(F.part(t, TL, TL + 0.35)), yt = f.bas + (f.taille ? 0.13 * f.taille : 46);
+    if (et > 0 && part < 1) {
+      var demi = Math.min(f.large * 0.36, 280) * et;
+      g.globalAlpha = 1 - part; g.strokeStyle = C.accent; g.lineWidth = 10; g.lineCap = "round";
+      g.beginPath(); g.moveTo(XC - demi, yt); g.lineTo(XC + demi, yt); g.stroke(); g.globalAlpha = 1;
+    }
+    if (LIB) {
+      var el = p2(F.part(t, TL + 0.15, TL + 0.45));
+      if (el > 0 && part < 1) {
+        var tl = Math.max(36, Math.min(70, Math.round((f.taille || 400) * 0.16)));
+        g.font = "700 " + tl + "px " + C.corps; g.textAlign = "center"; g.textBaseline = "alphabetic";
+        if ("letterSpacing" in g) g.letterSpacing = "3px";
+        g.globalAlpha = F.part(t, TL + 0.15, TL + 0.35) * (1 - part);
+        g.fillStyle = "rgba(0,0,0,0.55)"; g.fillText(LIB, XC, yt + tl * 1.42 + 3 + (1 - el) * 18);
+        g.fillStyle = C.texte; g.fillText(LIB, XC, yt + tl * 1.42 + (1 - el) * 18);
+        if ("letterSpacing" in g) g.letterSpacing = "0px";
+        g.globalAlpha = 1;
+      }
+    }
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["particules"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>
