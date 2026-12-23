@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"style","type":"enum","role":"content","label":"Transition","default":"volet","options":[{"value":"volet","label":"Volet qui traverse l&apos;image"},{"value":"iris","label":"Iris (un cercle qui se ferme puis s&apos;ouvre)"},{"value":"losange","label":"Losange"},{"value":"stores","label":"Stores"}]},
+  {"id":"sens","type":"enum","role":"content","label":"Volet et stores : sens du mouvement","default":"droite","options":[{"value":"droite","label":"Vers la droite"},{"value":"gauche","label":"Vers la gauche"},{"value":"bas","label":"Vers le bas"},{"value":"haut","label":"Vers le haut"}]},
+  {"id":"t_coupe","type":"number","role":"content","label":"Instant de la coupe dans le calque (s) : l&apos;image est alors entièrement couverte","default":0.35},
+  {"id":"cx","type":"number","role":"content","label":"Iris et losange : centre horizontal (px)","default":540},
+  {"id":"cy","type":"number","role":"content","label":"Iris et losange : centre vertical (px)","default":860},
+  {"id":"c_fond","type":"color","role":"style","label":"Couleur du volet","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Couleur du liseré","default":"#3EC6FF"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>#apercu, #volet { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #volet { z-index: 1; }</style>
+</head>
+<body>
+<div id="root" data-composition-id="transition" data-start="0" data-duration="0.7" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="0.7" data-track-index="0"></canvas>
+  <canvas id="volet" class="clip" width="1080" height="1920" data-start="0" data-duration="0.7" data-track-index="1"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Transition entre deux plans, fonction du temps : une forme aux couleurs de la charte couvre l'image, la coupe se fait
+     dessous (à t_coupe, l'image est entièrement couverte pendant trois images), puis la forme découvre le plan suivant.
+     Aucun plan n'est figé ni prolongé : le calque se pose sur un montage déjà coupé.
+     volet : une bande traverse l'image, liseré d'accent devant et derrière. iris et losange : la forme grandit depuis un
+     point, puis un trou s'ouvre au même endroit. stores : six lames se ferment puis s'ouvrent. */
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var W = 1080, H = 1920;
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var STYLE = V.style || "volet", SENS = V.sens || "droite", TC = num("t_coupe", DUREE / 2), CX = num("cx", 540), CY = num("cy", 860);
+  var M = 0.05;                                        // l'image reste couverte de TC - M à TC + M (trois images à 30 i/s)
+  var ouvre = F.courbe("power3.out"), ferme = F.courbe("power2.in");
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d"), g = document.getElementById("volet").getContext("2d");
+  var LISERE = 26;
+
+  function forme(r) {                                  // cercle ou losange de « rayon » r autour du centre
+    g.beginPath();
+    if (STYLE === "losange") { g.moveTo(CX, CY - r); g.lineTo(CX + r, CY); g.lineTo(CX, CY + r); g.lineTo(CX - r, CY); g.closePath(); }
+    else g.arc(CX, CY, Math.max(0, r), 0, 6.2832);
+  }
+  // le plus grand rayon utile : jusqu'au coin le plus loin (un losange doit aller plus loin qu'un cercle)
+  var loin = Math.max(Math.hypot(CX, CY), Math.hypot(W - CX, CY), Math.hypot(CX, H - CY), Math.hypot(W - CX, H - CY));
+  var RMAX = (STYLE === "losange" ? Math.max(CX, W - CX) + Math.max(CY, H - CY) : loin) + LISERE + 4;
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, W, H);
+    if (V.fond === "apercu") { F.apercu(ga, t, W, H); if (t >= TC) { ga.fillStyle = "rgba(120,40,30,0.45)"; ga.fillRect(0, 0, W, H); } }
+    g.clearRect(0, 0, W, H);
+    // a : couvre (part doucement, finit vite) ; b : découvre (part vite, finit doucement) : l'image ne reste couverte
+    // que le temps de la coupe
+    var a = ferme(F.part(t, 0, TC - M)), b = ouvre(F.part(t, TC + M, DUREE));
+    if (STYLE === "volet") {
+      var horiz = SENS === "droite" || SENS === "gauche", L = horiz ? W : H, inv = SENS === "gauche" || SENS === "haut";
+      // la bande va de « queue » à « tête » le long du mouvement ; le liseré d'accent la borde devant et derrière
+      var tete = a * (L + LISERE), queue = b * (L + LISERE) - LISERE;
+      var bande = function (u0, u1, couleur) {
+        u0 = Math.max(-LISERE, u0); u1 = Math.min(L + LISERE, u1);
+        if (u1 <= u0) return;
+        if (inv) { var x = L - u1; u1 = L - u0; u0 = x; }
+        g.fillStyle = couleur;
+        if (horiz) g.fillRect(u0, 0, u1 - u0, H); else g.fillRect(0, u0, W, u1 - u0);
+      };
+      bande(queue, tete, C.accent);
+      bande(queue + LISERE, tete - LISERE, C.fond);
+    } else if (STYLE === "stores") {
+      var horizS = SENS === "bas" || SENS === "haut", n = 6, LL = horizS ? H : W, pas = LL / n, invS = SENS === "haut" || SENS === "gauche";
+      for (var i = 0; i < n; i++) {
+        var k = invS ? n - 1 - i : i, d = k * 0.035;
+        var fa = ferme(F.part(t, d * 0.5, TC - M - (n - 1 - k) * 0.008)), fb = ouvre(F.part(t, TC + M + d * 0.5, DUREE - (n - 1 - k) * 0.008));
+        var u0 = i * pas + (invS ? (1 - fa) * pas : fb * pas), u1 = i * pas + (invS ? pas - fb * pas : fa * pas);
+        if (u1 - u0 <= 0.2) continue;
+        g.fillStyle = C.fond;
+        if (horizS) g.fillRect(0, u0, W, u1 - u0 + 0.6); else g.fillRect(u0, 0, u1 - u0 + 0.6, H);
+        g.fillStyle = C.accent;                       // un liseré sur le bord qui avance
+        var bord = invS ? u0 : u1 - 8, bord2 = invS ? u1 - 8 : u0;
+        if (fa < 1) { if (horizS) g.fillRect(0, bord, W, 8); else g.fillRect(bord, 0, 8, H); }
+        else if (fb > 0) { if (horizS) g.fillRect(0, bord2, W, 8); else g.fillRect(bord2, 0, 8, H); }
+      }
+    } else {                                           // iris, losange
+      var ra = ferme(F.part(t, 0, TC - M)) * RMAX, rb = ouvre(F.part(t, TC + M, DUREE)) * RMAX;
+      if (ra > 0) {
+        g.fillStyle = C.accent; forme(ra); g.fill();
+        g.fillStyle = C.fond; forme(Math.max(0, ra - LISERE)); g.fill();
+      }
+      if (rb > 0) {                                    // le trou qui s'ouvre sur le plan suivant, bordé d'accent
+        g.fillStyle = C.accent; forme(rb + LISERE); g.fill();
+        g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; forme(rb); g.fill();
+        g.globalCompositeOperation = "source-over";
+      }
+    }
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["transition"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

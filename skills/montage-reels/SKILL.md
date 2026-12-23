@@ -5,7 +5,7 @@ description: Monter une vidéo courte et verticale (Reel, Short, TikTok) à part
 
 # Monter un reel avec kit-montage-reels
 
-Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rushs), recettes (trucages), hyperframes (calques animés : vagues, compteurs, pastilles), remotion (les mêmes compteurs et pastilles, ancienne version), ia (plans et voix générés), sfx (bruitages). Les scripts existent déjà : on les lance, on ne les réécrit pas. Ce qu'on écrit à chaque vidéo, c'est le plan (plan.py), et pour une série la liste de montage (edl.py).
+Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rushs), recettes (trucages), hyperframes (calques animés : vagues, compteurs, pastilles, effets et animations), remotion (les mêmes compteurs et pastilles, ancienne version), ia (plans et voix générés), sfx (bruitages). Les scripts existent déjà : on les lance, on ne les réécrit pas. Ce qu'on écrit à chaque vidéo, c'est le plan (plan.py), et pour une série la liste de montage (edl.py).
 
 ## Ce que la personne attend en général
 
@@ -171,6 +171,7 @@ Quand un épisode se monte à partir de plusieurs rushs (interview, plans de cou
 - Trucages : recettes/LISEZ-MOI.md. Chaque recette est calée sur un plan précis : reprendre la technique et régler les chiffres pour le nouveau plan.
 - Calques animés (compteurs qui roulent, pastilles) : hyperframes/LISEZ-MOI.md. La version Remotion, plus ancienne, est décrite dans remotion/LISEZ-MOI.md.
 - Sept effets à poser sur une vidéo (navigateur animé, téléphone 3D, titre en éclat de verre, orbite 3D, arrêt sur image annoté, snap zoom + whoosh, conversation qui envahit l'écran) : hyperframes/LISEZ-MOI.md, section Les sept effets. Un plan JSON les décrit et `python3 hyperframes/effets.py plan.json` les rend et les pose avec leurs bruitages ; l'orbite et le snap zoom trouvent la tête seuls. Un essai avec `--apercu` d'abord, puis le rendu complet et `outils/oreilles.py synchro` sur le fichier fini.
+- Six animations, posées par le même plan que les sept effets (texte animé, graphique animé, chiffre ou logo en particules, loupe de verre sur un document, transition entre deux plans, écran partagé avant/après) : hyperframes/LISEZ-MOI.md, section Les animations. Un chiffre s'écrit tel qu'il est donné : le graphique n'arrondit rien et ne calcule rien, et des chiffres d'essai se disent dans le titre ou la source. Une animation se pose là où l'image ne montre que des personnes qui parlent (un chiffre, une liste, un document), sans les enchaîner. Le panneau du graphique et la feuille de la loupe tiennent par défaut dans la zone utile des Reels.
 - Plans et voix générés par IA : ia/LISEZ-MOI.md. Un plan réaliste généré se livre en variante, dans un fichier à part, avec une étiquette "généré par IA" à l'image pendant tout le plan. Une voix ne se clone qu'avec l'accord de la personne.
 
 ## Trends

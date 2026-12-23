@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"donnees","type":"string","role":"content","label":"Données (JSON : libelle, valeur, et au besoin texte, la valeur telle qu&apos;elle doit s&apos;écrire)","default":"[{\"libelle\":\"2021\",\"valeur\":120},{\"libelle\":\"2022\",\"valeur\":180},{\"libelle\":\"2023\",\"valeur\":150},{\"libelle\":\"2024\",\"valeur\":260},{\"libelle\":\"2025\",\"valeur\":310},{\"libelle\":\"2026\",\"valeur\":400}]"},
+  {"id":"mode","type":"enum","role":"content","label":"Graphique","default":"barres","options":[{"value":"barres","label":"Barres"},{"value":"courbe","label":"Courbe"},{"value":"barres_courbe","label":"Barres qui deviennent une courbe"},{"value":"avant_apres","label":"Avant et après (deux valeurs)"}]},
+  {"id":"titre","type":"string","role":"content","label":"Titre (les mots entre astérisques passent dans l&apos;accent)","default":"Un titre, *exemple*"},
+  {"id":"source","type":"string","role":"content","label":"Source des chiffres (petite ligne du bas)","default":""},
+  {"id":"ecart","type":"string","role":"content","label":"Avant et après : texte de l&apos;écart, tel quel (facultatif)","default":""},
+  {"id":"accent","type":"number","role":"content","label":"Rang de la valeur mise en avant (0 : la première ; -1 : la dernière)","default":-1},
+  {"id":"etiquettes","type":"enum","role":"content","label":"Valeurs écrites","default":"toutes","options":[{"value":"toutes","label":"Toutes"},{"value":"accent","label":"Seulement la valeur mise en avant"}]},
+  {"id":"t_morph","type":"number","role":"content","label":"Barres qui deviennent une courbe : instant du passage (s), -1 : dès que les barres sont posées","default":-1},
+  {"id":"x","type":"number","role":"content","label":"Centre horizontal du panneau (px)","default":455},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical du panneau (px)","default":820},
+  {"id":"largeur","type":"number","role":"content","label":"Largeur du panneau (px)","default":790},
+  {"id":"hauteur","type":"number","role":"content","label":"Hauteur du panneau (px)","default":760},
+  {"id":"t_sortie","type":"number","role":"content","label":"Début de la sortie (s), -1 sans sortie","default":-1},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond du panneau","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Texte sur l&apos;accent","default":"#15171C"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Anton et Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#scene { position: absolute; inset: 0; z-index: 1; }
+#panneau { position: absolute; border-radius: 38px; box-shadow: 0 26px 60px rgba(0,0,0,0.45), inset 0 0 0 2px rgba(255,255,255,0.10); opacity: 0; }
+#titre { position: absolute; left: 44px; right: 44px; top: 36px; font-size: 50px; line-height: 1.1; }
+#titre .mot { display: inline-block; margin-right: 0.24em; }
+#source { position: absolute; left: 44px; right: 44px; bottom: 26px; font-size: 24px; font-weight: 500; opacity: 0.62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#trace { position: absolute; left: 0; top: 0; overflow: visible; }
+#trace text { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="graphique" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <div id="scene">
+    <div id="panneau">
+      <div id="titre"></div>
+      <svg id="trace" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="source"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Graphique animé, fonction du temps. Quatre formes : des barres qui poussent ; une courbe qui se trace ; des barres
+     qui s'amincissent et deviennent la courbe qui passe par leurs sommets ; deux valeurs, avant et après, avec leur écart.
+     Règle du kit : une valeur s'écrit telle qu'elle est donnée. Rien n'est arrondi ni calculé : le champ « texte » d'une
+     donnée (ou, à défaut, sa valeur) s'affiche tel quel, et l'écart d'un avant/après n'apparaît que s'il est fourni.
+     Les barres partent toujours de zéro. */
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var NS = "http://www.w3.org/2000/svg";
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var defauts = JSON.parse(document.documentElement.getAttribute("data-composition-variables"))[0]["default"];
+  var D = JSON.parse(V.donnees || defauts), MODE = V.mode || "barres";
+  if (MODE === "avant_apres") D = D.slice(0, 2);
+  var N = D.length, LW = num("largeur", 790), LH = num("hauteur", 760), XC = num("x", 455), YC = num("y", 820);
+  var TS = num("t_sortie", -1), RANG = num("accent", -1), TOUTES = V.etiquettes !== "accent";
+  if (RANG < 0 || RANG >= N) RANG = N - 1;
+  var p2 = F.courbe("power2.out"), p3 = F.courbe("power3.out"), p2es = F.courbe("power2.inOut"), recul = F.courbe("back.out(2)");
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+
+  // une valeur telle qu'elle s'écrit : le texte fourni, sinon le nombre lui-même (virgule décimale, milliers séparés)
+  function ecrit(d) {
+    if (d.texte !== undefined && d.texte !== null && String(d.texte) !== "") return String(d.texte);
+    var s = String(d.valeur), neg = s.charAt(0) === "-";
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return s;
+    var p = (neg ? s.slice(1) : s).split(".");
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    return (neg ? "-" : "") + p.join(",");
+  }
+  function el(nom, attrs, parent) {
+    var e = document.createElementNS(NS, nom);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+
+  var panneau = document.getElementById("panneau"), titre = document.getElementById("titre"), source = document.getElementById("source");
+  var svg = document.getElementById("trace");
+  panneau.style.left = (XC - LW / 2) + "px"; panneau.style.top = (YC - LH / 2) + "px";
+  panneau.style.width = LW + "px"; panneau.style.height = LH + "px";
+  panneau.style.background = F.rgba(C.fond, 0.93);
+  titre.style.fontFamily = C.titre; titre.style.fontWeight = C.police === "poppins" ? 400 : 800; titre.style.color = C.texte;
+  source.style.fontFamily = C.corps; source.style.color = C.texte; source.textContent = String(V.source || "");
+  (function () {                                   // titre : mots entre astérisques en accent
+    var dedans = false;
+    String(V.titre === undefined ? "" : V.titre).split(/\s+/).forEach(function (m) {
+      if (!m) return;
+      var s = document.createElement("span"); s.className = "mot";
+      if (m.charAt(0) === "*") dedans = true;
+      s.textContent = m.replace(/\*/g, "");
+      if (dedans) s.style.color = C.accent;
+      if (/\*[.,!?:;]*$/.test(m)) dedans = false;
+      titre.appendChild(s);
+    });
+  })();
+
+  // ---------------------------------------------------------------- géométrie, une fois les polices chargées
+  var G = null;
+  function installer() {
+    var haut = (titre.textContent ? titre.offsetTop + titre.offsetHeight : 20) + 26, bas = LH - (source.textContent ? 74 : 40);
+    svg.setAttribute("width", LW); svg.setAttribute("height", LH);
+    // yv : haut de la plus grande barre (avec la place de sa valeur, et de la flèche d'un avant/après) ; yb : ligne de zéro
+    var x0 = 50, x1 = LW - 50, yv = haut + (MODE === "avant_apres" ? 200 : (MODE === "courbe" ? 92 : 74)), yb = bas - 62;
+    var vmax = 0; D.forEach(function (d) { vmax = Math.max(vmax, +d.valeur || 0); }); if (vmax <= 0) vmax = 1;
+    var pas = (x1 - x0) / N, larg = Math.min(pas * (MODE === "avant_apres" ? 0.5 : 0.62), MODE === "avant_apres" ? 210 : 120);
+    var tv = MODE === "avant_apres" ? 62 : (N > 6 ? 30 : 38), tl = N > 6 ? 24 : 30;
+    G = { x0: x0, x1: x1, yb: yb, yv: yv, larg: larg, pts: [], tv: tv };
+    el("line", { x1: x0, x2: x1, y1: yb + 1, y2: yb + 1, stroke: F.rgba(C.texte, 0.28), "stroke-width": 2 });
+    var grad = el("linearGradient", { id: "aire", x1: 0, y1: 0, x2: 0, y2: 1 }, el("defs", {}));
+    el("stop", { offset: "0", "stop-color": C.accent, "stop-opacity": 0.42 }, grad);
+    el("stop", { offset: "1", "stop-color": C.accent, "stop-opacity": 0 }, grad);
+    G.aire = el("path", { fill: "url(#aire)", opacity: 0 });
+    D.forEach(function (d, i) {
+      var v = Math.max(0, +d.valeur || 0), x = x0 + pas * (i + 0.5), h = (yb - yv) * v / vmax, fort = i === RANG;
+      var p = { x: x, y: yb - h, h: h, fort: fort };
+      p.barre = el("rect", { x: x - larg / 2, y: yb, width: larg, height: 0, rx: 9, fill: fort ? C.accent : F.rgba(C.texte, 0.36) });
+      p.lib = el("text", { x: x, y: yb + 44, "text-anchor": "middle", fill: F.rgba(C.texte, fort ? 1 : 0.78), "font-size": tl,
+                           "font-family": C.corps, "font-weight": fort ? 700 : 600, opacity: 0 });
+      p.lib.textContent = String(d.libelle === undefined ? "" : d.libelle);
+      p.dv = (MODE === "courbe") ? 32 : 16;                              // la valeur se tient au-dessus du point d'une courbe
+      p.val = el("text", { x: x, y: yb - h - p.dv, "text-anchor": "middle", fill: fort ? C.accent : C.texte, "font-size": fort ? Math.round(tv * 1.18) : tv,
+                           "font-family": C.titre, "font-weight": C.police === "poppins" ? 400 : 800, opacity: 0 });
+      p.val.textContent = ecrit(d);
+      G.pts.push(p);
+    });
+    // la courbe qui passe par les sommets (Catmull-Rom vers Bézier, sans dépasser sous la ligne de zéro)
+    var P = G.pts, chemin = "", aire = "";
+    P.forEach(function (p, i) {
+      if (i === 0) { chemin = "M" + p.x.toFixed(2) + " " + p.y.toFixed(2); return; }
+      var a = P[Math.max(0, i - 2)], b = P[i - 1], c = p, d = P[Math.min(N - 1, i + 1)], k = 0.18;
+      var c1y = Math.min(yb, b.y + (c.y - a.y) * k), c2y = Math.min(yb, c.y - (d.y - b.y) * k);
+      chemin += " C" + (b.x + (c.x - a.x) * k).toFixed(2) + " " + c1y.toFixed(2) + " " + (c.x - (d.x - b.x) * k).toFixed(2) + " " + c2y.toFixed(2) +
+                " " + c.x.toFixed(2) + " " + c.y.toFixed(2);
+    });
+    if (N > 1) aire = chemin + " L" + P[N - 1].x.toFixed(2) + " " + yb + " L" + P[0].x.toFixed(2) + " " + yb + " Z";
+    G.aire.setAttribute("d", aire);
+    G.ligne = el("path", { d: chemin, fill: "none", stroke: C.accent, "stroke-width": 9, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0 });
+    G.long = N > 1 ? G.ligne.getTotalLength() : 0;
+    G.ligne.setAttribute("stroke-dasharray", (G.long + 2).toFixed(1));
+    // longueur de la courbe à chaque sommet, pour que le point s'allume quand le trait y passe
+    P.forEach(function (p, i) {
+      p.s = 0;
+      if (i > 0 && G.long > 0) {
+        var lo = 0, hi = G.long;
+        for (var n = 0; n < 22; n++) { var mi = (lo + hi) / 2; if (G.ligne.getPointAtLength(mi).x < p.x) lo = mi; else hi = mi; }
+        p.s = lo / G.long;
+      }
+      p.point = el("circle", { cx: p.x, cy: p.y, r: 0, fill: p.fort ? C.accent : C.texte, stroke: C.fond, "stroke-width": 5 });
+    });
+    // l'étiquette de la valeur mise en avant, quand la courbe est tracée : une pastille d'accent
+    var pf = P[RANG];
+    G.pastille = el("g", { opacity: 0 });
+    var tp = el("text", { x: 0, y: 0, "text-anchor": "middle", fill: C.encre, "font-size": Math.round(tv * 1.12), "font-family": C.titre,
+                          "font-weight": C.police === "poppins" ? 400 : 800 }, G.pastille);
+    tp.textContent = ecrit(D[RANG]);
+    var bb = tp.getBBox(), pw = bb.width + 44, ph = bb.height + 18;
+    var px = F.borne(pf.x, x0 + pw / 2 - 30, x1 - pw / 2 + 30), py = pf.y - 30 - ph / 2;
+    var fondp = el("rect", { x: -pw / 2, y: -ph / 2, width: pw, height: ph, rx: ph / 2, fill: C.accent });
+    G.pastille.insertBefore(fondp, tp);
+    tp.setAttribute("y", (-(bb.y + bb.height / 2)).toFixed(1));
+    G.pastX = px; G.pastY = py;
+    // avant et après : une flèche courbe d'un sommet à l'autre, et l'écart s'il est fourni
+    if (MODE === "avant_apres" && N === 2) {
+      var a = P[0], b = P[1], hx = (a.x + b.x) / 2, hy = Math.min(a.y, b.y) - tv * 1.18 - 86;
+      var da = "M" + a.x + " " + (a.y - tv - 34) + " Q" + hx + " " + hy + " " + b.x + " " + (b.y - tv * 1.18 - 40);
+      G.fleche = el("path", { d: da, fill: "none", stroke: F.rgba(C.texte, 0.8), "stroke-width": 5, "stroke-linecap": "round", opacity: 0 });
+      G.flong = G.fleche.getTotalLength(); G.fleche.setAttribute("stroke-dasharray", (G.flong + 2).toFixed(1));
+      var bout = G.fleche.getPointAtLength(G.flong), avant = G.fleche.getPointAtLength(G.flong - 14);
+      var ang = Math.atan2(bout.y - avant.y, bout.x - avant.x) * 180 / Math.PI;
+      G.pointe = el("path", { d: "M-20 -13 L0 0 L-20 13", fill: "none", stroke: F.rgba(C.texte, 0.8), "stroke-width": 5, "stroke-linecap": "round",
+                              "stroke-linejoin": "round", transform: "translate(" + bout.x + "," + bout.y + ") rotate(" + ang + ")", opacity: 0 });
+      var texte = String(V.ecart || "");
+      if (texte) {
+        G.ecart = el("g", { opacity: 0 });
+        var te = el("text", { x: 0, y: 0, "text-anchor": "middle", fill: C.encre, "font-size": 50, "font-family": C.titre,
+                              "font-weight": C.police === "poppins" ? 400 : 800 }, G.ecart);
+        te.textContent = texte;
+        var be = te.getBBox(), ew = be.width + 50, eh = be.height + 20;
+        G.ecart.insertBefore(el("rect", { x: -ew / 2, y: -eh / 2, width: ew, height: eh, rx: eh / 2, fill: C.accent }), te);
+        te.setAttribute("y", (-(be.y + be.height / 2)).toFixed(1));
+        var sommet = G.fleche.getPointAtLength(G.flong / 2);
+        G.ex = sommet.x; G.ey = Math.max(haut + eh / 2 + 4, sommet.y - eh / 2 - 8);
+      }
+    }
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    if (!G) {
+      if (document.fonts && !(document.fonts.check(C.graisseTitre + " 100px " + C.titre) && document.fonts.check("600 30px " + C.corps))) return;
+      installer();
+    }
+    var sortie = TS >= 0 ? F.part(t, TS, TS + 0.3) : 0, entree = p3(F.part(t, 0, 0.38));
+    panneau.style.opacity = F.part(t, 0, 0.2) * (1 - sortie);
+    panneau.style.transform = "translateY(" + ((1 - entree) * 46 + 34 * E.entree3(sortie)).toFixed(2) + "px) scale(" + (0.965 + 0.035 * entree).toFixed(4) + ")";
+    var P = G.pts, yb = G.yb, courbe = MODE === "courbe" || MODE === "barres_courbe";
+    var tb = 0.3, pasb = MODE === "avant_apres" ? 0.45 : Math.min(0.09, 0.7 / Math.max(1, N));
+    var finBarres = tb + (N - 1) * pasb + 0.55;
+    var TM = MODE === "courbe" ? 0.35 : (MODE === "barres_courbe" ? (num("t_morph", -1) >= 0 ? num("t_morph", -1) : finBarres + 0.45) : 1e9);
+    var fin = p2es(F.part(t, TM, TM + 0.38));                       // 0 : barres ; 1 : barres amincies
+    var trace = MODE === "courbe" ? p2es(F.part(t, TM, TM + 0.95)) : p2es(F.part(t, TM + 0.2, TM + 0.98));
+    P.forEach(function (p, i) {
+      var t0 = tb + i * pasb, pousse = MODE === "courbe" ? 0 : p3(F.part(t, t0, t0 + 0.55));
+      var h = p.h * pousse, w = F.mix(G.larg, 5, fin);
+      p.barre.setAttribute("height", Math.max(0, h).toFixed(2)); p.barre.setAttribute("y", (yb - h).toFixed(2));
+      p.barre.setAttribute("x", (p.x - w / 2).toFixed(2)); p.barre.setAttribute("width", w.toFixed(2));
+      p.barre.setAttribute("rx", Math.min(9, w / 2).toFixed(2));
+      p.barre.setAttribute("opacity", (MODE === "courbe" ? 0 : F.mix(1, 0.3, fin)).toFixed(3));
+      p.lib.setAttribute("opacity", F.part(t, 0.18 + i * 0.03, 0.4 + i * 0.03).toFixed(3));
+      // la valeur s'écrit quand la barre est posée (ou quand la courbe arrive au point)
+      var tv = MODE === "courbe" ? TM + 0.95 * p.s + 0.05 : t0 + 0.36, av = F.part(t, tv, tv + 0.16), montre = TOUTES || p.fort;
+      var cache = courbe && p.fort ? F.part(t, TM + 0.7, TM + 0.9) : (MODE === "barres_courbe" ? fin : 0);
+      p.val.setAttribute("opacity", (montre ? av * (1 - cache) : 0).toFixed(3));
+      p.val.setAttribute("y", (p.y - p.dv + (1 - p2(av)) * 14).toFixed(2));
+      var ar = courbe ? recul(F.part(t, (MODE === "courbe" ? TM + 0.95 * p.s : TM + 0.05 + i * 0.03), (MODE === "courbe" ? TM + 0.95 * p.s : TM + 0.05 + i * 0.03) + 0.3)) : 0;
+      p.point.setAttribute("r", (Math.max(0, ar) * (p.fort ? 15 : 10)).toFixed(2));
+    });
+    if (courbe && G.long > 0) {
+      G.ligne.setAttribute("opacity", trace > 0 ? 1 : 0);
+      G.ligne.setAttribute("stroke-dashoffset", ((1 - trace) * (G.long + 2)).toFixed(2));
+      G.aire.setAttribute("opacity", F.part(t, TM + 0.6, TM + 1.15).toFixed(3));
+      var ep = recul(F.part(t, TM + 0.88, TM + 1.2));
+      G.pastille.setAttribute("opacity", F.part(t, TM + 0.88, TM + 0.98).toFixed(3));
+      G.pastille.setAttribute("transform", "translate(" + G.pastX.toFixed(1) + "," + G.pastY.toFixed(1) + ") scale(" + Math.max(0.01, ep).toFixed(4) + ")");
+    }
+    if (G.fleche) {
+      var tf = finBarres + 0.05, ef = p2es(F.part(t, tf, tf + 0.4));
+      G.fleche.setAttribute("opacity", ef > 0 ? 1 : 0);
+      G.fleche.setAttribute("stroke-dashoffset", ((1 - ef) * (G.flong + 2)).toFixed(2));
+      G.pointe.setAttribute("opacity", F.part(t, tf + 0.34, tf + 0.42).toFixed(3));
+      if (G.ecart) {
+        var ee = recul(F.part(t, tf + 0.3, tf + 0.62));
+        G.ecart.setAttribute("opacity", F.part(t, tf + 0.3, tf + 0.4).toFixed(3));
+        G.ecart.setAttribute("transform", "translate(" + G.ex.toFixed(1) + "," + G.ey.toFixed(1) + ") scale(" + Math.max(0.01, ee).toFixed(4) + ")");
+      }
+    }
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["graphique"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

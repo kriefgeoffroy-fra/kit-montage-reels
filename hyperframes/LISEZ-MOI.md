@@ -1,6 +1,6 @@
-# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets
+# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations
 
-HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets à poser sur n'importe quelle vidéo verticale (section Les sept effets).
+HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets et six animations à poser sur n'importe quelle vidéo verticale (sections Les sept effets et Les animations).
 
 Le compteur et le mot qui pope ont d'abord été faits avec Remotion (dossier remotion). Ils sont portés ici à l'identique : mêmes réglages, mêmes fichiers d'épisode, mêmes images à quelques pixels de bord près. Un seul moteur suffit donc pour tous les calques, et celui-ci est sous licence libre, ce que Remotion n'est pas.
 
@@ -98,13 +98,57 @@ Réglages, effet par effet :
 - Tous les effets : `gain_sons` multiplie tous les bruitages de l'effet (0,6 pour un effet plus discret).
 - charte du plan : `c_fond`, `c_accent`, `c_texte`, `c_encre`, `police` (inter, ou poppins). Par défaut, les couleurs de kit/charte.json.
 
+## Les animations
+
+Six animations de plus, posées par effets.py dans le même plan que les sept effets. Chacune a sa page, tout y est fonction du temps, et ses couleurs viennent de la charte du plan. Leurs recettes viennent de deux dépôts sous licence MIT, réécrites pour HyperFrames sans rien en copier (LICENCES-TIERS.md, section Recettes des animations). Les courbes d'accélération sont celles de GSAP, déjà installé : `F.courbe("power2.out")` dans projet/assets/js/effets.js.
+
+| Animation | Où | Ce qu'elle fait | Bruitages |
+| --- | --- | --- | --- |
+| Texte animé | projet/texte.html | Cinq façons d'amener un titre. `masque` : lettres, mots ou lignes montent de sous un masque. `remplissage` : le mot en contour, la couleur monte par le bas, un trait d'accent à son bord. `elastique` : les lettres s'étirent, celle du milieu le plus, puis se relâchent ; la ligne de base ne bouge pas. `decodage` : les caractères défilent puis se fixent de gauche à droite. `surlignage` : une boîte d'accent se déploie derrière les mots entre astérisques. | whoosh, pop, clavier ou feutre, selon le mode |
+| Graphique animé | projet/graphique.html | Un panneau avec son titre, ses valeurs et sa source. `barres` qui poussent ; `courbe` qui se trace ; `barres_courbe` : les barres s'amincissent et deviennent la courbe qui passe par leurs sommets, la valeur mise en avant reçoit une pastille ; `avant_apres` : deux barres, une flèche de l'une à l'autre, l'écart s'il est fourni. | whoosh, pop |
+| Chiffre ou logo en particules | projet/particules.html | 3 200 points dérivent comme un ciel de nuit, puis se rassemblent pour dessiner le chiffre ; il se remplit, un trait d'accent se trace dessous, le libellé arrive. Avec une image, les points prennent ses couleurs et dessinent le logo. | whoosh, pop, whoosh |
+| Loupe de verre | projet/loupe.html | Un document (la capture d'un article, d'un courrier, d'un rapport) arrive en feuille et se floute ; une loupe de verre descend le long du texte et se pose sur la ligne qui compte, nette et un peu grossie. | whoosh, pop |
+| Transition | projet/transition.html | Entre deux plans d'un montage déjà coupé : un `volet`, un `iris`, un `losange` ou des `stores` aux couleurs de la charte couvrent l'image, la coupe se fait dessous, puis le plan suivant se découvre. | whoosh |
+| Avant/après | projet/compare.html et effets.py | Écran partagé : une image ou une vidéo à gauche, l'autre à droite, un séparateur à poignée qui glisse, une étiquette de chaque côté. | whoosh, whoosh |
+
+```bash
+bash hyperframes/preparer.sh                       # une fois, avant le premier rendu
+python3 hyperframes/effets.py plan.json            # exemple complet : hyperframes/effets/exemple-animations.json
+python3 hyperframes/effets.py plan.json --apercu   # rendu rapide pour un essai
+```
+
+Dans le plan, une animation s'écrit comme un effet : `{"type": "texte", "t": 12.4, "mode": "masque", "texte": "UN TITRE|QUI *CLAQUE*"}`. Sans `duree`, chacune prend la sienne (texte 2,6 s ; graphique 4 s ; particules 4 s ; loupe 3,6 s ; transition 0,7 s ; avant/après 4 s). Sans `t_sortie`, elle sort d'elle-même juste avant la fin ; -1 pour qu'elle reste jusqu'à la coupe. Un effet peut porter sa propre charte (`c_fond`, `c_accent`, `c_texte`, `c_encre`, `police`) : elle passe devant celle du plan, pour cet effet seulement. Cela vaut aussi pour les sept effets.
+
+Réglages, animation par animation :
+- texte : `texte` (une barre verticale va à la ligne, les mots entre astérisques passent dans l'accent), `mode`, `par` lettre, mot ou ligne (pour le masque), `sous_titre` (une deuxième ligne, plus petite), `taille` 150 (réduite seule si le texte dépasse `largeur`, 900), `x` 540, `y` 800, `cadence` (2 : deux fois plus lent), `jeu` lettres, chiffres ou binaire (pour le décodage ; un chiffre défile toujours parmi les chiffres), `ombre` non pour l'enlever.
+- graphique : `donnees` (pour chaque valeur : `libelle`, `valeur` et, au besoin, `texte`, la valeur telle qu'elle doit s'écrire), `mode`, `titre` (les mots entre astérisques en accent), `source`, `accent` (le rang de la valeur mise en avant ; la dernière sans consigne), `etiquettes` toutes ou accent, `t_morph` (l'instant où les barres deviennent courbe), `ecart` (le texte de l'écart d'un avant/après, tel quel), `x` 455, `y` 820, `largeur` 790, `hauteur` 760.
+- particules : `texte` (le chiffre, tel quel) ou `image` (un logo), `libelle`, `nombre` 3200, `taille` 440, `largeur` 900, `hauteur_logo` 560, `y` 760, `t_rassemble` 0,35, `d_rassemble` 1,15, `plein` non pour qu'il reste en points, `voile` 0,5 (le voile sombre derrière ; 0 sans voile).
+- loupe : `image` (la capture du document), `zones` (une ou plusieurs lignes : `x`, `y`, `w`, `h` en pixels de l'image, et `t`, l'instant où la loupe s'y pose ; la dernière est celle qui compte) ou `zone` [x, y, w, h], `agrandissement` 1,16, `flou` 5, `largeur` 790, `hauteur` 1120 (un document plus haut est cadré sur la ligne), `x` 465, `y` 840, `decor` flou, noir ou net.
+- transition : `t` est l'instant de la coupe ; `style` volet, iris, losange ou stores, `sens` droite, gauche, bas ou haut, `duree` 0,7, `cx` et `cy` (le centre de l'iris).
+- compare : `avant` et `apres`, une image ou une vidéo chacune, ou "source" (la vidéo du montage, par défaut pour `apres`) ; `etiquette_avant`, `etiquette_apres` ; `fin` retour (le séparateur repart d'où il vient et la vidéo reprend sans saut), balayage (il traverse) ou milieu (il reste ; par défaut entre deux images à part) ; `milieu` 540, `t_fin`, `debut_avant` et `debut_apres` (début de lecture d'une vidéo), `y_etiquettes` 330, `y_poignee` 900.
+- `decor` (flou, noir, net) vaut aussi pour le texte, le graphique et les particules.
+
+Règles :
+- Un chiffre s'écrit tel qu'il est donné. Le graphique n'arrondit rien et ne calcule rien, ni total, ni pourcentage, ni écart ; ses barres partent de zéro. Des chiffres d'essai se disent dans le titre ou la source ("chiffres d'exemple"). Un chiffre entendu dans une interview se vérifie à sa source avant de s'écrire en grand.
+- Sur un Reel, l'interface recouvre le bas de l'image et sa droite. Le panneau du graphique et la feuille de la loupe tiennent donc, par défaut, entre x = 60 et x = 860, au-dessus de y = 1440, et les étiquettes d'un avant/après sont à y = 330. Pour une vidéo qui va ailleurs, `x: 540` les centre.
+- Une animation se pose là où l'image ne montre que des personnes qui parlent : un chiffre, une liste, un document. Les enchaîner cache ce qui se passe à l'image. Sur un motion design, un seul gros effet, pour l'accroche.
+
+Pièges vus en les construisant :
+- Sous un masque, l'ombre d'un texte était coupée au bord du masque : elle est posée sur le bloc entier (un filtre), après le masque.
+- Pendant le décodage, un caractère plus large que la lettre finale débordait sur ses voisines : il est resserré à la largeur de sa place.
+- Un logo sans transparence (un JPEG sur fond uni) : les points ne se posent que sur ce qui s'écarte de la couleur du coin, et ce fond est retiré avant d'afficher le logo. Un logo posé sur une photo ne marche pas : le donner détouré, en PNG.
+- Transition : l'image reste couverte de 0,05 s avant la coupe à 0,05 s après (trois images), sinon un arrondi d'une image laisse voir la coupe. Elle ne fige ni ne prolonge aucun plan : elle se pose sur un montage déjà coupé.
+- Avant/après : la place du séparateur est calculée une seule fois, par effets.py, qui la passe à la page (`positions`). La découpe des deux images et le trait ne peuvent donc pas se décaler.
+- Les polices et les images arrivent après la première image : chaque page attend qu'elles soient là avant de mesurer (taille du texte, points du chiffre, place de la loupe).
+- Un aperçu sur un fond d'essai n'a ni voix ni musique. Seuls dans la piste, les bruitages seraient remontés d'une quinzaine de décibels par la mise à -14 LUFS : effets.py voit une source sans son, ou silencieuse, laisse les bruitages à leur niveau de mixage et le dit dans son journal.
+
 ## Vos couleurs
 
 En tête de projet/ouverture.html et de projet/fin.html (`:root`) : les deux couleurs des vagues, l'encre des textes et la couleur de l'étiquette. Les valeurs livrées sont celles de serie/serie.json.
 
 Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE et PAROLE), sous les mêmes noms que remotion/src/charte.ts (couleur_1, couleur_2, etiquette, accent...). Un réglage peut aussi donner une couleur en hexadécimal.
 
-Pour les sept effets : en tête de projet/assets/js/effets.js (CHARTE), ou dans la clé `charte` du plan.
+Pour les sept effets et les animations : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul.
 
 ## Pièges
 

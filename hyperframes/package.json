@@ -1,7 +1,7 @@
 {
   "name": "kit-montage-hyperframes",
   "private": true,
-  "description": "Calques animés du kit (vagues de la série, compteurs, pastilles, sept effets), rendus avec HyperFrames (version épinglée).",
+  "description": "Calques animés du kit (vagues de la série, compteurs, pastilles, sept effets, animations), rendus avec HyperFrames (version épinglée).",
   "dependencies": {
     "hyperframes": "0.9.106",
     "gsap": "3.13.0",

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"positions","type":"string","role":"content","label":"Position du séparateur à chaque image (JSON : une abscisse en pixels par image), calculée par effets.py","default":"[]"},
+  {"id":"etiquette_avant","type":"string","role":"content","label":"Étiquette de gauche","default":"AVANT"},
+  {"id":"etiquette_apres","type":"string","role":"content","label":"Étiquette de droite","default":"APRÈS"},
+  {"id":"y_etiquettes","type":"number","role":"content","label":"Hauteur des étiquettes (px)","default":330},
+  {"id":"y_poignee","type":"number","role":"content","label":"Hauteur de la poignée (px)","default":900},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond de l&apos;étiquette de gauche","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent (étiquette de droite, poignée)","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Texte sur l&apos;accent","default":"#15171C"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Anton et Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#scene { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+#trait { position: absolute; top: 0; width: 8px; height: 1920px; margin-left: -4px; background: #ffffff; box-shadow: 0 0 22px rgba(0,0,0,0.55); }
+#poignee { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; background: #ffffff;
+           box-shadow: 0 10px 28px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+#poignee svg { display: block; }
+.etiq { position: absolute; padding: 14px 30px 16px; border-radius: 44px; font-size: 44px; line-height: 1; white-space: nowrap; letter-spacing: 0.03em;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.4); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="compare" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <div id="scene">
+    <div id="trait"></div>
+    <div class="etiq" id="eg"></div>
+    <div class="etiq" id="ed"></div>
+    <div id="poignee"><svg width="58" height="40" viewBox="0 0 58 40"><path id="chevrons" d="M20 6 L6 20 L20 34 M38 6 L52 20 L38 34" fill="none" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Écran partagé avant/après : ce calque ne dessine que le séparateur (trait, poignée) et les deux étiquettes. Les deux
+     images sont assemblées par effets.py, qui calcule la place du séparateur à chaque image et la passe ici (positions) :
+     une seule source pour la découpe et pour le trait, ils ne peuvent pas se décaler. */
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var X = []; try { X = JSON.parse(V.positions || "[]"); } catch (err) { X = []; }
+  var YE = num("y_etiquettes", 330), YP = num("y_poignee", 900);
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+  var trait = document.getElementById("trait"), poignee = document.getElementById("poignee");
+  var eg = document.getElementById("eg"), ed = document.getElementById("ed");
+  eg.textContent = String(V.etiquette_avant === undefined ? "AVANT" : V.etiquette_avant);
+  ed.textContent = String(V.etiquette_apres === undefined ? "APRÈS" : V.etiquette_apres);
+  [eg, ed].forEach(function (e) { e.style.fontFamily = C.titre; e.style.fontWeight = C.police === "poppins" ? 400 : 800; e.style.top = (YE - 37) + "px"; });
+  eg.style.background = F.rgba(C.fond, 0.94); eg.style.color = C.texte;
+  ed.style.background = C.accent; ed.style.color = C.encre;
+  document.getElementById("chevrons").setAttribute("stroke", C.encre);
+  poignee.style.boxShadow = "0 10px 28px rgba(0,0,0,0.5), 0 0 0 7px " + C.accent;
+  poignee.style.top = YP + "px";
+
+  function dessiner(t) {
+    var i = Math.max(0, Math.min(X.length - 1, Math.round(t * 30))), x = X.length ? +X[i] : 540;
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") {                         // aperçu seul : deux moitiés de couleurs différentes
+      F.apercu(ga, t, 1080, 1920);
+      ga.fillStyle = "rgba(120,40,30,0.45)"; ga.fillRect(x, 0, 1080 - x, 1920);
+    }
+    var bord = Math.min(x, 1080 - x), vis = F.borne((bord + 6) / 60, 0, 1);     // le séparateur s'efface au bord de l'image
+    trait.style.left = x.toFixed(2) + "px"; trait.style.opacity = vis;
+    poignee.style.left = x.toFixed(2) + "px"; poignee.style.opacity = vis;
+    poignee.style.transform = "scale(" + (0.6 + 0.4 * vis).toFixed(3) + ")";
+    // chaque étiquette se tient de son côté du trait, et ne s'affiche que si son côté a la place de la montrer
+    var wg = eg.offsetWidth, wd = ed.offsetWidth;
+    eg.style.left = Math.max(28, x - 34 - wg).toFixed(1) + "px";
+    eg.style.opacity = F.borne((x - wg - 70) / 90, 0, 1);
+    ed.style.left = Math.min(1080 - 28 - wd, x + 34).toFixed(1) + "px";
+    ed.style.opacity = F.borne((1080 - x - wd - 70) / 90, 0, 1);
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["compare"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

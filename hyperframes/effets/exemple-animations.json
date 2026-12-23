@@ -1,0 +1,22 @@
+{
+ "source": "source.mp4",
+ "sortie": "Sortie_animations.mp4",
+ "charte": {"c_fond": "#15171C", "c_accent": "#3EC6FF", "c_texte": "#FFFFFF", "c_encre": "#15171C", "police": "inter"},
+ "effets": [
+  {"type": "texte", "t": 0.4, "duree": 2.6, "mode": "masque", "texte": "UN TITRE|QUI *CLAQUE*", "sous_titre": "la deuxième ligne"},
+  {"type": "texte", "t": 3.2, "duree": 2.4, "mode": "remplissage", "texte": "*2026*|EN CHIFFRES", "taille": 220},
+  {"type": "texte", "t": 5.8, "duree": 2.0, "mode": "elastique", "texte": "ÉLASTIQUE", "taille": 170},
+  {"type": "texte", "t": 8.0, "duree": 2.2, "mode": "decodage", "texte": "DÉCODAGE"},
+  {"type": "texte", "t": 10.4, "duree": 2.6, "mode": "surlignage", "texte": "Les mots *qui comptent*|sont *surlignés*", "taille": 96},
+  {"type": "graphique", "t": 13.2, "duree": 4.8, "mode": "barres_courbe", "titre": "Un graphique, *chiffres d'exemple*", "source": "Source : exemple",
+   "donnees": [{"libelle": "2021", "valeur": 120}, {"libelle": "2022", "valeur": 180}, {"libelle": "2023", "valeur": 150},
+               {"libelle": "2024", "valeur": 260}, {"libelle": "2025", "valeur": 310}, {"libelle": "2026", "valeur": 400}]},
+  {"type": "graphique", "t": 18.2, "duree": 3.4, "mode": "avant_apres", "titre": "Avant et après, *chiffres d'exemple*", "ecart": "+188",
+   "donnees": [{"libelle": "AVANT", "valeur": 212}, {"libelle": "APRÈS", "valeur": 400}]},
+  {"type": "particules", "t": 21.8, "duree": 3.6, "texte": "400", "libelle": "CHIFFRE D'EXEMPLE"},
+  {"type": "transition", "t": 25.6, "style": "volet"},
+  {"type": "loupe", "t": 26.0, "duree": 3.6, "image": "document.png", "zones": [{"x": 110, "y": 536, "w": 800, "h": 56, "t": 1.25}]},
+  {"type": "compare", "t": 29.8, "duree": 3.6, "avant": "avant.jpg"},
+  {"type": "transition", "t": 33.6, "style": "iris"}
+ ]
+}

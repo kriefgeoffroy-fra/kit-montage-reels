@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"zones","type":"string","role":"content","label":"Lignes à lire (JSON : x, y, w, h en pixels de l&apos;image, et t, l&apos;instant où la loupe s&apos;y pose) ; la dernière est celle qui compte","default":"[{\"x\":80,\"y\":520,\"w\":840,\"h\":70,\"t\":1.2}]"},
+  {"id":"agrandissement","type":"number","role":"content","label":"Grossissement sous la loupe","default":1.16},
+  {"id":"flou","type":"number","role":"content","label":"Flou du reste du document (px)","default":5},
+  {"id":"largeur","type":"number","role":"content","label":"Largeur du document à l&apos;écran (px)","default":790},
+  {"id":"hauteur","type":"number","role":"content","label":"Hauteur maximale du document à l&apos;écran (px)","default":1120},
+  {"id":"x","type":"number","role":"content","label":"Centre horizontal (px)","default":465},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical (px)","default":840},
+  {"id":"t_sortie","type":"number","role":"content","label":"Début de la sortie (s), -1 sans sortie","default":-1},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent (le repère de la loupe)","default":"#3EC6FF"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#scene { position: absolute; inset: 0; z-index: 1; }
+#feuille { position: absolute; border-radius: 26px; overflow: hidden; background: #ffffff; box-shadow: 0 30px 70px rgba(0,0,0,0.5); opacity: 0; }
+#feuille img { position: absolute; left: 0; top: 0; display: block; max-width: none; }
+#voile { position: absolute; inset: 0; background: rgba(8,14,24,0.0); }
+#loupe { position: absolute; border-radius: 22px; overflow: hidden; background: #ffffff; opacity: 0;
+         box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 0 3px rgba(255,255,255,0.92), 0 0 0 4px rgba(0,0,0,0.25); }
+#loupe img { position: absolute; left: 0; top: 0; display: block; max-width: none; transform-origin: 0 0; }
+#reflet { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.42) 49%, rgba(255,255,255,0.10) 54%, rgba(255,255,255,0) 62%); background-size: 300% 100%; }
+#repere { position: absolute; left: 0; top: 0; bottom: 0; width: 9px; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="loupe" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <div id="scene">
+    <div id="feuille"><!--IMAGE--><div id="voile"></div></div>
+    <div id="loupe"><div id="reflet"></div><div id="repere"></div></div>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Loupe de verre sur un document, fonction du temps. Le document (une capture : article, courrier, rapport) arrive
+     en feuille, se floute et s'assombrit ; une loupe de verre descend le long du texte et se pose sur la ligne qui compte,
+     nette et un peu grossie. Rien n'est réécrit : c'est l'image du document lui-même qui passe sous la loupe. */
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var defauts = JSON.parse(document.documentElement.getAttribute("data-composition-variables"))[0]["default"];
+  var Z = JSON.parse(V.zones || defauts), GROS = num("agrandissement", 1.16), FLOU = num("flou", 5);
+  var LW = num("largeur", 790), HMAX = num("hauteur", 1120), XC = num("x", 465), YC = num("y", 840), TS = num("t_sortie", -1);
+  var p2 = F.courbe("power2.out"), p3 = F.courbe("power3.out"), p3es = F.courbe("power3.inOut"), recul = F.courbe("back.out(1.6)");
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+  var feuille = document.getElementById("feuille"), loupe = document.getElementById("loupe"), voile = document.getElementById("voile");
+  var img = feuille.querySelector("img"), copie = null, G = null;
+  document.getElementById("repere").style.background = C.accent;
+
+  function installer() {
+    var k = LW / img.naturalWidth, ih = img.naturalHeight * k, hf = Math.min(ih, HMAX);
+    // si le document est plus haut que la feuille, on le cadre sur la dernière ligne (celle qui compte)
+    var der = Z[Z.length - 1], yz = (der.y + der.h / 2) * k, dec = ih > hf ? F.borne(yz - hf / 2, 0, ih - hf) : 0;
+    feuille.style.width = LW + "px"; feuille.style.height = hf + "px";
+    feuille.style.left = (XC - LW / 2) + "px"; feuille.style.top = (YC - hf / 2) + "px";
+    img.style.width = LW + "px"; img.style.height = ih + "px"; img.style.top = (-dec) + "px";
+    copie = img.cloneNode(false); copie.removeAttribute("id");
+    copie.style.width = LW + "px"; copie.style.height = ih + "px";
+    loupe.insertBefore(copie, loupe.firstChild);
+    // les arrêts de la loupe, en pixels de l'écran : centre, largeur, hauteur (la zone grossie, avec une marge)
+    var arrets = Z.map(function (z, i) {
+      return { t: z.t !== undefined ? +z.t : 1.2 + i * 0.7, cx: XC - LW / 2 + (z.x + z.w / 2) * k, cy: YC - hf / 2 - dec + (z.y + z.h / 2) * k,
+               w: z.w * k * GROS + 30, h: z.h * k * GROS + 26, ix: (z.x + z.w / 2) * k, iy: (z.y + z.h / 2) * k };
+    });
+    var a0 = arrets[0];
+    // la loupe part du haut de la feuille, à la largeur de la première ligne
+    arrets.unshift({ t: Math.max(0.3, a0.t - 0.85), cx: a0.cx, cy: YC - hf / 2 + a0.h / 2 + 30, w: a0.w, h: a0.h, ix: a0.ix, iy: dec + a0.h / 2 + 30 });
+    G = { k: k, ih: ih, hf: hf, dec: dec, arrets: arrets };
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    if (!G) {
+      if (!(img && img.complete && img.naturalWidth)) return;
+      installer();
+    }
+    var sortie = TS >= 0 ? F.part(t, TS, TS + 0.32) : 0, entree = p3(F.part(t, 0, 0.42));
+    feuille.style.opacity = F.part(t, 0, 0.16) * (1 - sortie);
+    feuille.style.transform = "translateY(" + ((1 - entree) * 90 + 60 * E.entree3(sortie)).toFixed(2) + "px) rotate(" + ((1 - entree) * -2.2).toFixed(3) + "deg) scale(" + (0.94 + 0.06 * entree).toFixed(4) + ")";
+    var A = G.arrets, t0 = A[0].t, net = F.part(t, t0 - 0.1, t0 + 0.35);
+    img.style.filter = net > 0 ? "blur(" + (FLOU * net).toFixed(2) + "px)" : "none";
+    voile.style.background = "rgba(8,14,24," + (0.34 * net).toFixed(3) + ")";
+    // position de la loupe : d'un arrêt au suivant, en accélérant puis en freinant
+    var a = A[0], b = A[0], p = 0;
+    for (var i = 0; i < A.length - 1; i++) if (t >= A[i].t) { a = A[i]; b = A[i + 1]; p = p3es(F.part(t, A[i].t, A[i + 1].t)); }
+    if (t >= A[A.length - 1].t) { a = b = A[A.length - 1]; p = 1; }
+    var cx = F.mix(a.cx, b.cx, p), cy = F.mix(a.cy, b.cy, p), w = F.mix(a.w, b.w, p), h = F.mix(a.h, b.h, p);
+    var ix = F.mix(a.ix, b.ix, p), iy = F.mix(a.iy, b.iy, p);
+    var arrive = F.part(t, t0 - 0.12, t0 + 0.2), pose = t - A[A.length - 1].t, bond = pose >= 0 ? 1 + 0.05 * Math.sin(Math.min(1, pose / 0.4) * Math.PI) : 1;
+    loupe.style.opacity = arrive * (1 - sortie);
+    loupe.style.width = w.toFixed(1) + "px"; loupe.style.height = h.toFixed(1) + "px";
+    loupe.style.left = (cx - w / 2).toFixed(1) + "px"; loupe.style.top = (cy - h / 2).toFixed(1) + "px";
+    loupe.style.transform = "translateY(" + (60 * E.entree3(sortie)).toFixed(2) + "px) scale(" + ((0.86 + 0.14 * recul(arrive)) * bond).toFixed(4) + ")";
+    // sous la loupe : le même document, grossi, centré sur le point lu
+    copie.style.transform = "translate(" + (w / 2 - ix * GROS).toFixed(2) + "px," + (h / 2 - iy * GROS).toFixed(2) + "px) scale(" + GROS + ")";
+    document.getElementById("reflet").style.backgroundPosition = (120 - 140 * F.part(t, t0, A[A.length - 1].t + 0.5)).toFixed(1) + "% 0";
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["loupe"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"texte","type":"string","role":"content","label":"Texte (une barre verticale va à la ligne, les mots entre astérisques passent dans l&apos;accent)","default":"UN TITRE|QUI *CLAQUE*"},
+  {"id":"mode","type":"enum","role":"content","label":"Animation","default":"masque","options":[{"value":"masque","label":"Monte de sous un masque"},{"value":"remplissage","label":"Contour qui se remplit par le bas"},{"value":"elastique","label":"Lettres élastiques"},{"value":"decodage","label":"Décodage"},{"value":"surlignage","label":"Surlignage des mots en accent"}]},
+  {"id":"par","type":"enum","role":"content","label":"Masque : ce qui monte","default":"lettre","options":[{"value":"lettre","label":"Lettre par lettre"},{"value":"mot","label":"Mot par mot"},{"value":"ligne","label":"Ligne par ligne"}]},
+  {"id":"sous_titre","type":"string","role":"content","label":"Deuxième ligne, plus petite (facultative)","default":""},
+  {"id":"taille","type":"number","role":"content","label":"Taille de la police (px), réduite si le texte dépasse la largeur","default":150},
+  {"id":"largeur","type":"number","role":"content","label":"Largeur maximale du texte (px)","default":900},
+  {"id":"x","type":"number","role":"content","label":"Centre horizontal (px)","default":540},
+  {"id":"y","type":"number","role":"content","label":"Centre vertical (px)","default":800},
+  {"id":"cadence","type":"number","role":"content","label":"Cadence (1 : normale ; 2 : deux fois plus lente)","default":1},
+  {"id":"jeu","type":"enum","role":"content","label":"Décodage : les caractères qui défilent","default":"lettres","options":[{"value":"lettres","label":"Lettres"},{"value":"chiffres","label":"Chiffres"},{"value":"binaire","label":"0 et 1"}]},
+  {"id":"ombre","type":"enum","role":"style","label":"Ombre sous le texte","default":"oui","options":[{"value":"oui","label":"Oui"},{"value":"non","label":"Non"}]},
+  {"id":"t_sortie","type":"number","role":"content","label":"Début de la sortie (s), -1 sans sortie","default":-1},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Texte sur l&apos;accent","default":"#15171C"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Anton et Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>
+#apercu { width: 1080px; height: 1920px; z-index: 0; }
+#scene { position: absolute; inset: 0; z-index: 1; }
+#bloc { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; line-height: 1.04; }
+#bloc.ombre { filter: drop-shadow(0 5px 16px rgba(0,0,0,0.55)) drop-shadow(0 1px 3px rgba(0,0,0,0.55)); }
+.couche { position: relative; }
+.couche.plein { position: absolute; left: 0; top: 0; width: 100%; }
+/* une ligne est son propre masque : ce qui monte sort de sous son bord bas ; la marge négative garde l'interligne */
+.ligne { display: block; overflow: hidden; padding: 0.13em 0.2em 0.1em; margin: -0.13em 0 -0.1em; }
+.ligne.libre { overflow: visible; }
+.mot { display: inline-block; margin: 0 0.12em; position: relative; }
+.lettre { display: inline-block; position: relative; will-change: transform; }
+.boite { position: absolute; left: -0.13em; right: -0.13em; top: 0.07em; bottom: 0.03em; border-radius: 0.09em; z-index: -1; transform-origin: left center; }
+.mot.surligne > .tx { -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mot.surligne { isolation: isolate; }
+.bord { position: absolute; left: 4%; width: 92%; height: 0.035em; border-radius: 0.02em; opacity: 0; }
+.sous { display: block; overflow: hidden; margin-top: 0.16em; padding: 0.1em 0.2em; }
+.sous > span { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="texte" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="3" data-track-index="0"></canvas>
+  <div id="scene"><div id="bloc"></div></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Textes animés : cinq façons d'amener un titre, toutes fonctions du temps.
+     masque (lettre, mot ou ligne qui monte de sous un masque), remplissage (le mot en contour, la couleur monte du bas),
+     elastique (les lettres s'étirent, celle du milieu le plus, puis se relâchent), decodage (les caractères défilent puis
+     se fixent de gauche à droite), surlignage (une boîte d'accent se déploie derrière les mots entre astérisques).
+     Les courbes sont celles de GSAP (F.courbe). */
+  var F = window.Effets, E = F.E, V = F.variables(), C = F.charte(V);
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var TEXTE = String(V.texte === undefined ? "UN TITRE|QUI *CLAQUE*" : V.texte), MODE = V.mode || "masque", PAR = V.par || "lettre";
+  var SOUS = String(V.sous_titre || ""), TAILLE = num("taille", 150), LARG = num("largeur", 900);
+  var XC = num("x", 540), YC = num("y", 800), CAD = Math.max(0.2, num("cadence", 1)), TS = num("t_sortie", -1);
+  var JEUX = { lettres: "ABCDEFGHIJKLMNOPQRSTUVWXYZ", chiffres: "01234" + "56789", binaire: "01" };
+  var JEU = JEUX[V.jeu] || JEUX.lettres;
+  var p2 = F.courbe("power2.out"), p2e = F.courbe("power2.in"), p2es = F.courbe("power2.inOut"), p3 = F.courbe("power3.out");
+  var elas = F.courbe("elastic.out(1,0.32)"), recul = F.courbe("back.out(2)");
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+  var bloc = document.getElementById("bloc");
+  if (V.ombre !== "non") bloc.className = "ombre";
+  bloc.style.fontFamily = C.titre; bloc.style.fontWeight = C.graisseTitre; bloc.style.color = C.texte;
+
+  // ---------------------------------------------------------------- découpe : lignes, mots, lettres
+  // Renvoie { lignes, mots, lettres } ; chaque mot sait s'il est en accent, chaque lettre connaît son mot et sa ligne.
+  function decouper(conteneur, texte, enLettres) {
+    var res = { lignes: [], mots: [], lettres: [] };
+    texte.split("|").forEach(function (brut, li) {
+      var ligne = document.createElement("span"); ligne.className = "ligne";
+      var L = { el: ligne, mots: [], lettres: [] }, dedans = false, dernier = null;
+      brut.trim().split(/\s+/).forEach(function (m) {
+        if (!m) return;
+        var ouvre = m.charAt(0) === "*", ferme = /\*[.,!?:;]*$/.test(m);
+        if (ouvre) dedans = true;
+        var accent = dedans;
+        if (ferme) dedans = false;
+        var net = m.replace(/\*/g, "");
+        if (!net) return;
+        var colle = /^[?!:;»]+$/.test(net) && dernier;          // ponctuation seule : collée au mot d'avant
+        var mot = colle ? dernier : { el: document.createElement("span"), accent: accent, lettres: [], ligne: L };
+        if (!colle) { mot.el.className = "mot"; if (accent) mot.el.style.color = C.accent; }
+        var cars = Array.from((colle ? "\u00a0" : "") + net);
+        if (enLettres) {
+          cars.forEach(function (c) {
+            var s = document.createElement("span"); s.className = "lettre"; s.textContent = c;
+            mot.el.appendChild(s);
+            var l = { el: s, car: c, mot: mot, ligne: L, blanc: c === "\u00a0" };
+            mot.lettres.push(l); L.lettres.push(l); res.lettres.push(l);
+          });
+        } else {
+          var s = document.createElement("span"); s.className = "tx"; s.textContent = cars.join(""); mot.el.appendChild(s);
+        }
+        if (!colle) { ligne.appendChild(mot.el); L.mots.push(mot); res.mots.push(mot); dernier = mot; }
+      });
+      conteneur.appendChild(ligne); res.lignes.push(L);
+    });
+    return res;
+  }
+
+  var contour = null, plein = null, bord = null, D, sous = null, sousInt = null;
+  if (MODE === "remplissage") {
+    contour = document.createElement("div"); contour.className = "couche contour";
+    plein = document.createElement("div"); plein.className = "couche plein";
+    decouper(contour, TEXTE, false); D = decouper(plein, TEXTE, false);
+    contour.style.color = "transparent"; contour.style.webkitTextStroke = "0.026em " + C.texte;
+    Array.prototype.forEach.call(contour.querySelectorAll(".mot"), function (m) { m.style.color = "transparent"; });
+    Array.prototype.forEach.call(contour.querySelectorAll(".ligne"), function (l) { l.className = "ligne libre"; });
+    Array.prototype.forEach.call(plein.querySelectorAll(".ligne"), function (l) { l.className = "ligne libre"; });
+    bord = document.createElement("div"); bord.className = "bord"; bord.style.background = C.accent;
+    var pile = document.createElement("div"); pile.style.position = "relative";
+    pile.appendChild(contour); pile.appendChild(plein); pile.appendChild(bord); bloc.appendChild(pile);
+  } else {
+    D = decouper(bloc, TEXTE, MODE !== "surlignage" && !(MODE === "masque" && PAR !== "lettre"));
+    if (MODE !== "masque") D.lignes.forEach(function (L) { L.el.className = "ligne libre"; });
+  }
+  if (SOUS) {
+    sous = document.createElement("span"); sous.className = "sous";
+    sous.style.fontFamily = C.corps; sous.style.fontWeight = 700; sous.style.fontSize = "0.36em"; sous.style.lineHeight = "1.2";
+    sousInt = document.createElement("span"); sousInt.textContent = SOUS; sous.appendChild(sousInt); bloc.appendChild(sous);
+  }
+
+  // surlignage : une boîte derrière chaque mot en accent, groupées par suites de mots voisins
+  var groupes = [];
+  if (MODE === "surlignage") {
+    D.lignes.forEach(function (L) {
+      var courant = null;
+      L.mots.forEach(function (m) {
+        if (!m.accent) { courant = null; return; }
+        m.el.className = "mot surligne"; m.el.style.color = C.texte; m.tx = m.el.querySelector(".tx");
+        var b = document.createElement("span"); b.className = "boite"; b.style.background = C.accent;
+        m.el.insertBefore(b, m.el.firstChild); m.boite = b;
+        if (!courant) { courant = []; groupes.push(courant); }
+        courant.push(m);
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- mise en place, une fois les polices chargées
+  var pret = false, base = 0, LARGEURS = {};
+  function installer() {
+    bloc.style.fontSize = TAILLE + "px";
+    var large = 0;
+    D.lignes.forEach(function (L) { large = Math.max(large, L.el.scrollWidth); });
+    if (sous) large = Math.max(large, sous.scrollWidth * 0.9);
+    var taille = large > LARG ? Math.max(40, Math.floor(TAILLE * LARG / large)) : TAILLE;
+    bloc.style.fontSize = taille + "px";
+    if (MODE === "elastique" || MODE === "decodage") {
+      // ligne de base d'une lettre (origine de l'étirement) et largeur figée (le décodage ne fait pas danser la ligne)
+      var jauge = document.createElement("span");
+      jauge.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+      var l0 = D.lettres[0];
+      if (l0) { l0.el.appendChild(jauge); base = jauge.offsetTop; l0.el.removeChild(jauge); }
+      D.lettres.forEach(function (l) { l.w = l.el.getBoundingClientRect().width; });
+      if (MODE === "decodage") {
+        // largeur de chaque caractère qui peut défiler : il est resserré s'il est plus large que la lettre finale
+        var sonde = document.createElement("span"); sonde.className = "lettre"; sonde.style.visibility = "hidden";
+        bloc.appendChild(sonde);
+        Array.from(JEU + JEUX.chiffres).forEach(function (c) { sonde.textContent = c; LARGEURS[c] = sonde.getBoundingClientRect().width; });
+        bloc.removeChild(sonde);
+        D.lettres.forEach(function (l) { l.el.style.width = l.w.toFixed(2) + "px"; l.el.style.textAlign = "center"; l.el.style.whiteSpace = "nowrap"; });
+      }
+      D.lettres.forEach(function (l) { l.el.style.transformOrigin = "50% " + base + "px"; });
+    }
+    pret = true;
+  }
+
+  // fin de l'animation principale (s), pour amener la deuxième ligne
+  function finPrincipale() {
+    var n = D.lettres.length, m = D.mots.length;
+    if (MODE === "masque") {
+      var k = PAR === "lettre" ? n : (PAR === "mot" ? m : D.lignes.length), pas = PAR === "lettre" ? 0.03 : (PAR === "mot" ? 0.09 : 0.15);
+      return (Math.max(0, k - 1) * pas + 0.6) * CAD;
+    }
+    if (MODE === "remplissage") return 1.3 * CAD;
+    if (MODE === "elastique") return 1.0 * CAD;
+    if (MODE === "decodage") return 1.5 * CAD;
+    return (0.5 + Math.max(0, groupes.length - 1) * 0.3 + 0.35) * CAD;
+  }
+  var T_SOUS = Math.max(0.2, finPrincipale() - 0.2);
+
+  function hasard(i, k) { return F.graine(i * 7919 + k * 104729 + 13)(); }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, 1080, 1920);
+    if (V.fond === "apercu") F.apercu(ga, t, 1080, 1920);
+    if (!pret) {
+      if (document.fonts && !document.fonts.check(C.graisseTitre + " 100px " + C.titre)) return;
+      installer();
+    }
+    var sortie = TS >= 0 ? F.part(t, TS, TS + 0.3) : 0, i, k;
+    var tout = (MODE === "masque") ? 0 : sortie;            // le masque sort unité par unité, les autres d'un bloc
+    bloc.style.opacity = t <= 0 && MODE !== "decodage" ? 0 : (1 - tout);
+    bloc.style.transform = "translate(" + XC + "px," + YC + "px) translate(-50%,-50%) translateY(" + (-40 * E.entree3(tout)).toFixed(1) + "px)";
+
+    if (MODE === "masque") {
+      var unites = PAR === "lettre" ? D.lettres.map(function (l) { return l.el; }) : D.mots.map(function (m) { return m.el; });
+      var pas = (PAR === "lettre" ? 0.03 : (PAR === "mot" ? 0.09 : 0.15)) * CAD;
+      if (PAR === "ligne") {
+        // la ligne entière monte : on déplace ses mots, le masque reste la ligne
+        D.lignes.forEach(function (L, j) {
+          var e = p3(F.part(t, j * pas, j * pas + 0.6 * CAD)), s = TS >= 0 ? p2e(F.part(t, TS + j * 0.05, TS + j * 0.05 + 0.28)) : 0;
+          L.mots.forEach(function (m) {
+            m.el.style.transform = "translateY(" + ((1 - e) * 115 - s * 125).toFixed(2) + "%)";
+            m.el.style.opacity = t >= j * pas ? 1 : 0;
+          });
+        });
+      } else {
+        unites.forEach(function (el, j) {
+          var t0 = j * pas, e = p2(F.part(t, t0, t0 + 0.6 * CAD));
+          var s = TS >= 0 ? p2e(F.part(t, TS + j * 0.012, TS + j * 0.012 + 0.28)) : 0;
+          el.style.transform = "translateY(" + ((1 - e) * 115 - s * 125).toFixed(2) + "%)";
+          el.style.opacity = t >= t0 ? F.part(t, t0, t0 + 0.08) : 0;
+        });
+      }
+    } else if (MODE === "remplissage") {
+      var a = F.part(t, 0, 0.25 * CAD), niveau = p2es(F.part(t, 0.3 * CAD, 1.3 * CAD));
+      contour.style.opacity = a;
+      contour.style.transform = "scale(" + (0.96 + 0.04 * p2(a)).toFixed(4) + ")";
+      plein.style.clipPath = "inset(" + ((1 - niveau) * 100).toFixed(3) + "% -10% -10% -10%)";
+      contour.style.clipPath = "inset(-10% -10% " + (niveau * 100).toFixed(3) + "% -10%)";   // le contour ne reste qu'au-dessus de la couleur
+      var h = contour.offsetHeight;
+      bord.style.top = ((1 - niveau) * h).toFixed(1) + "px";
+      bord.style.opacity = niveau > 0 && niveau < 1 ? Math.min(1, niveau * 12, (1 - niveau) * 12) : 0;
+    } else if (MODE === "elastique") {
+      D.lignes.forEach(function (L) {
+        var n = L.lettres.length, mil = (n - 1) / 2, portee = n * 0.28 + 0.8;
+        L.lettres.forEach(function (l, j) {
+          var d = Math.abs(j - mil), w = Math.exp(-(d / portee) * (d / portee));
+          var tau = t - 0.3 * CAD - d * 0.022 * CAD, s = 0;
+          if (tau > 0) s = tau < 0.22 * CAD ? p2(tau / (0.22 * CAD)) : 1 - elas((tau - 0.22 * CAD) / (1.0 * CAD));
+          var sy = 1 + 0.9 * w * s, sx = 1 - 0.24 * w * s, ta = d * 0.025 * CAD;
+          l.el.style.opacity = F.part(t, ta, ta + 0.12);
+          l.el.style.transform = "scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
+          var m = -(1 - sx) * (l.w || 0) / 2;                  // les lettres se resserrent : la ligne reste d'un bloc
+          l.el.style.marginLeft = l.el.style.marginRight = m.toFixed(2) + "px";
+        });
+      });
+    } else if (MODE === "decodage") {
+      var n = D.lettres.length, DD = 1.5 * CAD, cran = Math.floor(t * 18);
+      bloc.style.opacity = F.part(t, 0, 0.12) * (1 - tout);
+      D.lettres.forEach(function (l, j) {
+        if (l.blanc) return;
+        var r = (0.3 + 0.7 * (n > 1 ? j / (n - 1) : 1)) * DD;
+        if (t >= r) {
+          if (l.el.textContent !== l.car) l.el.textContent = l.car;
+          l.el.style.color = "";
+          l.el.style.transform = "scale(" + (1 + 0.14 * (1 - p2(F.part(t, r, r + 0.14)))).toFixed(4) + ")";
+        } else {
+          var c = (JEU !== JEUX.binaire && /[0-9]/.test(l.car)) ? JEUX.chiffres : JEU;   // un chiffre défile parmi les chiffres
+          var x = c.charAt(Math.floor(hasard(j, cran) * c.length) % c.length);
+          if (l.el.textContent !== x) l.el.textContent = x;
+          var serre = (LARGEURS[x] && l.w && LARGEURS[x] > l.w) ? l.w / LARGEURS[x] : 1;
+          l.el.style.color = C.accent; l.el.style.transform = "scaleX(" + serre.toFixed(4) + ")";
+        }
+      });
+    } else {                                                   // surlignage
+      D.mots.forEach(function (m, j) {
+        var t0 = j * 0.05 * CAD, e = p2(F.part(t, t0, t0 + 0.5 * CAD));
+        m.el.style.opacity = F.part(t, t0, t0 + 0.2 * CAD);
+        m.el.style.transform = "translateY(" + ((1 - e) * 24).toFixed(2) + "px)";
+      });
+      groupes.forEach(function (g, gi) {
+        var premier = D.mots.indexOf(g[0]), tg = Math.max(0.5 * CAD + gi * 0.3 * CAD, premier * 0.05 * CAD + 0.3 * CAD);
+        g.forEach(function (m, j) {
+          var e = p2(F.part(t, tg + j * 0.07, tg + j * 0.07 + 0.3 * CAD));
+          m.boite.style.transform = "scaleX(" + e.toFixed(4) + ")";
+          // le bord droit de la boîte, en pour cent de la largeur du mot : le texte est à l'encre dessus, au blanc après
+          var w = m.el.offsetWidth || 1, marge = 0.13 * parseFloat(getComputedStyle(m.el).fontSize);
+          var x = F.borne((-marge + e * (w + 2 * marge)) / w * 100, 0, 100).toFixed(2);
+          m.tx.style.backgroundImage = "linear-gradient(90deg," + C.encre + " 0," + C.encre + " " + x + "%," + C.texte + " " + x + "%," + C.texte + " 100%)";
+        });
+      });
+    }
+    if (sous) {
+      var es = p2(F.part(t, T_SOUS, T_SOUS + 0.5 * CAD)), ss = (MODE === "masque" && TS >= 0) ? p2e(F.part(t, TS, TS + 0.28)) : 0;
+      sousInt.style.transform = "translateY(" + ((1 - es) * 115 - ss * 125).toFixed(2) + "%)";
+      sousInt.style.opacity = t >= T_SOUS ? 1 : 0;
+    }
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["texte"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>
