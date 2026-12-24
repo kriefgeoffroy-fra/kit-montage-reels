@@ -11,6 +11,7 @@ import scipy.signal as sg
 from scipy.interpolate import CubicSpline
 
 MODELE = os.path.expanduser("~/models/denoise/dpdfnet2_48khz_hr.onnx")
+SECOND = os.path.expanduser("~/models/denoise/gtcrn_simple.onnx")            # GTCRN : 0,5 Mo, 16 kHz, ne sert qu'à réécouter un mot rendu
 _dn = {}
 
 
@@ -29,13 +30,19 @@ def ecrire(p, x, sr=48000):
         w.writeframes((np.clip(x, -1, 1) * 32767.0).astype(np.int16).tobytes())
 
 
+def modele(chemin, octets):
+    """modèle pris une fois sur le dépôt de sherpa-onnx"""
+    if not (os.path.exists(chemin) and os.path.getsize(chemin) > octets):
+        os.makedirs(os.path.dirname(chemin), exist_ok=True)
+        subprocess.run(["curl", "-sSL", "-A", "Mozilla/5.0", "-o", chemin,
+                        "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/" + os.path.basename(chemin)], check=True)
+    return chemin
+
+
 def debruiter(mono, sr=48000, limite_db=0.0):
     """limite_db = 0 : débruitage complet ; sinon l'atténuation du bruit est plafonnée à cette valeur."""
     import sherpa_onnx
-    if not (os.path.exists(MODELE) and os.path.getsize(MODELE) > 1e6):       # modèle pris une fois sur le dépôt de sherpa-onnx
-        os.makedirs(os.path.dirname(MODELE), exist_ok=True)
-        subprocess.run(["curl", "-sSL", "-A", "Mozilla/5.0", "-o", MODELE,
-                        "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2_48khz_hr.onnx"], check=True)
+    modele(MODELE, 1e6)
     if limite_db not in _dn:
         mc = sherpa_onnx.OfflineSpeechDenoiserModelConfig(
             dpdfnet=sherpa_onnx.OfflineSpeechDenoiserDpdfNetModelConfig(model=MODELE, attenuation_limit_db=limite_db))
@@ -94,11 +101,75 @@ def filtre_timbre(ecart, part, sr, taps=4097):
     return h, dict(zip(fcs.tolist(), np.round(g, 1).tolist()))
 
 
-def rendre_la_voix(y, z, sr):
+def second_debruiteur(mono, sr=48000):
+    """GTCRN, à 16 kHz : il se trompe sur d'autres voyelles que DPDFNet. Ne sert que sous 4 kHz."""
+    import sherpa_onnx
+    if "second" not in _dn:
+        mc = sherpa_onnx.OfflineSpeechDenoiserModelConfig(gtcrn=sherpa_onnx.OfflineSpeechDenoiserGtcrnModelConfig(model=modele(SECOND, 4e5))); mc.num_threads = 2
+        _dn["second"] = sherpa_onnx.OfflineSpeechDenoiser(sherpa_onnx.OfflineSpeechDenoiserConfig(model=mc))
+    o = _dn["second"](np.ascontiguousarray(sg.resample_poly(mono, 16000, sr).astype(np.float32)), 16000)
+    y = sg.resample_poly(np.asarray(o.samples, np.float32), sr, 16000); return np.pad(y, (0, max(0, len(mono) - len(y))))[:len(mono)].astype(np.float32)
+
+
+ALLURES = (1.2, 1.35, 1.65, 1.8, 2.0, 2.25)
+
+
+def reecouter(z, sr, passages, marge=6.0):
+    """Un mot rendu tel quel revient avec le bruit du lieu, qui n'est plus nulle part ailleurs : on entend un bruit derrière la voix, le temps
+    du mot. Accélérée, la même voyelle n'est plus prise pour un ronflement : le débruiteur réécoute chaque passage aux allures de ALLURES,
+    GTCRN à l'allure normale, et chaque écoute donne un masque par fréquence. On garde le masque, ou l'union de deux, qui baisse le plus le
+    bruit entre les harmoniques sans creuser la voix (0,7 dB sur le passage, 2 dB sur 20 ms). Rien d'assez bon : le passage reste tel quel.
+    Renvoie (z corrigé, [(début, fin, bruit en moins en dB, voix en moins en dB)])."""
+    N, H, M = 2048, 512, 4096; W = np.hanning(N + 1)[:-1]; w4 = np.hanning(M); f = np.fft.rfftfreq(N, 1 / sr); f4 = np.fft.rfftfreq(M, 1 / sr); bp = sg.butter(4, [100, 4000], btype="band", fs=sr, output="sos")
+    stft = lambda x: np.array([np.fft.rfft(x[i:i + N] * W) for i in range(0, len(x) - N + 1, H)])
+
+    def istft(S, n):
+        y, w = np.zeros(n + N), np.zeros(n + N)
+        for i, s in enumerate(S): y[i * H:i * H + N] += np.fft.irfft(s) * W; w[i * H:i * H + N] += W ** 2
+        return (y / np.maximum(w, 1e-3))[:n]
+
+    def lisser(G):                                                                                                   # sur le temps, puis sur la fréquence
+        G = np.pad(G, ((1, 1), (1, 1)), "edge"); G = 0.2 * G[:-2] + 0.6 * G[1:-1] + 0.2 * G[2:]; return 0.25 * G[:, :-2] + 0.5 * G[:, 1:-1] + 0.25 * G[:, 2:]
+
+    def accelere(x, k):
+        q = int(round(k * 20)); y = debruiter(sg.resample_poly(x, 20, q).astype(np.float32), sr, 0.0); return np.pad(sg.resample_poly(y, q, 20), (0, len(x)))[:len(x)]
+
+    def mesures(x):                                                                                                  # niveau de la voix, niveau par 20 ms, bruit entre les harmoniques (grave, médium)
+        b = sg.sosfiltfilt(bp, x); t = sr // 50; k = len(b) // t; S = np.array([np.abs(np.fft.rfft(x[i:i + M] * w4)) for i in range(0, max(1, len(x) - M + 1), H)]); S = 20 * np.log10(S / (M / 4) + 1e-7)
+        creux = [np.median(np.percentile(S[:, (f4 >= u) & (f4 < v)], 15, axis=1)) for u, v in ((300, 1500), (1500, 4000))]
+        return 10 * np.log10((b ** 2).mean() + 1e-12), 10 * np.log10((b[:k * t].reshape(k, t) ** 2).mean(1) + 1e-12), 0.6 * creux[0] + 0.4 * creux[1]
+
+    P = []
+    for a, b in sorted(passages):                                                                                    # deux passages voisins n'en font qu'un : le bruit ne va pas et vient entre deux mots
+        if P and a - P[-1][1] < 0.12: P[-1][1] = max(b, P[-1][1])
+        else: P.append([a, b])
+    z = np.array(z, np.float64); src = z.copy(); L = []; bloc = (0, 0); ecoutes = []
+    for n, (a, b) in enumerate(P):
+        i, j = max(N, int((a - 0.05) * sr)), min(len(z) - N, int((b + 0.05) * sr))
+        if j - i < M: i = max(N, min(i, len(z) - N - M)); j = min(len(z) - N, i + M)
+        if j + N > bloc[1]:                                                                                          # les passages proches se réécoutent d'un seul tenant : le débruiteur a besoin d'entendre le lieu autour
+            m = n
+            while m + 1 < len(P) and P[m + 1][0] - P[m][1] < 2 * marge: m += 1
+            bloc = max(0, i - int(marge * sr)), min(len(z), max(j + N, int((P[m][1] + marge) * sr))); x = src[bloc[0]:bloc[1]].astype(np.float32)
+            ecoutes = [second_debruiteur(x, sr)] + [accelere(x, k) for k in ALLURES]
+        u, v = i - N - bloc[0], j + N - bloc[0]
+        X = stft(src[i - N:j + N]); A = np.abs(X) + 1e-9; K = [np.minimum(1, np.abs(stft(c[u:v])) / A) for c in ecoutes]
+        v0, t0, b0 = mesures(src[i:j]); fort = t0 > v0 - 8; mieux = (1.0, None, 0.0, 0.0)                                # moins d'un décibel de gagné : ne rien toucher
+        for p in range(len(K)):
+            for q in range(p, len(K)):
+                G = np.maximum(lisser(np.maximum(K[p], K[q])), 10 ** (-14 / 20)); G[:, (f > 4200) | (f < 60)] = 1
+                y = istft(X * G, j - i + 2 * N)[N:N + j - i]; v1, t1, b1 = mesures(y); note = b0 - b1 - 6 * max(0, v0 - v1 - 0.7) - 3 * max(0, float(np.max((t0 - t1)[fort])) - 2.0)
+                if note > mieux[0]: mieux = (note, y, b0 - b1, v0 - v1)
+        if mieux[1] is not None: z[i:j] = mieux[1]
+        L.append((a, b, float(mieux[2]), float(mieux[3])))
+    return z, L
+
+
+def rendre_la_voix(y, z, sr, reecoute=True):
     """Le débruiteur prend une voyelle tenue (un « euh » qui dure, une fin de mot qui traîne) pour un ronflement et l'efface : la voix
     baisse d'un coup, une ou deux secondes. Là où le son d'origine z (même timbre) est voisé, bien au-dessus du bruit du lieu, et que y l'a baissé de plus de 4 dB,
-    on reprend z sous 4 kHz, avec des fondus de 30 ms (au-dessus, y reste : la voyelle n'y est plus, le souffle si). Renvoie
-    (son, [(début, fin, baisse en dB)])."""
+    on reprend z sous 4 kHz, avec des fondus de 30 ms (au-dessus, y reste : la voyelle n'y est plus, le souffle si), une fois réécouté sans le
+    bruit du lieu (reecouter). Renvoie (son, [(début, fin, baisse en dB)], [(début, fin, bruit en moins, voix en moins)])."""
     h, f = int(0.010 * sr), int(0.040 * sr); k = (len(z) - f) // h; q = 6                                            # voisement calculé à 8 kHz
     bz, by = (sg.sosfiltfilt(sg.butter(4, [100, 4000], btype="band", fs=sr, output="sos"), v) for v in (z, y))
     niv = lambda v: 10 * np.log10(np.convolve(v * v, np.ones(f) / f, "valid")[::h][:k] + 1e-12)
@@ -114,7 +185,8 @@ def rendre_la_voix(y, z, sr):
         if voise[i0:i1].sum() < 8: continue                                                                          # moins de 80 ms effacés : rien à rendre
         a, b = max(0, i0 * h - r // 2), min(len(z), i1 * h + f + r // 2); u = np.ones(b - a); u[:r] = rampe[:len(u[:r])]; u[-r:] = np.minimum(u[-r:], rampe[::-1][-len(u[-r:]):]); g[a:b] = np.maximum(g[a:b], u)
         L.append((a / sr, b / sr, float(np.mean((Lz - Ly)[i0:i1][voise[i0:i1]]))))
-    return y + g * sg.sosfiltfilt(sg.butter(4, 4000, btype="low", fs=sr, output="sos"), z - y), L
+    z, R = reecouter(z, sr, [(a, b) for a, b, _ in L]) if reecoute and L else (z, [])
+    return y + g * sg.sosfiltfilt(sg.butter(4, 4000, btype="low", fs=sr, output="sos"), z - y), L, R
 
 
 def voix_dans(clip, t0, t1):
@@ -140,7 +212,7 @@ if __name__ == "__main__":
         y = sg.sosfiltfilt(sg.butter(2, 80, btype="high", fs=sr, output="sos"), y)
         y = sg.fftconvolve(y, h, mode="same")
         z = sg.fftconvolve(sg.sosfiltfilt(sg.butter(2, 80, btype="high", fs=sr, output="sos"), m), h, mode="same")       # le son d'origine, au même timbre
-        y, rendus = rendre_la_voix(y, z, sr)
+        y, rendus, reecoutes = rendre_la_voix(y, z, sr)
         pk = float(np.abs(y).max())
         if pk > 0.98: y = y * (0.98 / pk)
         ecrire(f"{TRAVAIL}/c{clip}/audio48k_net.wav", np.stack([y, y], 1), sr)
@@ -150,3 +222,5 @@ if __name__ == "__main__":
         print("   correction de timbre (dB) :", json.dumps(gains))
         json.dump([[round(a, 3), round(b, 3), round(d, 1)] for a, b, d in rendus], open(f"{TRAVAIL}/c{clip}/voix_rendue.json", "w"))
         print(f"   voix rendue là où le débruiteur l'effaçait : {len(rendus)} passages, {sum(b - a for a, b, d in rendus):.1f} s (c{clip}/voix_rendue.json)")
+        for a, b, d, v in reecoutes:
+            print("   %7.2f - %7.2f s : %s" % (a, b, "réécouté, bruit du lieu baissé de %.0f dB (voix : %.1f dB)" % (d, -v) if d else "À ÉCOUTER : rendu avec le bruit du lieu, aucune réécoute ne l'enlève sans abîmer la voix"))

@@ -13,7 +13,8 @@ pas entendre, et fabrique des bruitages en code.
                                                    classe des sons à l'écoute (un rôle de depot-sons, par exemple)
   python3 oreilles.py ecouter FICHIER [--debut S] [--fin S]   ce qu'earshot entend dans un son ou une vidéo
   python3 oreilles.py synchro VIDEO [--journal J] [--repere T:FICHIER[:ANCRE[:FIN]]] [--tolerance 0.04] [--sans-ecoute]
-                                                   chaque bruitage à moins de 40 ms de l'image, sinon code 1
+                                                   chaque bruitage à moins de 40 ms de l'image, sinon code 1 ; signale
+                                                   aussi un bruitage qui dure sous une voix
   python3 oreilles.py earshot ARGUMENTS...         earshot lui-même, avec les réglages du kit
 
 Le journal des bruitages. kit/build.py, serie/build_serie.py, serie/mixage.py, hyperframes/poser.py et
@@ -25,7 +26,9 @@ l'extrait du fichier, "role", "gain", "etape"}. Une étape qui part d'une vidéo
 synchro retrouve chaque son dans la vidéo finie par corrélation avec son fichier, à la milliseconde près, même sous la
 voix ou la musique. Il donne l'écart à l'image, la netteté de la corrélation (sous 0,15 : son introuvable, couvert ou
 absent) et l'émergence du son sur le reste du mélange. Avec l'écoute installée, earshot timeline dit en plus s'il entend
-le son comme un événement, et à combien de dB au-dessus du fond. Le contrôle compare au plan : un repère juste dans le
+le son comme un événement, et à combien de dB au-dessus du fond. Un bruitage qui passe plus de 0,6 s sous une voix, à moins
+de 14 dB d'elle, est signalé à part : l'oreille n'entend plus un effet, elle entend un bruit derrière la personne. Le
+raccourcir ou le baisser, sauf s'il est voulu (un jingle, une foule). Le contrôle compare au plan : un repère juste dans le
 plan et faux à l'image (un instant mal mesuré sur le calque) ne se voit qu'en regardant l'image.
 Besoin : ffmpeg, numpy, scipy (installé avec earshot), gh pour installer l'écoute."""
 import argparse
@@ -436,6 +439,41 @@ def mesurer(y, cretes, delta, rep, son, rayon, tolerance=TOLERANCE):
             "impact_ms": round((impact - ancre) * 1000, 1)}
 
 
+def sous_la_voix(y, delta, rep, son, ecart_ms=0.0, marge=14.0, mini=0.6):
+    """(durée, début, fin, dB sous la voix) du plus long passage où le son dure sous une voix, sinon None. Le son est retiré du
+    mélange au niveau où il s'y trouve ; ce qui reste, là où quelqu'un parle, est comparé à lui toutes les 50 ms."""
+    ancre, deb, fin = float(rep.get("ancre") or 0.0), float(rep.get("debut") or 0.0), rep.get("fin")
+    s = son[int(round(deb * SR)): int(round(float(fin) * SR)) if fin else None]
+    j = int(round((float(rep["t"]) - ancre + ecart_ms / 1000 - delta) * SR))
+    s = s[max(0, -j):]; j = max(0, j); s = s[:max(0, len(y) - j)]
+    p = SR // 20
+    if len(s) < mini * SR:
+        return None
+    m, n = 10 * p, len(s) // p                                          # une demi-seconde de mélange de chaque côté, pour juger la voix au bord du son
+    x = np.concatenate([np.zeros(max(0, m - j)), y[max(0, j - m): j + n * p + m]]); x = np.concatenate([x, np.zeros((n + 20) * p - len(x))])
+    x[m:m + n * p] -= float(x[m:m + n * p] @ s[:n * p]) / float(s[:n * p] @ s[:n * p] + 1e-20) * s[:n * p]
+    a = float(y[j:j + n * p] @ s[:n * p]) / float(s[:n * p] @ s[:n * p] + 1e-20)
+    puissance = lambda z: (z[:len(z) // p * p].reshape(-1, p) ** 2).mean(1) + 1e-12
+    reste, bruit, tout = puissance(x), puissance(a * s[:n * p]), 10 * np.log10(puissance(y))
+    seuil = np.percentile(tout[tout > -60], 60) - 14 if (tout > -60).any() else 0
+    parle = np.convolve(10 * np.log10(reste) > seuil, np.ones(9), "same")[10:10 + n] > 0
+    voix = np.convolve(reste, np.ones(21) / 21, "same")[10:10 + n]       # la voix, moyennée sur une seconde
+    sous = parle & (10 * np.log10(bruit) > 10 * np.log10(voix) - marge)
+    pire, i = None, 0
+    while i < n:
+        k = i
+        while k < n and sous[k:k + 3].any():                             # un creux de 0,1 s ne coupe pas le passage
+            k += 1
+        if (k - i) * 0.05 > mini and (pire is None or k - i > pire[1] - pire[0]):
+            pire = (i, k)
+        i = max(k, i + 1)
+    if pire is None:
+        return None
+    i, k = pire
+    return ((k - i) * 0.05, j / SR + delta + i * 0.05, j / SR + delta + k * 0.05,
+            float(10 * np.log10(voix[i:k].mean() / bruit[i:k].mean())))
+
+
 def ecoute_timeline(video, reps):
     """earshot timeline sur la vidéo, repères en guise de cues : {indice du repère: élément de sync}"""
     with tempfile.TemporaryDirectory() as tmp:
@@ -494,6 +532,8 @@ def synchro(video, journal=None, reperes_main=(), tolerance=TOLERANCE, sans_ecou
                 ligne["etat"] = "impact décalé"
             else:
                 ligne["etat"] = "calé"
+            if ligne["correlation"] >= CORRELATION_MIN:
+                ligne["sous_la_voix"] = sous_la_voix(y, delta, rep, sons[f], ligne["ecart_ms"])
         lignes.append(ligne)
     if not sans_ecoute and module_ok("torch", "transformers") and modeles_ok():
         for i, it in ecoute_timeline(video, reps).items():
@@ -531,6 +571,12 @@ def synchro(video, journal=None, reperes_main=(), tolerance=TOLERANCE, sans_ecou
             f"{ln['t']:.3f} s {ln.get('role') or ln['fichier']} : {ln.get('etat')}{precision(ln)}" for ln in a_corriger))
     else:
         print(f"Résultat : les {calés} bruitages sont calés à moins de {tolerance * 1000:.0f} ms de l'image.")
+    for ln in lignes:
+        if ln.get("sous_la_voix"):
+            d, t0, t1, db = ln["sous_la_voix"]
+            print(f"À écouter : {ln['fichier']} dure {d:.1f} s sous une voix, de {t0:.2f} à {t1:.2f} s, "
+                  + (f"{db:.0f} dB sous elle" if db >= 0.5 else "aussi fort qu'elle")
+                  + ". On l'entend comme un bruit derrière la personne : le raccourcir ou le baisser, sauf s'il est voulu.")
     if rapport:
         json.dump({"video": os.path.basename(video), "journal": os.path.basename(chemin), "tolerance_ms": tolerance * 1000,
                    "reperes": lignes}, open(rapport, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

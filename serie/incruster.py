@@ -2,6 +2,7 @@
 trois minutes. Un seul encodage de l'image et du son ; la barre de progression est redessinée d'un bout à l'autre.
 
   python3 serie/incruster.py plan.json            [--essai 12.0:20.0 : seulement ce passage de la sortie, pour regarder]
+                                                  [--image RENDU.mp4 : l'image de ce rendu, telle quelle ; seul le son est refait]
 
 {"source": "episode.mp4", "sortie": "Episode.mp4", "crf": 19,
  "charte": {...}, "retirer": [[31.2, 33.0], [80.5, 82.1]],
@@ -13,6 +14,7 @@ niveau du son de part et d'autre avant. L'action se prend dans l'image montée s
 gravés se rejouent avec elle. « barre » : la barre du haut, son dernier instant dans la source ; sans cette clé, l'image
 n'est pas touchée. Le son de la source est repris tel quel, sans nouvelle mise à niveau : il est déjà à -14 LUFS ; celui de la
 palette se règle par « gain_action », sa crête est retenue à 0,84. Le journal des bruitages ne porte que ceux de la palette.
+« son » : une piste corrigée (wav) à la place du son de la source, de la même durée.
 Préalable : bash hyperframes/preparer.sh."""
 import argparse
 import json
@@ -53,6 +55,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("plan")
     p.add_argument("--essai", help="DEBUT:FIN de la sortie, en secondes : un extrait seulement")
+    p.add_argument("--image", help="un rendu déjà fait avec le même plan : son image est recopiée, seul le son est refait")
     o = p.parse_args()
     base = os.path.dirname(os.path.abspath(o.plan))
     plan = json.load(open(o.plan, encoding="utf-8"))
@@ -110,8 +113,8 @@ def main():
 
     # le son : la source par morceaux, les blocs entre eux
     morceaux, debut = [], None
-    if a_du_son:
-        x = E.lire_son(source)
+    if a_du_son or plan.get("son"):
+        x = E.lire_son(chemin(plan["son"]) if plan.get("son") else source)
         x = np.vstack([x, np.zeros((max(0, n_src * PAR_IMAGE - len(x)), 2), np.float32)])
     else:
         x = np.zeros((n_src * PAR_IMAGE, 2), np.float32)
@@ -133,41 +136,48 @@ def main():
         d0, d1 = [int(round(float(v) * FPS)) for v in o.essai.split(":")]
         d1 = min(d1, len(ordre))
         sortie = os.path.splitext(sortie)[0] + "_essai.mp4"
-    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", source, "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24",
-                            "-f", "rawvideo", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
-    video = os.path.join(travail, "video.mp4")
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
-                            "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "fast",
-                            "-crf", str(plan.get("crf", 19)), "-profile:v", "high", "-color_primaries", "bt709", "-color_trc", "bt709",
-                            "-colorspace", "bt709", video], stdin=subprocess.PIPE)
-    lu, img = -1, None
-    for i, (b, n) in enumerate(ordre[:d1]):
-        cible = n if b is None else min(b, n_src - 1)
-        while lu < cible:                                     # (les images retirées se lisent aussi, sans s'écrire)
-            brut = dec.stdout.read(W * H * 3)
-            if len(brut) < W * H * 3:
-                sys.exit("la source s'arrête à l'image %d" % lu)
-            img = np.frombuffer(brut, np.uint8).reshape(H, W, 3)
-            lu += 1
-        if i < d0:
-            continue
-        if b is None:
-            f = img.copy()
-            for t, (e, nb, _, _) in blocs.items():            # le volet déborde de quelques images sur le plan qui suit
-                if t <= n < t + 6 and nb + n - t < len(e["_palette"].dessus):
-                    f = E.poser_palette(f.astype(np.float32), e, nb + n - t)
-        else:
-            f = E.poser_palette(img.astype(np.float32), blocs[b][0], n)
-        f = np.clip(f + 0.5, 0, 255).astype(np.uint8) if f.dtype != np.uint8 else f
-        if barre:
-            f = peindre(f, i, n if b is None else None)
-        enc.stdin.write(f.tobytes())
-        if i % 300 == 0:
-            print("  image %d / %d" % (i, d1), flush=True)
-    enc.stdin.close()
-    enc.wait()
-    dec.kill()                                                # (un essai s'arrête avant la fin de la source)
-    dec.wait()
+    if o.image:
+        video = o.image
+        n = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-count_packets", "-show_entries", "stream=nb_read_packets",
+                                "-of", "csv=p=0", video], capture_output=True, text=True).stdout.strip().strip(",") or 0)
+        if n != d1 - d0:
+            sys.exit("%s a %d images, le plan en donne %d : ce n'est pas le même montage" % (video, n, d1 - d0))
+    else:
+        dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", source, "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24",
+                                "-f", "rawvideo", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
+        video = os.path.join(travail, "video.mp4")
+        enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
+                                "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "fast",
+                                "-crf", str(plan.get("crf", 19)), "-profile:v", "high", "-color_primaries", "bt709", "-color_trc", "bt709",
+                                "-colorspace", "bt709", video], stdin=subprocess.PIPE)
+        lu, img = -1, None
+        for i, (b, n) in enumerate(ordre[:d1]):
+            cible = n if b is None else min(b, n_src - 1)
+            while lu < cible:                                     # (les images retirées se lisent aussi, sans s'écrire)
+                brut = dec.stdout.read(W * H * 3)
+                if len(brut) < W * H * 3:
+                    sys.exit("la source s'arrête à l'image %d" % lu)
+                img = np.frombuffer(brut, np.uint8).reshape(H, W, 3)
+                lu += 1
+            if i < d0:
+                continue
+            if b is None:
+                f = img.copy()
+                for t, (e, nb, _, _) in blocs.items():            # le volet déborde de quelques images sur le plan qui suit
+                    if t <= n < t + 6 and nb + n - t < len(e["_palette"].dessus):
+                        f = E.poser_palette(f.astype(np.float32), e, nb + n - t)
+            else:
+                f = E.poser_palette(img.astype(np.float32), blocs[b][0], n)
+            f = np.clip(f + 0.5, 0, 255).astype(np.uint8) if f.dtype != np.uint8 else f
+            if barre:
+                f = peindre(f, i, n if b is None else None)
+            enc.stdin.write(f.tobytes())
+            if i % 300 == 0:
+                print("  image %d / %d" % (i, d1), flush=True)
+        enc.stdin.close()
+        enc.wait()
+        dec.kill()                                                # (un essai s'arrête avant la fin de la source)
+        dec.wait()
     wav = os.path.join(travail, "son.wav")
     with wave.open(wav, "wb") as g:
         g.setnchannels(2)

@@ -18,6 +18,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | Whisper turbo (OpenAI), en option | transcription de relecture | MIT | github.com/openai/whisper |
 | u2net_human_seg, publié avec rembg | détourage des personnes | rembg : MIT ; U-2-Net : Apache 2.0 | github.com/danielgatis/rembg |
 | DPDFNet (Ceva) | voix nette dans un lieu bruyant | Apache 2.0 | github.com/ceva-ip/DPDFNet |
+| GTCRN | réécoute des mots que le premier débruiteur efface | MIT | github.com/Xiaobin-Rong/gtcrn |
 | Robust Video Matting, en option | détourage vidéo quand il y a du monde, suivi d'un joueur pour la palette télé | GPL-3.0 | github.com/PeterL1n/RobustVideoMatting |
 | Police Inter | habillage des prises de parole, sept effets | SIL Open Font License 1.1 | github.com/rsms/inter |
 | Police Caveat (paquet npm @fontsource/caveat) | écriture à la main des annotations (hyperframes) | SIL Open Font License 1.1 | github.com/googlefonts/caveat |
