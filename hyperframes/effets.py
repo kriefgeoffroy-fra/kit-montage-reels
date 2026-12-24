@@ -78,7 +78,7 @@ def dossier_sons():
 def image_a(video, t):
     """Une image de la vidéo à l'instant t, en RGB 1080 x 1920."""
     r = subprocess.run(["ffmpeg", "-v", "error", "-ss", "%.3f" % t, "-i", video, "-frames:v", "1",
-                        "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24" % (W, H, W, H),
+                        "-vf", "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24" % (W, H, W, H),
                         "-f", "rawvideo", "-"], capture_output=True, check=True)
     return np.frombuffer(r.stdout[:W * H * 3], np.uint8).reshape(H, W, 3)
 
@@ -247,7 +247,7 @@ class Media:
             self.fixe = np.frombuffer(r.stdout[:W * H * 3], np.uint8).reshape(H, W, 3).astype(np.float32)
         else:
             self.proc = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", "%.3f" % debut, "-i", chemin, "-vf",
-                                          filtre + ",fps=%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24" % FPS,
+                                          filtre + ",fps=%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24" % FPS,
                                           "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
 
     def image(self, i):
@@ -774,7 +774,7 @@ def main():
         return min(n_src - 1, o - sum(g1 - g0 for (g0, g1, _, e) in gels if g1 <= o and id(e) in ajoutent)), None
 
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", source, "-vf",
-                            "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,fps=%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24" % (W, H, W, H, FPS),
+                            "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,fps=%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24" % (W, H, W, H, FPS),
                             "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     video_tmp = os.path.join(travail, "video.mp4")
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",

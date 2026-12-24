@@ -73,7 +73,7 @@ Mesurer : depuis décembre 2025, Instagram donne pour chaque reel la part des vu
 - Les mots d'un passage coupé sortent des sous-titres. Le premier mot d'une reprise reste, même s'il tombe dans la coupe : la transcription le place souvent 0,1 à 0,5 s trop tôt. Il peut donc s'allumer un peu avant la voix.
 - Un snap zoom agrandit toute l'image : posé sur la vidéo finie, il grossit aussi les sous-titres et la barre de progression. Le poser sur base.mp4, après cut.py et avant build.py, puis reprendre ses bruitages dans la clé sfx du plan.
 - Par défaut, le bandeau se pose à y = 1470, sous la limite de la zone sûre d'un reel : pour Instagram, le remonter avec la quatrième valeur de lower_thirds.
-- Lire ou écrire des images avec ffmpeg hors des scripts : préciser la matrice bt709 dans les deux sens, sinon les couleurs du morceau se décalent.
+- Lire ou écrire des images avec ffmpeg hors des scripts : préciser la matrice bt709 dans les deux sens, sinon les couleurs du morceau se décalent, et les options de lecture données dans serie/LISEZ-MOI.md (Pièges), sinon l'image s'assombrit d'un niveau à chaque passage.
 - Un encodeur peut rendre plus lourd que prévu (22 Mb/s à CRF 18 sur certaines machines) : au-delà de 2 min 30, passer à CRF 20 si un outil de transfert limite la taille des fichiers.
 - Pour retirer la signature de x264 du flux au dernier passage : `-c copy -bsf:v filter_units=remove_types=6`.
 - Une entrée ouverte avec `-ss X -t D` rend un son AAC plus court d'environ 45 ms (deux trames) : dans une concaténation, tout ce qui suit arrive trop tôt. Ouvrir le son sans `-t` et le couper avec `atrim` dans le graphe.
