@@ -110,6 +110,17 @@ assemble.py garde chaque morceau d'image converti dans pieces/. On fabrique ses 
 - Un rush d'ambiance se relit à la machine avant de servir de nappe (`python3 serie/tw.py RUSH t0 t1`) : une voix inconnue sous l'interview s'entend tout de suite.
 - Une nappe bouclée s'entend comme une boucle dans les moments calmes, et elle sonne faux sous un plan tourné ailleurs. Prendre un extrait long, garder la nappe basse et l'arrêter avant un tel plan. Et avant tout, se demander s'il en faut une : une nappe de souffle s'entend comme une ventilation (plus haut).
 
+## Poser une palette dans une vidéo finie
+
+`python3 serie/incruster.py plan.json` pose une palette télé (hyperframes/LISEZ-MOI.md, "La palette télé") dans une vidéo déjà finie, sans refaire l'épisode. Le format du plan est en tête du script.
+
+- Il faut deux fichiers : la vidéo finie, et l'image montée sans habillage (ep/source_edit.mov), qui sert à rejouer l'action. Rejouer l'action depuis la vidéo finie rejouerait aussi les sous-titres et les pastilles.
+- Une palette ajoute une dizaine de secondes. YouTube et Instagram traitent autrement une vidéo de plus de trois minutes : `retirer` donne les passages qui sautent pour lui faire de la place.
+- Une coupe se cherche dans la vidéo finie, image par image : entre deux plans, entre deux mots, et jamais là où un titre ou une pastille est encore à l'écran.
+- `barre` redessine la barre de progression du début à la fin : sa couleur, sa hauteur, et l'instant de l'ancienne vidéo où elle finit. Sans cette clé, l'image n'est pas touchée.
+- Tout le reste vient de la vidéo finie, encodée une fois de plus : partir de la meilleure version, jamais d'une version réencodée pour une plateforme. Le son n'est pas remis à niveau.
+- Regarder d'abord un passage : `--essai 150:172` ne rend que ces secondes de la sortie. Compter une dizaine de minutes de calcul pour trois minutes de vidéo, sur deux cœurs.
+
 ## Zone utile d'Instagram
 
 Sur un reel en 1080 x 1920, Instagram recouvre le bas de l'image (légende, compte, bandeau du son), la droite (boutons) et le haut. Rien d'important sous y = 1440, dans les 230 px de droite (x > 850) ni au-dessus de y = 230. La charte s'y tient :

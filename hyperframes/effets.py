@@ -1,7 +1,8 @@
 """Pose les effets du kit sur une vidéo verticale : navigateur animé, téléphone 3D, titre en éclat de verre,
 orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran ; et, depuis
 le 23 décembre 2026, les animations : texte animé, graphique animé, chiffre ou logo en particules, loupe de verre sur un
-document, transition entre deux plans, écran partagé avant/après.
+document, transition entre deux plans, écran partagé avant/après ; et, depuis le 24, la palette télé (palette.py) : une
+action qui revient, se fige et se commente au marqueur, comme chez les consultants de foot.
 
 Usage : python3 effets.py plan.json            (un exemple complet : effets/exemple.json)
         python3 effets.py plan.json --apercu   (rendu rapide : CRF 26, sans le nettoyage final)
@@ -26,7 +27,8 @@ Le plan (JSON) :
     {"type": "particules", "t": 39.0, "duree": 4.0, "texte": "400", "libelle": "EXEMPLE"},
     {"type": "loupe", "t": 44.0, "duree": 3.6, "image": "document.png", "zones": [{"x": 110, "y": 536, "w": 800, "h": 56}]},
     {"type": "transition", "t": 48.0, "style": "volet"},
-    {"type": "compare", "t": 50.0, "duree": 4.0, "avant": "avant.jpg"}
+    {"type": "compare", "t": 50.0, "duree": 4.0, "avant": "avant.jpg"},
+    {"type": "palette", "t": 58.0, "action": [56.4, 57.9], "suivis": [...], "arrets": [...]}      (voir palette.py)
   ]
 }
 
@@ -34,7 +36,8 @@ Tous les « t » des effets sont des temps de la source. Un arrêt en mode « pa
 sa durée : la vidéo s'allonge d'autant, et tout ce qui suit est décalé tout seul. En mode « voix », l'image se fige
 mais le son continue, puis l'image reprend à l'instant où en est la voix.
 Ce que chaque effet accepte en plus (centre de l'orbite ou du zoom, décor flou sous le navigateur et le téléphone, etc.) :
-LISEZ-MOI.md, « Les sept effets » et « Les animations ». Pour une transition, « t » est l'instant de la coupe. Le
+LISEZ-MOI.md, « Les sept effets », « Les animations » et « La palette télé ». Pour une transition, « t » est l'instant de la
+coupe ; pour une palette, celui où elle s'insère (la vidéo s'allonge d'autant, comme pour un arrêt en pause). Le
 centre du snap zoom et de l'orbite se trouve seul (détection du visage) si le plan ne le donne pas.
 Les bruitages viennent du kit (~/sfx ou le dossier sfx) et chaque son posé entre dans le journal
 NOM.bruitages.json, que lit outils/oreilles.py synchro. Son à -14 LUFS, H.264 CRF 18, fichier nettoyé.
@@ -154,11 +157,17 @@ def rendre(page, variables, duree, sortie, remplacer=None):
     try:
         # rendu détaché : HyperFrames s'arrête sinon quand le terminal qui a lancé le script se ferme
         env["HYPERFRAMES_RENDER_DETACHED"] = "1"
-        r = subprocess.run([HF, "render", "-c", nom, "--variables", json.dumps(variables, ensure_ascii=False), "-o", sortie,
+        # les variables passent par un fichier : le suivi d'une palette dépasse la longueur permise à une ligne de commande
+        vf = os.path.join(CACHE, nom + ".json")
+        with open(vf, "w", encoding="utf-8") as g:
+            json.dump(variables, g, ensure_ascii=False)
+        r = subprocess.run([HF, "render", "-c", nom, "--variables-file", vf, "-o", sortie,
                             "--format", "png-sequence", "--workers", "2", "--strict-variables"],
                            cwd=PROJET, env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, start_new_session=True)
     finally:
         os.remove(os.path.join(PROJET, nom))
+        if os.path.exists(os.path.join(CACHE, nom + ".json")):
+            os.remove(os.path.join(CACHE, nom + ".json"))
     if r.returncode != 0 or not os.path.isdir(sortie):
         sys.stderr.write(r.stdout[-3000:] + r.stderr[-3000:])
         sys.exit("rendu HyperFrames en échec : " + page)
@@ -536,6 +545,10 @@ def preparer(e, k, travail, charte, source, carte):
         sons.append((T, "whoosh", 0.3, 0, 0, None))
         if e.get("fin", "milieu" if av != "source" and ap != "source" else "retour") != "milieu":
             sons.append((T + e.get("t_fin", d - 0.8), "whoosh", 0.26, 0, 0, None))
+    elif typ == "palette":                    # la palette télé : une action revue, figée, commentée au marqueur (palette.py)
+        import palette
+        sons += palette.preparer(e, T, variables, source, sonde(source)[1], rendre, dos)
+        d = e["duree"]
     else:
         sys.exit("effet inconnu : %s" % typ)
     e["duree"] = d
@@ -617,6 +630,21 @@ def arret(img, e, t, annot):
     return out
 
 
+def poser_palette(f, e, i):
+    """L'image i d'une palette : le fond préparé (ou l'image du montage en mode direct), l'anneau sous les joueurs, puis les
+    tracés et les étiquettes. Après le bloc, il ne reste que le volet, posé sur le montage qui reprend."""
+    p = e["_palette"]
+    if i < p.nb:
+        m = None
+        if e.get("mode", "replay") == "direct":
+            m = p.entre(p.rangs[i])[1].astype(np.float32) / 255.0
+        else:
+            f, m = p.fond(i, p.charte)
+        if p.sol is not None and m is not None:
+            f = poser(f, calque(p.sol, i), 1 - m[:, :, None])
+    return poser(f, calque(p.dessus, i))
+
+
 # ------------------------------------------------------------------ son
 def lire_son(f, debut=0.0, fin=None):
     cmd = ["ffmpeg", "-v", "error", "-ss", "%.3f" % debut, "-i", f]
@@ -673,6 +701,10 @@ def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
             out[i0:i0 + m] += x[a0:a0 + m]
             journal.append({"t": round(t, 4), "role": role, "fichier": s["fichier"], "dossier": sons_dir, "ancre": round(ancre, 4),
                             "debut": debut, "fin": fin, "gain": round(g, 3), "etape": ETAPE})
+        if e.get("_piste") is not None:       # le son d'une palette : celui de son action, à l'envers puis au ralenti
+            i0 = int(round(e["_t"] * SR))
+            m = max(0, min(len(e["_piste"]), n - i0))
+            out[i0:i0 + m] += e["_piste"][:m]
     return out[:int(round(duree_sortie * SR))], journal, programme
 
 
@@ -697,10 +729,26 @@ def main():
         for m in e.get("messages", []):
             if m.get("piece"):
                 m["piece"] = chemin(m["piece"])
+        if e["type"] == "palette":
+            import palette
+            if e.get("rush"):
+                e["rush"]["fichier"] = chemin(e["rush"]["fichier"])
+            if palette.direct(e):
+                e["t"] = e["action"][0]
+            else:
+                e.setdefault("t", e["action"][1])
+                e["duree"] = palette.duree(e)
     duree_src, a_du_son = sonde(source)
     n_src = int(round(duree_src * FPS))
     effets = sorted(plan["effets"], key=lambda e: e["t"])
-    pauses = [(e["t"], e["duree"]) for e in effets if e["type"] == "arret" and e.get("mode", "pause") == "pause"]
+    pausent = [e for e in effets if (e["type"] == "arret" and e.get("mode", "pause") == "pause")
+               or (e["type"] == "palette" and e.get("mode", "replay") != "direct")]
+    for e in effets:                        # à l'image près : 3,1667 s au lieu de 3,16666 décalait la suite du montage
+        if e["type"] in ("arret", "palette"):
+            for cle in ("t", "duree"):      # (la durée d'une palette en direct est celle de son action, comptée plus loin)
+                if e.get(cle) is not None:
+                    e[cle] = round(e[cle] * FPS) / float(FPS)
+    pauses, ajoutent = [(e["t"], e["duree"]) for e in pausent], {id(e) for e in pausent}
 
     def carte(t_src):                       # temps de la source -> temps de la sortie
         return t_src + sum(d for (t0, d) in pauses if t0 < t_src - 1e-6)
@@ -716,16 +764,14 @@ def main():
     n_out = int(round(duree_sortie * FPS))
     gels = []                                # (début sortie, fin sortie, image source figée, effet)
     for e in effets:
-        if e["type"] == "arret":
+        if e["type"] == "arret" or (e["type"] == "palette" and e.get("mode", "replay") != "direct"):
             gels.append((int(round(e["_t"] * FPS)), int(round(e["_t"] * FPS)) + int(round(e["duree"] * FPS)), int(round(e["t"] * FPS)), e))
 
     def src_de(o):
         for (g0, g1, fs, e) in gels:
             if g0 <= o < g1:
                 return fs, e
-        t_out = o / FPS
-        decal = sum(d for (t0, d) in pauses if carte(t0) + d <= t_out + 1e-6)
-        return min(n_src - 1, int(round((t_out - decal) * FPS))), None
+        return min(n_src - 1, o - sum(g1 - g0 for (g0, g1, _, e) in gels if g1 <= o and id(e) in ajoutent)), None
 
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", source, "-vf",
                             "scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,fps=%d,scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24" % (W, H, W, H, FPS),
@@ -761,6 +807,8 @@ def main():
                 f = snapzoom(f, e, t)
             elif typ == "arret" and gel is e:
                 f = arret(f, e, t, calque(e["_annot"], i))
+            elif typ == "palette":
+                f = poser_palette(f, e, i)
             elif typ == "orbite" and e.get("_carte"):
                 f = poser(poser(poser(f, calque(e["_arriere"], i)), calque(e["_carte"], i)), calque(e["_avant"], i))
             elif typ == "orbite":

@@ -1,0 +1,18 @@
+{
+ "source": "source.mp4",
+ "sortie": "Sortie_palette.mp4",
+ "charte": {"c_fond": "#15171C", "c_accent": "#3EC6FF", "c_texte": "#FFFFFF", "c_encre": "#15171C", "police": "inter"},
+ "effets": [
+  {"type": "palette", "t": 6.0, "action": [4.0, 5.8], "rembobinage": 0.6, "vitesse": 0.4, "vitesse_fin": 0.6, "nom": "LA PALETTE", "chrono": [4.4, 5.4],
+   "allures": [[5.0, 5.4, 0.25]], "voix": [[5.5, 5.8]],
+   "suivis": [
+    {"nom": "joueur", "clic": [4.1, 300, 1200], "anneau": true, "sauts": [[4.3, 4.7]]},
+    {"nom": "ballon", "points": [[4.4, 360, 700, 40], [4.6, 480, 420], [4.8, 600, 320], [5.0, 700, 360], [5.2, 780, 520, 30]], "courbe": "lancer", "trace": true, "rond": true, "dessous": true}],
+   "arrets": [
+    {"t": 4.4, "duree": 1.6, "titre": "LE GESTE", "note": "Une ligne|ou deux", "sur": "joueur"},
+    {"t": 5.0, "duree": 1.8, "titre": "LA COURBE", "note": "Ce que l'image montre", "sur": "ballon", "decompose": {"sur": "ballon", "nombre": 6},
+     "traits": [{"type": "tirets", "points": [[700, 360], [770, 470], [800, 620]], "couleur": "blanc", "pointe": true}]},
+    {"t": 5.2, "duree": 1.6, "titre": "LA CIBLE", "vers": [820, 640], "vedette": ["ballon", "joueur"],
+     "traits": [{"type": "zone", "x": 820, "y": 640, "rx": 90, "ry": 30}, {"type": "croix", "points": [[820, 640]], "couleur": "alerte"}]}]}
+ ]
+}
