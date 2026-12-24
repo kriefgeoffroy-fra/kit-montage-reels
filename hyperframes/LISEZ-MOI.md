@@ -1,6 +1,6 @@
-# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations
+# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations, palette télé
 
-HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets et six animations à poser sur n'importe quelle vidéo verticale (sections Les sept effets et Les animations).
+HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets, six animations et une palette télé à poser sur n'importe quelle vidéo verticale (sections Les sept effets, Les animations et La palette télé).
 
 Le compteur et le mot qui pope ont d'abord été faits avec Remotion (dossier remotion). Ils sont portés ici à l'identique : mêmes réglages, mêmes fichiers d'épisode, mêmes images à quelques pixels de bord près. Un seul moteur suffit donc pour tous les calques, et celui-ci est sous licence libre, ce que Remotion n'est pas.
 
@@ -142,13 +142,68 @@ Pièges vus en les construisant :
 - Les polices et les images arrivent après la première image : chaque page attend qu'elles soient là avant de mesurer (taille du texte, points du chiffre, place de la loupe).
 - Un aperçu sur un fond d'essai n'a ni voix ni musique. Seuls dans la piste, les bruitages seraient remontés d'une quinzaine de décibels par la mise à -14 LUFS : effets.py voit une source sans son, ou silencieuse, laisse les bruitages à leur niveau de mixage et le dit dans son journal.
 
+## La palette télé
+
+L'analyse d'un match à la télévision, sur une action filmée au téléphone. L'action vient d'être vue en vrai : l'image repart en arrière, façon cassette, puis l'action se rejoue au ralenti et se fige aux instants choisis. À l'arrêt, le décor recule, la personne ou la balle désignée garde ses couleurs, son contour s'allume et une étiquette dit ce qu'il faut voir. Un anneau de lumière peut se poser sous les pieds d'un joueur, la trajectoire d'une balle se trace et reste accrochée au décor même quand le téléphone bouge, une zone se dessine au sol ou sur une table, sous les personnes. Un bandeau porte un chrono mesuré sur les images. L'idée vient d'un style de lemo-opuscar (LICENCES-TIERS.md, section Recettes des animations) ; le suivi, l'étiquetage et le ralenti sont écrits pour le kit.
+
+| Fichier | Rôle |
+| --- | --- |
+| suivi.py | Le mouvement du téléphone, la trajectoire d'un objet, un joueur suivi par son détourage (RVM, le modèle de serie/derriere_rvm.py). Deux commandes : `planche`, pour lire les positions, et `verifier`, pour contrôler le suivi avant le rendu. |
+| palette.py | Le déroulé (retour, ralenti, arrêts), les images entre deux images, la lumière, le son. Un type de effets.py : `"type": "palette"`. |
+| projet/palette.html | Les dessins : anneau, trace, rond, zones, traits, étiquettes, bandeau, volet. |
+
+```bash
+bash hyperframes/preparer.sh                                                               # une fois, avant le premier rendu
+cd hyperframes
+python3 suivi.py planche VIDEO --debut 4.0 --fin 5.8 --pas 2 -o planche.jpg                # lire les positions (grille en pixels)
+python3 suivi.py planche VIDEO --debut 4.0 --fin 5.8 --pas 1 --cadre 200 600 900 1300      # un morceau, agrandi
+python3 suivi.py verifier plan.json --pas 2 -o suivi.jpg                                   # le suivi dessiné : à regarder avant de rendre
+python3 effets.py plan.json --apercu                                                       # exemple complet : effets/exemple-palette.json
+python3 ../outils/oreilles.py synchro sortie.mp4
+```
+
+L'ordre de travail :
+1. Choisir l'action : une à deux secondes, une seule chose à montrer par arrêt, trois arrêts au plus.
+2. Lire sur les planches l'instant et la position de la balle (trois à six points par trajectoire, `[instant, x, y, rayon]`), un clic sur le joueur, les coins d'une zone.
+3. Écrire le plan, puis `verifier` : le rond doit tenir la balle, le contour doit suivre la bonne personne, les croix roses rester collées au décor.
+4. Rendre avec `--apercu`, regarder une planche et les arrêts en grand, puis rendre pour de bon.
+
+Réglages de la palette :
+- `t` : l'instant où elle s'insère (le montage s'allonge d'autant, comme pour un arrêt en pause) ; par défaut, la fin de l'action. `action` : [début, fin] de ce qui se rejoue.
+- `rush` : les images de l'action prises ailleurs que dans la source, `{"fichier", "debut", "fps"}`. À donner chaque fois que la source est déjà habillée (ep/source_edit.mov, l'image montée sans habillage, `fps` 30, `debut` le même instant), sinon les textes gravés se rejouent avec l'action. Un rush à 60 images par seconde donne un ralenti plus net.
+- `rembobinage` 0,6 (0 : pas de retour en arrière), `vitesse` 0,45 (un arrêt peut porter la sienne, pour le chemin jusqu'à lui), `vitesse_fin` (après le dernier arrêt), `allures` [[début, fin, vitesse]] (un passage plus lent ou plus rapide que le reste : un cri, un impact ; le changement se fait sur trois images), `fin` volet ou coupe (coupe franche quand le plan d'après commence par un éclair ou un effet : le dernier arrêt tient jusqu'au bout, rien ne s'efface avant), `nom` du bandeau (vide : pas de bandeau), `chrono` [début, fin] des instants mesurés, `x_bandeau` et `y_bandeau` (sinon le coin où il gêne le moins), `voix` [[début, fin]] (quand quelqu'un parle ou crie pendant l'action : ce passage garde son niveau, le bruit de la salle reste 8 dB en dessous), `gain_action` 0,8 (tout le son de l'action, à l'envers puis grave ; 0 pour le couper), `gain_sons`. Aux arrêts, le silence : ni nappe, ni souffle.
+- `mode` direct : rien ne s'arrête et rien ne s'ajoute, l'anneau et la trace suivent l'action pendant qu'elle se joue.
+- `suivis`, un joueur : `clic` [instant, x, y], ou plusieurs clics quand quelqu'un passe devant lui et le cache (un avant, un après) ; `vue` [x0, y0, x1, y1], la zone où il se déplace, quand il est petit ou au fond de l'image (le détourage ne voit sinon que les personnes du premier plan) ; `anneau` non pour quelqu'un dont on ne voit pas les pieds (derrière une table, un comptoir) ; `sauts` [[début, fin]] quand il décolle (l'anneau reste au sol) ; `trace`, `point` pieds ou tete (le haut de sa silhouette : sa main quand il la lève), `trace_de_a`, `couleur`, `taille` 0,2.
+- `suivis`, un objet : `points`, `courbe` lancer (une trajectoire en l'air, d'un seul élan) ou libre (elle passe par chaque point : un rebond, une roue), `trace`, `rond`, `dessous` (la trace passe derrière les personnes, pour ne pas barrer un visage), `couleur`, `epaisseur`, `accroche` non pour s'en tenir aux points relevés. Un suivi sans trace ni rond sert aussi : la balle est alors nette au ralenti (voir plus bas).
+- `arrets` : `t`, `duree` 1,8, `titre`, `note` (une barre verticale va à la ligne), `sur` (le suivi désigné) ou `vers` [x, y] (un point de l'image), `vedette` (d'autres suivis à laisser en lumière), `zoom` 1,07 (1,4 pour quelqu'un de petit), `decompose` (les silhouettes ou les balles d'avant : `{"nombre": 6}` ou `{"instants": [...]}`), `traits`, `lumiere` [[x, y, rx, ry]], `ombre` 0,56, `x` et `y` de l'étiquette (sinon elle se place seule, sans cacher personne).
+- `traits` d'un arrêt, en pixels de l'image arrêtée : `fleche`, `tirets`, `ligne`, `croix`, et `zone` (un contour `points`, ou `x`, `y`, `rx`, `ry` pour une ellipse), qui passe sous les personnes. `t` (secondes après l'arrêt), `couleur` (accent, blanc, alerte ou un code), `reste` pour qu'il ne s'efface pas.
+
+Règles :
+- Le chrono et les positions se mesurent sur les images. Pas de vitesse, de hauteur ni de distance affichée : une vidéo de téléphone ne les donne pas.
+- Le texte commente ce que l'image montre, et l'image le prouve. Un raté se commente avec l'accord de celui qui rate ; jamais sur un enfant.
+- Une palette par vidéo, sur une action nette : un tir, un smash, une figure, un point perdu.
+- À filmer pour elle : téléphone fixe ou presque, de profil ou de trois quarts, le corps entier et les pieds dans l'image, 60 images par seconde si possible, rien qui passe devant.
+
+Pièges vus en la construisant :
+- Un petit joueur au fond échappait au détourage, et le clic s'accrochait au voisin : `vue` le remet au premier plan, et un clic dans le vide s'arrête avec un message.
+- Deux personnes qui se croisent se confondaient dès que leurs silhouettes se touchaient. Chaque silhouette est portée d'une image à l'autre par le mouvement (flot optique), et une personne cachée se retrouve avec un deuxième clic.
+- Une petite balle rapide avance de deux fois sa taille d'une image à l'autre : entre deux images, le ralenti la dédoublait. Un objet suivi et rapide est effacé des deux images, puis recollé à sa place sur sa trajectoire. Contre une main ou un maillot qui bouge, le flot fait mieux : il y est laissé.
+- Le son d'un téléphone peut arriver un peu après l'image (deux images environ à l'essai) : pour savoir si une balle a touché, comparer le claquement aux rebonds d'avant plutôt qu'à l'image seule.
+- `t` donné au dix-millième (3,1667 au lieu de 3,16666) faisait sauter la suite du montage à sa dernière image. effets.py compte maintenant en images entières, pour l'arrêt en pause aussi.
+- Le bruit de la salle, ralenti, passait à 10 dB de la voix : hors des passages `voix`, il est baissé.
+- Une étiquette ne se place pas toujours où l'œil l'attend sur une image très remplie : `x` et `y` la fixent.
+
+Dans une vidéo déjà finie : ../serie/incruster.py pose la palette, retire au besoin des passages pour tenir la durée, redessine la barre de progression et n'encode qu'une fois (serie/LISEZ-MOI.md, "Poser une palette dans une vidéo finie"). Dans un nouveau montage, la prévoir dès le plan : huit à onze secondes de plus.
+
+Calcul, sur deux cœurs : le détourage un tiers de seconde par image de l'action, gardé en cache ; en tout, deux à trois minutes pour une palette d'une dizaine de secondes.
+
 ## Vos couleurs
 
 En tête de projet/ouverture.html et de projet/fin.html (`:root`) : les deux couleurs des vagues, l'encre des textes et la couleur de l'étiquette. Les valeurs livrées sont celles de serie/serie.json.
 
 Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE et PAROLE), sous les mêmes noms que remotion/src/charte.ts (couleur_1, couleur_2, etiquette, accent...). Un réglage peut aussi donner une couleur en hexadécimal.
 
-Pour les sept effets et les animations : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul.
+Pour les sept effets, les animations et la palette : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul.
 
 ## Pièges
 
