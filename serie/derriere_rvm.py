@@ -39,7 +39,7 @@ def derriere(t0, t1, texte, sortie, size=200, y=430, couleur=None, op=0.92):
     f0 = int(round(t0 * FPS)); n = int(round(t1 * FPS)) - f0
     ch = min(CHAUFFE, f0); ta = (f0 - ch) / FPS
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{ta:.4f}", "-i", SRC, "-frames:v", str(n + ch),
-                            "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+                            "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     frames = []
     for _ in range(n + ch):
         buf = dec.stdout.read(W * H * 3)

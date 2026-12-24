@@ -95,7 +95,7 @@ def lecture(p):
         chain.append(VF_HDR.format(w=W2, h=H2) if hdr else
                      f"scale={W2}:{H2}:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709,format=yuv420p")
     if p.get("eq"): chain.append(p["eq"])                     # retouche légère d'un plan (exposition, saturation)
-    chain.append("scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24")
+    chain.append("scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24")
     return ["ffmpeg", "-v", "error", "-ss", f"{max(0, p['a']):.4f}", "-t", f"{p['n'] / FPS * p['vit'] + 0.6:.3f}", "-i", S, "-an",
             "-vf", ",".join(chain), "-frames:v", str(p["n"]), "-f", "rawvideo", "-"]
 

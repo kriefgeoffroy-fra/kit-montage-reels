@@ -211,7 +211,7 @@ def derriere(video, t0, t1, texte, sortie, size=200, y=430, couleur=None, op=0.9
     lh, lw = calque.shape[:2]
     n = int(round(t1 * fps)) - int(round(t0 * fps))
     dec = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{t0:.4f}", "-i", video, "-frames:v", str(n),
-                            "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+                            "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=bgr24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     frames = []
     for _ in range(n):
         buf = dec.stdout.read(W * H * 3)

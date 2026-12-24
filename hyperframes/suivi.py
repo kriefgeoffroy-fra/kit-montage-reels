@@ -32,7 +32,7 @@ def lire(video, debut, n, fps=30):
     trop tard (ffmpeg arrondit l'instant demandé)."""
     r = subprocess.run(["ffmpeg", "-v", "error", "-ss", "%.4f" % max(0.0, debut - 0.4 / fps), "-i", video, "-vf",
                         "fps=%s,scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,"
-                        "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24" % (fps, W, H, W, H),
+                        "scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24" % (fps, W, H, W, H),
                         "-frames:v", str(n), "-f", "rawvideo", "-"], capture_output=True, check=True)
     k = len(r.stdout) // (W * H * 3)
     if k == 0:

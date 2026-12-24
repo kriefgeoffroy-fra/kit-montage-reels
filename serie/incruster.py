@@ -133,7 +133,7 @@ def main():
         d0, d1 = [int(round(float(v) * FPS)) for v in o.essai.split(":")]
         d1 = min(d1, len(ordre))
         sortie = os.path.splitext(sortie)[0] + "_essai.mp4"
-    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", source, "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc,format=rgb24",
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", source, "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=pc:flags=bicubic+accurate_rnd+full_chroma_int+full_chroma_inp,format=rgb24",
                             "-f", "rawvideo", "-"], stdout=subprocess.PIPE, bufsize=W * H * 3)
     video = os.path.join(travail, "video.mp4")
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-",
