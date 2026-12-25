@@ -12,8 +12,14 @@ M=${1:-$HOME/models}
 WHISPER=0; OREILLES=0; WHISPERX=0; RYTHME=0
 for a in "${@:2}"; do case "$a" in --whisper) WHISPER=1 ;; --oreilles) OREILLES=1 ;; --whisperx) WHISPERX=1 ;; --rythme) RYTHME=1 ;; esac; done
 mkdir -p "$M"
-pip install --break-system-packages -q sherpa-onnx onnxruntime opencv-python-headless numpy pillow fonttools scipy 2>/dev/null \
-  || pip install -q sherpa-onnx onnxruntime opencv-python-headless numpy pillow fonttools scipy
+# Les paquets Python : versions exactes et empreintes (paquets.txt, à côté de ce script, refait par outils/verrou.py). paquets.py ne
+# donne à pip que des lignes de cette liste : ce qui manque à la machine, et ce que les paquets en place demandent. Un paquet
+# déjà là n'est remplacé que s'il ne convient pas (paquets.py dit quand), et tout fichier qui n'est pas dans la liste est refusé :
+# une version piégée qui vient de paraître n'entre pas. Si paquets.py s'arrête sur un Python plus récent que la liste : l'ajouter
+# à PYTHONS dans outils/verrou.py, relancer cet outil, puis ce script.
+PAQUETS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/paquets.txt"
+[ -s "$PAQUETS" ] && [ -s "${PAQUETS%.txt}.py" ] || { echo "paquets.txt ou paquets.py manque à côté de setup.sh : copier tout le dossier kit, pas seulement ses scripts." >&2; exit 1; }
+python3 "${PAQUETS%.txt}.py" "$PAQUETS"
 UA="Mozilla/5.0"
 dl() { [ -s "$2" ] || curl -sSL -A "$UA" -o "$2" "$1"; }
 # Transcription mot à mot : Parakeet TDT 0.6B v3 (NVIDIA, CC BY 4.0) au format sherpa-onnx, 650 Mo

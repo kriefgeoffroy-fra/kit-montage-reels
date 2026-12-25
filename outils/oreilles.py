@@ -123,18 +123,48 @@ _FICHIERS = {}
 def gh_telecharger(tag, nom):
     """télécharge un fichier d'une version du dépôt dans TELECHARGES. Par l'API REST : une session de Claude n'a pas
     l'API GraphQL de GitHub, dont se sert gh release download."""
-    os.makedirs(TELECHARGES, exist_ok=True)
-    if tag not in _FICHIERS:
-        r = subprocess.run(["gh", "api", f"repos/{DEPOT}/releases/tags/{tag}"], capture_output=True, text=True)
-        if r.returncode:
-            return False, (r.stderr or r.stdout).strip()
-        _FICHIERS[tag] = {a["name"]: a["id"] for a in json.loads(r.stdout).get("assets", [])}
-    if nom not in _FICHIERS[tag]:
-        return False, f"{nom} absent de la version {tag}"
-    with open(os.path.join(TELECHARGES, nom), "wb") as f:
-        r = subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
-                            f"repos/{DEPOT}/releases/assets/{_FICHIERS[tag][nom]}"], stdout=f, stderr=subprocess.PIPE, text=True)
+    try:
+        os.makedirs(TELECHARGES, exist_ok=True)
+        if tag not in _FICHIERS:
+            r = subprocess.run(["gh", "api", f"repos/{DEPOT}/releases/tags/{tag}"], capture_output=True, text=True)
+            if r.returncode:
+                return False, (r.stderr or r.stdout).strip()
+            _FICHIERS[tag] = {a["name"]: a["id"] for a in json.loads(r.stdout).get("assets", [])}
+        if nom not in _FICHIERS[tag]:
+            return False, f"{nom} absent de la version {tag}"
+        with open(os.path.join(TELECHARGES, nom), "wb") as f:
+            r = subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
+                                f"repos/{DEPOT}/releases/assets/{_FICHIERS[tag][nom]}"], stdout=f, stderr=subprocess.PIPE, text=True)
+    except OSError as e:                               # gh n'est pas sur la machine, ou le fichier ne s'écrit pas
+        return False, f"gh introuvable, ou fichier impossible à écrire ({e})"
     return r.returncode == 0, (r.stderr or "").strip()
+
+
+def manifeste_attendu(version):
+    """L'empreinte que le dépôt attend pour le manifeste de cette version (modeles-empreintes.json, à côté d'earshot.json), ou None si
+    elle manque ou ne se lit pas. Le manifeste rangé dans la version repère un fichier abîmé ; seule cette empreinte, gardée
+    ailleurs, repère une version remplacée. Elle se lit avec ou sans « sha256: » devant (c'est ainsi que GitHub la donne), en
+    majuscules, avec des espaces autour, dans un fichier enregistré par un éditeur qui y met sa marque de début."""
+    try:
+        v = json.load(open(os.path.join(ICI, "modeles-empreintes.json"), encoding="utf-8-sig"))[version]["manifeste_sha256"]
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):   # RecursionError : un fichier aux crochets emboîtés sans fin
+        return None
+    v = v.strip().lower() if isinstance(v, str) else ""
+    if v.startswith("sha256:"):
+        v = v[7:]
+    return v if len(v) == 64 and all(c in "0123456789abcdef" for c in v) else None
+
+
+def verifier_manifeste(chemin, version):
+    """Arrête tout si le manifeste téléchargé n'est pas celui que le dépôt attend, ou si le dépôt n'en attend aucun : sans
+    empreinte lisible, une version remplacée passerait sans rien dire."""
+    attendu = manifeste_attendu(version)
+    if not attendu:
+        sys.exit(f"pas d'empreinte lisible pour la version {version} dans modeles-empreintes.json : rien n'est installé "
+                 "(la relever, voir la note de ce fichier).")
+    if empreinte(chemin) != attendu:
+        sys.exit(f"le manifeste de la version {version} n'est pas celui qu'attend modeles-empreintes.json : la version a été "
+                 "refaite (relever sa nouvelle empreinte, voir la note de ce fichier) ou remplacée. Rien n'est installé.")
 
 
 def manifeste(p):
@@ -142,13 +172,13 @@ def manifeste(p):
         return None
     ok, msg = gh_telecharger(p["release"], "manifeste.json")
     if not ok:
-        print(f"version {p['release']} du dépôt {DEPOT} illisible ({msg[:200]}) : attacher le dépôt à la session, "
-              "ou lancer l'action « Oreilles earshot »")
+        print(f"version {p['release']} du dépôt {DEPOT} illisible ({msg[:200]}) : vérifier OREILLES_DEPOT")
         return None
+    verifier_manifeste(os.path.join(TELECHARGES, "manifeste.json"), p["release"])
     man = json.load(open(os.path.join(TELECHARGES, "manifeste.json"), encoding="utf-8"))
     if man.get("earshot", {}).get("commit") != p["earshot"]["commit"]:
         print("la version oreilles-earshot a été faite pour un autre earshot que celui d'earshot.json : "
-              "relancer l'action « Oreilles earshot »")
+              "la refaire avec les versions de earshot.json")
     return man
 
 
@@ -188,16 +218,19 @@ def modeles_ok():
 
 def extraire(tar, dest):
     os.makedirs(dest, exist_ok=True)
-    with tarfile.open(tar) as t:
-        if hasattr(tarfile, "data_filter"):
-            t.extractall(dest, filter="data")          # refuse tout chemin ou lien qui sortirait de dest
-        else:
-            racine = os.path.realpath(dest)
-            for m in t.getmembers():
-                cible = os.path.realpath(os.path.join(dest, m.name))
-                if not cible.startswith(racine + os.sep):
-                    sys.exit(f"archive suspecte : {m.name}")
-            t.extractall(dest)
+    try:
+        with tarfile.open(tar, "r:") as t:            # un tar simple : jamais une archive compressée cachée dedans
+            if hasattr(tarfile, "data_filter"):
+                t.extractall(dest, filter="data")      # refuse tout chemin ou lien qui sortirait de dest
+            else:
+                racine = os.path.realpath(dest)
+                for m in t.getmembers():
+                    cible = os.path.realpath(os.path.join(dest, m.name))
+                    if not cible.startswith(racine + os.sep):
+                        sys.exit(f"archive suspecte : {m.name}")
+                t.extractall(dest)
+    except tarfile.TarError as e:                      # une archive compressée, abîmée, ou dont un chemin sort du dossier
+        sys.exit(f"archive refusée ({os.path.basename(tar)}) : {e}")
 
 
 def installer_modeles(p, man):

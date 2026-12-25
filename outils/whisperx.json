@@ -1,5 +1,5 @@
 {
- "note": "Versions épinglées pour le calage des mots (kit/caler_mots.py, WhisperX). torch : les roues CPU de torch et de torchaudio qu'exige cette version de WhisperX, pour chaque version de Python de la liste. modele : le modèle d'alignement (wav2vec2) donné à WhisperX pour la langue : celui de Jonatas Grosman pour le français, sous licence Apache 2.0, plutôt que celui que WhisperX prend de lui-même (VoxPopuli, licence CC BY-NC 4.0, sans usage commercial). release : la version GitHub qui porte ces fichiers, quand le script connaît un dépôt qui en a une (variable WHISPERX_DEPOT) ; sinon, téléchargement direct.",
+ "note": "Versions épinglées pour le calage des mots (kit/caler_mots.py, WhisperX). torch : les roues CPU de torch et de torchaudio qu'exige cette version de WhisperX, pour chaque version de Python de la liste. modele : le modèle d'alignement (wav2vec2) donné à WhisperX pour la langue : celui de Jonatas Grosman pour le français, sous licence Apache 2.0, plutôt que celui que WhisperX prend de lui-même (VoxPopuli, licence CC BY-NC 4.0, sans usage commercial). release : la version GitHub qui porte ces fichiers, quand le script connaît un dépôt qui en a une (variable WHISPERX_DEPOT) ; sinon, téléchargement direct. modele.revision et modele.poids : les révisions de ce modèle chez Hugging Face (celle de « main », et celle d'où viennent ses poids en safetensors). modele.fichiers : les fichiers du modèle qu'une telle version porte, et eux seuls.",
  "whisperx": {
   "depot": "m-bain/whisperX",
   "version": "3.8.6"
@@ -11,7 +11,10 @@
  },
  "modele": {
   "langue": "fr",
-  "nom": "jonatasgrosman/wav2vec2-large-xlsr-53-french"
+  "nom": "jonatasgrosman/wav2vec2-large-xlsr-53-french",
+  "revision": "7c79e105a6525d38e1e69f640b974b4a679723cc",
+  "poids": "70db24a266633ffcc8edce4e72f3a5cb69d602d6",
+  "fichiers": ["config.json", "model.safetensors", "preprocessor_config.json", "special_tokens_map.json", "vocab.json"]
  },
  "release": "whisperx-modeles"
 }
