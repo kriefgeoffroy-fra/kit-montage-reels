@@ -23,11 +23,42 @@ PUNKT_SHA256 = "e57f64187974277726a3417ca6f181ec5403676c717672eef6a748a7b20e0106
 SR = 16000
 
 
-def epingle():
+def fiche():
     for c in (os.environ.get("WHISPERX_PIN"), os.path.join(ICI, "..", "outils", "whisperx.json")):
         if c and os.path.isfile(c):
-            return json.load(open(c, encoding="utf-8"))
+            return c
     sys.exit("whisperx.json introuvable (outils/whisperx.json, à côté de kit/) : lancer le kit depuis le dépôt, ou donner WHISPERX_PIN")
+
+
+def epingle():
+    return json.load(open(fiche(), encoding="utf-8"))
+
+
+def manifeste_attendu(version):
+    """L'empreinte que le dépôt attend pour le manifeste de cette version (modeles-empreintes.json, à côté de whisperx.json), ou None si
+    elle manque ou ne se lit pas. Le manifeste rangé dans la version repère un fichier abîmé ; seule cette empreinte, gardée
+    ailleurs, repère une version remplacée. Elle se lit avec ou sans « sha256: » devant (c'est ainsi que GitHub la donne), en
+    majuscules, avec des espaces autour, dans un fichier enregistré par un éditeur qui y met sa marque de début."""
+    try:
+        v = json.load(open(os.path.join(os.path.dirname(fiche()), "modeles-empreintes.json"), encoding="utf-8-sig"))[version]["manifeste_sha256"]
+    except (OSError, ValueError, KeyError, TypeError, RecursionError):   # RecursionError : un fichier aux crochets emboîtés sans fin
+        return None
+    v = v.strip().lower() if isinstance(v, str) else ""
+    if v.startswith("sha256:"):
+        v = v[7:]
+    return v if len(v) == 64 and all(c in "0123456789abcdef" for c in v) else None
+
+
+def verifier_manifeste(chemin, version):
+    """Arrête tout si le manifeste téléchargé n'est pas celui que le dépôt attend, ou si le dépôt n'en attend aucun : sans
+    empreinte lisible, une version remplacée passerait sans rien dire."""
+    attendu = manifeste_attendu(version)
+    if not attendu:
+        sys.exit(f"pas d'empreinte lisible pour la version {version} dans modeles-empreintes.json : rien n'est installé "
+                 "(la relever, voir la note de ce fichier).")
+    if empreinte(chemin) != attendu:
+        sys.exit(f"le manifeste de la version {version} n'est pas celui qu'attend modeles-empreintes.json : la version a été "
+                 "refaite (relever sa nouvelle empreinte, voir la note de ce fichier) ou remplacée. Rien n'est installé.")
 
 
 def empreinte(f):
@@ -43,16 +74,19 @@ _FICHIERS = {}
 
 def gh_telecharger(tag, nom, dest):
     """un fichier d'une version GitHub du dépôt, par l'API REST (une session de Claude n'a pas l'API GraphQL)"""
-    if tag not in _FICHIERS:
-        r = subprocess.run(["gh", "api", f"repos/{DEPOT}/releases/tags/{tag}"], capture_output=True, text=True)
-        if r.returncode:
-            return False, (r.stderr or r.stdout).strip()
-        _FICHIERS[tag] = {a["name"]: a["id"] for a in json.loads(r.stdout).get("assets", [])}
-    if nom not in _FICHIERS[tag]:
-        return False, f"{nom} absent de la version {tag}"
-    with open(dest, "wb") as f:
-        r = subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
-                            f"repos/{DEPOT}/releases/assets/{_FICHIERS[tag][nom]}"], stdout=f, stderr=subprocess.PIPE, text=True)
+    try:
+        if tag not in _FICHIERS:
+            r = subprocess.run(["gh", "api", f"repos/{DEPOT}/releases/tags/{tag}"], capture_output=True, text=True)
+            if r.returncode:
+                return False, (r.stderr or r.stdout).strip()
+            _FICHIERS[tag] = {a["name"]: a["id"] for a in json.loads(r.stdout).get("assets", [])}
+        if nom not in _FICHIERS[tag]:
+            return False, f"{nom} absent de la version {tag}"
+        with open(dest, "wb") as f:
+            r = subprocess.run(["gh", "api", "-H", "Accept: application/octet-stream",
+                                f"repos/{DEPOT}/releases/assets/{_FICHIERS[tag][nom]}"], stdout=f, stderr=subprocess.PIPE, text=True)
+    except OSError as e:                               # gh n'est pas sur la machine, ou le fichier ne s'écrit pas
+        return False, f"gh introuvable, ou fichier impossible à écrire ({e})"
     return r.returncode == 0, (r.stderr or "").strip()
 
 
@@ -67,15 +101,18 @@ def pip(*args):
 
 
 def extraire(tar, dest):
-    with tarfile.open(tar) as tf:
-        if hasattr(tarfile, "data_filter"):
-            tf.extractall(dest, filter="data")          # refuse tout chemin ou lien qui sortirait de dest
-        else:
-            racine = os.path.realpath(dest)
-            for m in tf.getmembers():
-                if not os.path.realpath(os.path.join(dest, m.name)).startswith(racine + os.sep) and m.name not in (".", "./"):
-                    sys.exit(f"archive suspecte : {m.name}")
-            tf.extractall(dest)
+    try:
+        with tarfile.open(tar, "r:") as tf:           # un tar simple : jamais une archive compressée cachée dedans
+            if hasattr(tarfile, "data_filter"):
+                tf.extractall(dest, filter="data")      # refuse tout chemin ou lien qui sortirait de dest
+            else:
+                racine = os.path.realpath(dest)
+                for m in tf.getmembers():
+                    if not os.path.realpath(os.path.join(dest, m.name)).startswith(racine + os.sep) and m.name not in (".", "./"):
+                        sys.exit(f"archive suspecte : {m.name}")
+                tf.extractall(dest)
+    except tarfile.TarError as e:                      # une archive compressée, abîmée, ou dont un chemin sort du dossier
+        sys.exit(f"archive refusée ({os.path.basename(tar)}) : {e}")
 
 
 def modele_en_place(nom, revision=None):
@@ -100,6 +137,7 @@ def installer():
         ok, msg = gh_telecharger(p["release"], "manifeste.json", dest)
         if not ok:
             sys.exit(f"version {p['release']} du dépôt {DEPOT} illisible ({msg[:200]}) : vérifier WHISPERX_DEPOT")
+        verifier_manifeste(dest, p["release"])
         man = json.load(open(dest, encoding="utf-8"))
         if (man.get("whisperx"), man.get("torch"), man.get("torchaudio"), man["modele"]["nom"]) != \
                 (v_wx, v_tor, v_aud, p["modele"]["nom"]):
@@ -120,15 +158,20 @@ def installer():
                     sys.exit(f"{r['envoi']} mal téléchargé : {msg[:200]}")
                 os.replace(src, dst)
                 fichiers.append(dst)
-            if not pip(*fichiers):
+            if not pip("--no-deps", *fichiers):
                 sys.exit("torch et torchaudio ne s'installent pas")
-        elif not pip(f"torch=={v_tor}", f"torchaudio=={v_aud}", "--index-url", "https://download.pytorch.org/whl/cpu"):
+        elif not pip("--no-deps", f"torch=={v_tor}", f"torchaudio=={v_aud}", "--index-url", "https://download.pytorch.org/whl/cpu"):
             sys.exit("torch et torchaudio ne s'installent pas depuis l'index CPU de PyTorch")
-    # 2. WhisperX sans ses dépendances (l'alignement n'a besoin ni de pyannote, ni de faster-whisper, ni de triton)
-    contraintes = os.path.join(tele, "contraintes.txt")
-    open(contraintes, "w").write(f"torch=={v_tor}\ntorchaudio=={v_aud}\n")
-    if not (pip("--no-deps", f"whisperx=={v_wx}") and pip("-c", contraintes, "transformers", "pandas", "nltk", "numpy>=2.1")):
-        sys.exit("WhisperX ne s'installe pas")
+    # 2. WhisperX sans ce qu'il demande (l'alignement n'a besoin ni de pyannote, ni de faster-whisper, ni de triton), et le reste :
+    # transformers, pandas, nltk, numpy, et ce que torch demande. Versions exactes et empreintes (paquets-whisperx.txt, refait par
+    # outils/verrou.py) : pip refuse tout fichier qui n'est pas dans la liste.
+    verrou = os.path.join(ICI, "paquets-whisperx.txt")
+    if not os.path.isfile(verrou):
+        sys.exit("paquets-whisperx.txt manque à côté de caler_mots.py : copier tout le dossier kit, pas seulement ses scripts")
+    if f"whisperx=={v_wx} " not in open(verrou, encoding="utf-8").read():
+        sys.exit(f"paquets-whisperx.txt n'est pas fait pour WhisperX {v_wx} : relancer outils/verrou.py")
+    if not pip("--require-hashes", "--no-deps", "--only-binary", ":all:", "-r", verrou):
+        sys.exit("WhisperX ne s'installe pas (paquets-whisperx.txt est fait pour les Python de outils/whisperx.json, ceux pour lesquels torch a ses roues)")
     # la découpe en phrases de WhisperX (nltk punkt_tab), prise directement dans le dépôt nltk_data sur GitHub : nltk
     # refuse de télécharger lui-même derrière un proxy (comme celui de l'espace de travail de Claude)
     ok, _, _ = venv_py("import nltk; nltk.data.find('tokenizers/punkt_tab/french/')")

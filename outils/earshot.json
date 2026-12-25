@@ -1,5 +1,5 @@
 {
- "note": "Version d'earshot épinglée pour le kit de montage, lue par outils/oreilles.py. torch.version : la roue CPU de torch à installer (vide : la dernière publiée). release : nom de la version GitHub qui porte les modèles d'écoute et les roues de torch, quand la variable OREILLES_DEPOT désigne un dépôt qui en a une ; sinon, téléchargement direct.",
+ "note": "Version d'earshot épinglée pour le kit de montage, lue par outils/oreilles.py. torch.version : la roue CPU de torch à installer (vide : la dernière publiée). release : nom de la version GitHub qui porte les modèles d'écoute et les roues de torch, quand la variable OREILLES_DEPOT désigne un dépôt qui en a une ; sinon, téléchargement direct. modeles : les deux modèles d'écoute et leurs révisions chez Hugging Face, telles que cette version d'earshot les épingle. fichiers : les fichiers de chaque modèle qu'une telle version porte, et eux seuls.",
  "earshot": {
   "depot": "Leonxlnx/earshot",
   "version": "1.0.0",
@@ -8,6 +8,14 @@
  "torch": {
   "version": "2.15.0",
   "pythons": ["3.11", "3.12", "3.13", "3.14"]
+ },
+ "modeles": {
+  "laion/larger_clap_general": "16c8cc3159a3c8a31e8ff5ef1f66b0d9ab3667db",
+  "MIT/ast-finetuned-audioset-10-10-0.4593": "f826b80d28226b62986cc218e5cec390b1096902"
+ },
+ "fichiers": {
+  "laion/larger_clap_general": ["config.json", "merges.txt", "model.safetensors", "preprocessor_config.json", "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.json"],
+  "MIT/ast-finetuned-audioset-10-10-0.4593": ["config.json", "model.safetensors", "preprocessor_config.json"]
  },
  "release": "oreilles-earshot"
 }
