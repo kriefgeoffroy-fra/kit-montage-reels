@@ -33,6 +33,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | PyTorch et torchaudio pour processeur, avec WhisperX | calcul du modèle d'alignement | BSD 3-Clause (PyTorch), BSD 2-Clause (torchaudio) | pytorch.org |
 | Modèles punkt de NLTK (Jan Strunk), avec WhisperX | découpe du texte en phrases avant le calage | aucune licence indiquée dans l'index de nltk_data ; le code de NLTK est sous Apache 2.0 | github.com/nltk/nltk_data |
 | librosa, en option (kit/rythme.py) | tempo, temps et drop d'une musique | ISC | github.com/librosa/librosa |
+| Playwright pour Python (Microsoft), en option (dossier carrousel) | photo des pages de carrousel, tournage d'une page web | Apache 2.0 ; le Chrome sans écran qu'il télécharge garde ses propres conditions | github.com/microsoft/playwright-python |
 
 ## Utilisé à côté, en option
 

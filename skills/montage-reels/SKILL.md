@@ -1,11 +1,11 @@
 ---
 name: montage-reels
-description: Monter une vidéo courte et verticale (Reel, Short, TikTok) à partir d'une prise de parole filmée au téléphone ou de rushs d'un tournage, avec le kit kit-montage-reels (ffmpeg et Python) : coupes, zooms, sous-titres mot à mot, texte derrière la tête, bandeaux, chapitres, chute, carte de fin, miniature, teaser, trucages, calques animés (HyperFrames).
+description: "Monter une vidéo courte et verticale (Reel, Short, TikTok) à partir d'une prise de parole filmée au téléphone ou de rushs d'un tournage, avec le kit kit-montage-reels (ffmpeg et Python) : coupes, zooms, sous-titres mot à mot, texte derrière la tête, bandeaux, chapitres, chute, carte de fin, miniature, teaser, trucages, calques animés (HyperFrames). Et faire des pages de carrousel : un texte immobile, un téléphone dont l'écran est une vidéo."
 ---
 
 # Monter un reel avec kit-montage-reels
 
-Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rushs), recettes (trucages), hyperframes (calques animés : vagues, compteurs, pastilles, effets et animations), remotion (les mêmes compteurs et pastilles, ancienne version), ia (plans et voix générés), sfx (bruitages). Les scripts existent déjà : on les lance, on ne les réécrit pas. Ce qu'on écrit à chaque vidéo, c'est le plan (plan.py), et pour une série la liste de montage (edl.py).
+Le kit est un dépôt : kit (prise de parole), serie (épisodes à plusieurs rushs), recettes (trucages), hyperframes (calques animés : vagues, compteurs, pastilles, effets et animations), carrousel (pages de carrousel en vidéo), remotion (les mêmes compteurs et pastilles, ancienne version), ia (plans et voix générés), sfx (bruitages). Les scripts existent déjà : on les lance, on ne les réécrit pas. Ce qu'on écrit à chaque vidéo, c'est le plan (plan.py), et pour une série la liste de montage (edl.py).
 
 ## Ce que la personne attend en général
 
@@ -175,6 +175,16 @@ Quand un épisode se monte à partir de plusieurs rushs (interview, plans de cou
 - Six animations, posées par le même plan que les sept effets (texte animé, graphique animé, chiffre ou logo en particules, loupe de verre sur un document, transition entre deux plans, écran partagé avant/après) : hyperframes/LISEZ-MOI.md, section Les animations. Un chiffre s'écrit tel qu'il est donné : le graphique n'arrondit rien et ne calcule rien, et des chiffres d'essai se disent dans le titre ou la source. Une animation se pose là où l'image ne montre que des personnes qui parlent (un chiffre, une liste, un document), sans les enchaîner. Le panneau du graphique et la feuille de la loupe tiennent par défaut dans la zone utile des Reels.
 - La palette télé, posée par le même plan (`"type": "palette"`) : une action vue en vrai repart en arrière, se rejoue au ralenti et s'arrête deux ou trois fois sur ce qu'il faut voir, avec traits, étiquettes et chrono mesuré sur les images : hyperframes/LISEZ-MOI.md, section La palette télé. Lire les positions sur une planche (`suivi.py planche`), contrôler le suivi (`suivi.py verifier`) avant tout rendu, donner l'image sans habillage dans `rush`, ne jamais afficher une vitesse ou une distance qu'une vidéo de téléphone ne donne pas. Une par vidéo. Dans une vidéo déjà finie : `python3 serie/incruster.py plan.json`.
 - Plans et voix générés par IA : ia/LISEZ-MOI.md. Un plan réaliste généré se livre en variante, dans un fichier à part, avec une étiquette "généré par IA" à l'image pendant tout le plan. Une voix ne se clone qu'avec l'accord de la personne.
+
+## Pages de carrousel (texte fixe, téléphone vivant)
+
+Pour un post en carrousel : un aplat de couleur, un gros texte qui ne bouge pas, et un téléphone penché dont l'écran est une vidéo. Chaque page est une vidéo de 1080 x 1350 où seuls les pixels de l'écran changent. Mode d'emploi, règles et pièges : carrousel/LISEZ-MOI.md ; exemple complet dans carrousel/exemple.
+
+- Dans l'écran, au choix : une page web ou une appli filmée par carrousel/filmer.py (une scène par page, des gestes, l'heure choisie), un enregistrement d'écran, ou un extrait où quelqu'un parle, avec sa voix.
+- Écrire le plan (JSON), l'essayer (`python3 carrousel/carrousel.py plan.json SORTIE --essai`, une photo par page), corriger ce qui sort en "À REVOIR", puis rendre sans `--essai`. Montrer film.mp4, les pages qui défilent en un seul fichier.
+- Une idée par page, en une dizaine de mots, et ce que dit le texte se passe à l'écran. La première page porte l'accroche ("Accroches", plus haut). Une citation reste mot pour mot celle de la personne, sur l'extrait où elle la dit.
+- Ne montrer que ce que l'appli ou le site fait vraiment, avec de vraies données si elles sont publiques, ou inventées et annoncées comme telles.
+- Les textes se relisent avec la personne avant le rendu, comme les autres textes incrustés.
 
 ## Trends
 

@@ -24,6 +24,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 - Poser sept effets animés sur une vidéo, avec leurs bruitages : navigateur animé, téléphone en 3D, titre en éclat de verre, orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran. Un plan JSON les décrit, hyperframes/effets.py les rend et les pose. Et un glitch, l'image qui saute avec son petit son, à poser depuis un script de montage (hyperframes/glitch.py).
 - Rejouer une action comme les consultants à la télévision, avec le même plan : retour en arrière, ralenti, arrêts éclairés, trajectoire tracée, anneau sous les pieds du joueur, étiquettes et chrono mesuré sur les images. Le joueur et la balle sont suivis d'après quelques clics (hyperframes/LISEZ-MOI.md, "La palette télé").
 - Poser six animations avec le même plan : texte animé (cinq façons d'amener un titre), graphique animé qui n'arrondit aucun chiffre, chiffre ou logo en particules, loupe de verre sur un document, transition entre deux plans, écran partagé avant/après.
+- Faire des pages de carrousel où le texte ne bouge pas et où l'écran d'un téléphone est une vidéo : une appli filmée image par image, un site qui défile, quelqu'un qui parle.
 - Poser des bruitages libres de droits (CC0), calés sur l'impact.
 - Écouter les sons à la place de l'agent, avec earshot : classer des bruitages candidats, en fabriquer en code, et vérifier sur la vidéo finie que chacun tombe à moins de 40 ms de l'image.
 
@@ -31,7 +32,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 
 - Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
 - Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus ; les oreilles du kit, earshot, en option : 1,4 Go de plus ; le calage des mots, WhisperX, en option : 1,5 Go de plus).
-- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, sept effets, animations), Node.js et npm pour les calques Remotion, un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
+- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, sept effets, animations), Node.js et npm pour les calques Remotion, Playwright et son Chrome sans écran pour les pages de carrousel (carrousel/LISEZ-MOI.md), un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
 
 ## Installer
 
@@ -76,6 +77,7 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 | exemples | Un plan d'exemple pour une prise de parole. |
 | serie | Une série d'épisodes à partir de plusieurs rushs : liste de montage, plans de coupe, charte, signature, teaser, miniature. |
 | hyperframes | Les calques animés, rendus avec HyperFrames : ouverture et signature de la série en vagues, compteurs, pastilles, et les sept effets, les six animations et la palette télé à poser sur une vidéo. |
+| carrousel | Des pages de carrousel en vidéo : un texte immobile, et un téléphone dont l'écran joue une appli, un site ou un extrait. Un exemple complet, avec une petite appli inventée. |
 | recettes | Les trucages, scripts commentés à adapter à chaque plan. |
 | remotion | Les mêmes compteurs et pastilles en Remotion, pour les vidéos qui en ont déjà. |
 | ia | Générer des plans (WanGP, Gemini) et des voix (VoiceStudio). |
@@ -90,6 +92,7 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 - Calques Remotion : `remotion/src/charte.ts`.
 - Ouverture et signature en vagues : en tête de `hyperframes/projet/ouverture.html` et de `hyperframes/projet/fin.html` (`:root`).
 - Sept effets et animations : en tête de `hyperframes/projet/assets/js/effets.js` (CHARTE), ou la clé `charte` du plan.
+- Pages de carrousel : elles prennent les couleurs de la série ou celles de la prise de parole (clé `charte` du plan), ou les vôtres (clé `identite`).
 
 Les couleurs livrées sont neutres, à remplacer par les vôtres.
 

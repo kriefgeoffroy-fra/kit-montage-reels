@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Écran verrouillé</title>
+<style>
+/* Un écran verrouillé dessiné pour l'exemple, avec le rappel qui tombe : jour, heure, titre et texte viennent de l'adresse. */
+@font-face { font-family: Poppins; src: url("/serie/polices/Poppins-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: Poppins; src: url("/serie/polices/Poppins-SemiBold.ttf"); font-weight: 600; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #000; color: #F3FAEC; font: 500 16px/1.3 Poppins, sans-serif; overflow: hidden; }
+#ecran { position: absolute; inset: 0; background: linear-gradient(168deg, #1E6B47 0%, #124A32 46%, #0A2A1D 100%); animation: allume .32s ease-out .14s both; }
+#ecran > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#jour, #heure { position: absolute; width: 100%; text-align: center; font-weight: 600; }
+#jour { top: 84px; font-size: 20px; color: #CDEFB4; }
+#heure { top: 104px; font-size: 98px; letter-spacing: -.05em; line-height: 1.12; }
+#rappel { position: absolute; left: 14px; right: 14px; top: 262px; display: grid; grid-template-columns: 42px 1fr auto; column-gap: 12px; padding: 14px 16px 15px; border-radius: 26px;
+  background: rgba(214, 240, 214, .24); box-shadow: 0 18px 40px rgba(3, 18, 11, .4), inset 0 0 0 1px rgba(255, 255, 255, .16); animation: tombe .62s cubic-bezier(.2, 1.35, .36, 1) .95s both; }
+#rappel img { width: 42px; height: 42px; border-radius: 10px; grid-row: 1 / 3; align-self: center; }
+#rappel b { font-weight: 600; }
+#rappel time { font-size: 13px; line-height: 1.7; opacity: .75; }
+#rappel p { grid-column: 2 / 4; }
+#trait { position: absolute; bottom: 9px; left: 50%; width: 138px; height: 5px; margin-left: -69px; border-radius: 3px; background: rgba(255, 255, 255, .9); }
+@keyframes allume { from { opacity: 0; } }
+@keyframes tombe { from { opacity: 0; transform: translateY(-46px) scale(.93); } 35% { opacity: 1; } }
+</style>
+</head>
+<body>
+<div id="ecran">
+  <svg viewBox="0 0 402 874" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#38B26D" fill-opacity=".34" d="M-60 900C-70 690 40 520 250 470C300 660 200 860-60 900Z"/>
+    <path fill="#CDEFB4" fill-opacity=".2" d="M150 930C130 760 230 610 440 590C470 770 360 910 150 930Z"/>
+    <path fill="none" stroke="#0A2A1D" stroke-opacity=".5" stroke-width="3" stroke-linecap="round" d="M-30 880C70 790 150 660 226 510M176 920C260 840 340 740 420 622"/>
+  </svg>
+  <p id="jour"></p>
+  <p id="heure"></p>
+  <div id="rappel"><img src="icone.svg" alt=""><b id="titre"></b><time>maintenant</time><p id="texte"></p></div>
+  <div id="trait"></div>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+for (const id of ['jour', 'heure', 'titre', 'texte']) document.getElementById(id).textContent = q.get(id) || '';
+</script>
+</body>
+</html>
