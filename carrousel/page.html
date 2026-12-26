@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Page de carrousel</title>
+<style>
+/* Une page de carrousel : un aplat de couleur, un texte qui ne bouge pas, un téléphone incliné qui sort par le bas.
+   carrousel.py appelle dessiner(plan) puis photographie quatre calques : tout, l'écran seul (masque), la barre d'état en
+   encre, la barre d'état en blanc. La vidéo se pose ensuite dans l'écran, image par image. */
+@font-face { font-family: "Poppins K"; src: local("Poppins Medium"), url("../serie/polices/Poppins-Medium.ttf"); font-weight: 400 500; }
+@font-face { font-family: "Poppins K"; src: local("Poppins SemiBold"), url("../serie/polices/Poppins-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Poppins K"; src: local("Poppins Bold"), url("../serie/polices/Poppins-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "Poppins K"; src: local("Poppins ExtraBold"), url("../serie/polices/Poppins-ExtraBold.ttf"); font-weight: 800 900; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; }
+#page { position: relative; width: var(--L); height: var(--H); overflow: hidden; background: var(--fond); color: var(--encre);
+  font-family: var(--police); font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; }
+#vague { position: absolute; inset: 0; width: 100%; height: 100%; }
+#entete { position: absolute; left: var(--marge); top: var(--marge); display: flex; align-items: center; gap: 18px;
+  font-size: 31px; font-weight: var(--g-nom); font-stretch: var(--l-nom); letter-spacing: -.01em; line-height: 1; }
+#entete img { width: 64px; height: 64px; border-radius: 15px; display: block; box-shadow: 0 0 0 2.5px rgba(255,255,255,.55), 0 8px 18px -4px rgba(8,20,40,.28); }
+#blocs { position: absolute; left: var(--marge); right: var(--marge); top: var(--y); bottom: var(--marge); display: flex; flex-direction: column; align-items: flex-start; }
+.bloc { position: relative; max-width: 100%; }
+.bloc b { font-weight: inherit; color: var(--accent); }
+.bloc i { font-style: normal; font-weight: var(--g-maigre); }
+.intro { font-size: 44px; line-height: 1.17; font-weight: var(--g-texte); font-stretch: var(--l-texte); letter-spacing: -.012em; }
+.titre, .citation { font-size: 92px; line-height: .99; font-weight: var(--g-titre); font-stretch: var(--l-titre); letter-spacing: -.028em; }
+.citation { padding-left: 40px; }
+.citation::before { content: ""; position: absolute; left: 0; top: .1em; bottom: .04em; width: 5px; border-radius: 3px; background: currentColor; opacity: .5; }
+.texte { font-size: 40px; line-height: 1.24; font-weight: var(--g-texte); font-stretch: var(--l-texte); letter-spacing: -.008em; }
+.note { font-size: 31px; line-height: 1.3; font-weight: var(--g-texte); font-stretch: var(--l-texte); opacity: .78; }
+.pastille { font-size: 36px; line-height: 1; font-weight: var(--g-nom); font-stretch: var(--l-nom); padding: 22px 30px 23px; border-radius: 99px; background: var(--encre); color: var(--fond); }
+/* le téléphone : un cadre sombre, un filet de métal, l'îlot, trois boutons */
+#tel { position: absolute; transform-origin: 50% 50%; border-radius: var(--r); background: #08090B;
+  box-shadow: 0 2px 3px rgba(8,10,16,.35), 0 22px 44px -8px rgba(8,10,16,.34), 0 70px 110px -30px rgba(8,10,16,.42); }
+#tel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px #6B7078, inset 0 0 0 3.5px #23262B, inset 0 0 0 5px #0B0C0E; }
+.bouton { position: absolute; width: 5px; border-radius: 2px; background: linear-gradient(90deg, #15171A, #3A3E45); }
+#ecran { position: absolute; background: #000; overflow: hidden; }
+#ile { position: absolute; background: #000; border-radius: 99px; }
+#barre { position: absolute; display: none; color: #111318; font-family: "Inter Display", Inter, sans-serif; font-weight: 650; }
+#barre span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; letter-spacing: -.01em; line-height: 1; }
+#barre svg { position: absolute; }
+/* les calques */
+.masque #page { background: #000; }
+.masque #page > :not(#tel), .masque .bouton { visibility: hidden; }
+.masque #tel { background: #000; box-shadow: none; }
+.masque #tel::before { display: none; }
+.masque #ecran { background: #fff; }
+.barre #page { background: transparent; }
+.barre #page > :not(#tel), .barre .bouton, .barre #ecran, .barre #ile { visibility: hidden; }
+.barre #tel { background: transparent; box-shadow: none; }
+.barre #tel::before { display: none; }
+.barre #barre { display: block; }
+.blanche #barre { color: #fff; }
+</style>
+</head>
+<body>
+<div id="page">
+  <svg id="vague" aria-hidden="true"></svg>
+  <div id="entete"></div>
+  <div id="blocs"></div>
+  <div id="tel"><div id="ecran"></div><div id="ile"></div><div id="barre"></div></div>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const INSEC = '\u00A0';
+// L'apostrophe d'imprimerie ; la ponctuation double et les guillemets ne se retrouvent jamais seuls en bout de ligne
+const souder = t => t.replace(/(\p{L})'(?=\p{L})/gu, '$1\u2019').replace(/ ([?!:;»])/g, INSEC + '$1').replace(/« /g, '«' + INSEC).replace(/\b(\d+) (h|€|%|ans|km)\b/g, '$1' + INSEC + '$2');
+// « | » va à la ligne, *mot* passe dans la couleur d'accent, _mot_ en maigre : les signes du kit (effets.py)
+function composer(texte) {
+  const p = document.createElement('p');
+  p.textContent = souder(texte);
+  p.innerHTML = p.innerHTML.replace(/\*([^*]+)\*/g, '<b>$1</b>').replace(/_([^_]+)_/g, '<i>$1</i>').replace(/\s*\|\s*/g, '<br>');
+  return p.innerHTML;
+}
+
+function dessiner(P) {
+  const page = $('#page'), C = P.charte, L = P.taille[0], H = P.taille[1];
+  const poser = (k, v) => page.style.setProperty(k, v);
+  for (const [k, v] of Object.entries({ '--L': L + 'px', '--H': H + 'px', '--marge': P.marge + 'px', '--y': P.y + 'px', '--fond': P.fond, '--encre': P.encre,
+    '--accent': P.accent, '--police': C.police, '--g-nom': C.g_nom, '--l-nom': C.l_nom, '--g-titre': C.g_titre, '--l-titre': C.l_titre,
+    '--g-texte': C.g_texte, '--l-texte': C.l_texte, '--g-maigre': C.g_maigre })) poser(k, v);
+
+  // l'en-tête : l'icône et le nom, ou un nom seul
+  const e = $('#entete');
+  e.replaceChildren();
+  if (P.logo) { const i = new Image(); i.src = P.logo; e.append(i); }
+  if (P.nom) e.append(Object.assign(document.createElement('span'), { textContent: souder(P.nom) }));
+
+  // les blocs de texte, l'un sous l'autre ; « y » en pose un à une hauteur précise
+  $('#blocs').replaceChildren(...P.blocs.map((b, i) => {
+    const d = document.createElement('div');
+    d.className = 'bloc ' + b.type;
+    d.innerHTML = composer(b.texte);
+    if (b.taille) d.style.fontSize = b.taille + 'px';
+    if (b.largeur) d.style.width = b.largeur + 'px';
+    if (b.couleur) d.style.color = b.couleur;
+    if (b.ecart !== undefined || i) d.style.marginTop = (b.ecart ?? 40) + 'px';
+    // « y » : à cette hauteur ; « bas » : posé sur la marge du bas, dans le coin que laisse le téléphone
+    if (b.y || b.bas) { d.style.position = 'absolute'; d.style.marginTop = 0; d.style.whiteSpace = 'nowrap'; }
+    if (b.y) d.style.top = (b.y - P.y) + 'px';
+    if (b.bas) d.style.bottom = 0;
+    return d;
+  }));
+
+  // la vague : une seule ligne qui court d'une page à l'autre
+  const v = $('#vague');
+  v.replaceChildren();
+  if (P.vague) {
+    const x0 = P.rang * L, haut = x => P.vague.y + P.vague.ampleur * Math.sin((x / L) * Math.PI * 2 * P.vague.tours + P.vague.phase);
+    const epais = x => P.vague.epaisseur * (.62 + .38 * Math.sin((x / L) * Math.PI * 2 * P.vague.tours * .5 + 1.1));
+    const a = [], b = [];
+    for (let x = -20; x <= L + 20; x += 10) { a.push(`${x},${haut(x0 + x).toFixed(1)}`); b.unshift(`${x},${(haut(x0 + x) + epais(x0 + x)).toFixed(1)}`); }
+    v.setAttribute('viewBox', `0 0 ${L} ${H}`);
+    v.innerHTML = `<path d="M${a.join('L')}L${b.join('L')}Z" fill="${P.vague.couleur}" fill-opacity="${P.vague.force}"/>`;
+  }
+
+  // le téléphone : l'écran a la forme de la vidéo filmée (largeur sur hauteur), le cadre se pose autour
+  const T = P.telephone, tel = $('#tel');
+  tel.style.display = T ? 'block' : 'none';
+  if (!T) return verifier(P, null);
+  const bord = Math.round(T.largeur * .0265), el = T.largeur - 2 * bord, eh = el / T.forme, k = el / 402, w = T.largeur, h = eh + 2 * bord;
+  poser('--r', (w * .152) + 'px');
+  const x = T.x - w / 2, y = T.haut;
+  Object.assign(tel.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', transform: `rotate(${T.angle}deg)` });
+  Object.assign($('#ecran').style, { left: bord + 'px', top: bord + 'px', width: el + 'px', height: eh + 'px', borderRadius: (w * .152 - bord) + 'px' });
+  Object.assign($('#ile').style, { left: (w / 2 - 62 * k) + 'px', top: (bord + 11 * k) + 'px', width: 124 * k + 'px', height: 36 * k + 'px', display: T.ile === false ? 'none' : 'block' });
+  tel.querySelectorAll('.bouton').forEach(b => b.remove());
+  for (const [cote, haut, long] of [['g', .165, .032], ['g', .226, .062], ['g', .302, .062], ['d', .245, .098]]) {
+    const b = document.createElement('div');
+    b.className = 'bouton';
+    Object.assign(b.style, { top: h * haut + 'px', height: h * long + 'px', [cote === 'g' ? 'left' : 'right']: '-3px' });
+    tel.prepend(b);
+  }
+  // la barre d'état, dans les oreilles de part et d'autre de l'îlot
+  const s = $('#barre'), yb = bord + 29.5 * k;
+  Object.assign(s.style, { left: 0, top: 0, width: w + 'px', height: '10px' });
+  s.innerHTML = `<span style="left:${bord + 69 * k}px;top:${yb}px;font-size:${17 * k}px"></span>`
+    + `<svg style="left:${bord + 296 * k}px;top:${yb - 6.5 * k}px" width="${78 * k}" height="${13 * k}" viewBox="0 0 78 13" fill="currentColor">`
+    + '<rect x="0" y="8.4" width="3.3" height="4.2" rx="1"/><rect x="5" y="6" width="3.3" height="6.6" rx="1"/><rect x="10" y="3.3" width="3.3" height="9.3" rx="1"/><rect x="15" y=".4" width="3.3" height="12.2" rx="1"/>'
+    + '<path d="M32.6 12.3a1 1 0 0 1-1.45 0l-1.66-1.72a3.35 3.35 0 0 1 4.77 0zM28.2 9.2 26.4 7.4a7.6 7.6 0 0 1 10.96 0l-1.8 1.8a5.1 5.1 0 0 0-7.36 0zM25.1 6.05 23.3 4.2a12 12 0 0 1 17.16 0l-1.8 1.85a9.45 9.45 0 0 0-13.56 0z"/>'
+    + '<rect x="47.6" y=".9" width="24.2" height="11.3" rx="3.5" fill="none" stroke="currentColor" stroke-opacity=".38"/><rect x="49.4" y="2.7" width="20.6" height="7.7" rx="2"/><path d="M73.3 4.6c1 .3 1.6 1 1.6 1.95s-.6 1.65-1.6 1.95z" opacity=".45"/></svg>';
+
+  // les quatre coins de l'écran dans la page, une fois le téléphone incliné
+  const a = T.angle * Math.PI / 180, cx = x + w / 2, cy = y + h / 2;
+  const coin = (px, py) => { const dx = x + px - cx, dy = y + py - cy; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; };
+  const coins = [coin(bord, bord), coin(bord + el, bord), coin(bord + el, bord + eh), coin(bord, bord + eh)];
+  const cadre = [coin(0, 0), coin(w, 0), coin(w, h), coin(0, h)];
+  return { coins, cadre, barre: [bord + 29.5 * k, k], ...verifier(P, cadre) };
+}
+
+// Ce qui cloche : un texte qui sort des marges, qui passe derrière le téléphone, trop petit ou trop pâle
+function verifier(P, cadre) {
+  const soucis = [], L = P.taille[0], H = P.taille[1];
+  const dedans = (px, py, m) => cadre && cadre.every((c, i) => { const d = cadre[(i + 1) % 4], n = Math.hypot(d[0] - c[0], d[1] - c[1]); return ((d[0] - c[0]) * (py - c[1]) - (d[1] - c[1]) * (px - c[0])) / n > -m; });
+  const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  if (contraste(P.fond, P.encre) < 4.5) soucis.push(`encre et fond trop proches (${contraste(P.fond, P.encre).toFixed(1)}:1)`);
+  if ($('.bloc b') && contraste(P.fond, P.accent) < 3) soucis.push(`accent et fond trop proches (${contraste(P.fond, P.accent).toFixed(1)}:1)`);
+  document.querySelectorAll('.bloc').forEach((b, i) => {
+    const r = document.createRange(), nom = `bloc ${i + 1} (« ${b.innerText.replace(/\s+/g, ' ').slice(0, 28)} »)`;
+    r.selectNodeContents(b);
+    if (parseFloat(getComputedStyle(b).fontSize) < 28) soucis.push(nom + ' : écrit trop petit pour un téléphone');
+    for (const q of r.getClientRects()) {
+      if (q.right > L - P.marge + 2 || q.bottom > H - P.marge * .6) { soucis.push(nom + ' : sort des marges'); break; }
+      const pts = [];
+      for (let u = 0; u <= 1; u += .1) pts.push([q.left + q.width * u, q.top + q.height * .2], [q.left + q.width * u, q.top + q.height * .85]);
+      if (pts.some(([x, y]) => dedans(x, y, 14))) { soucis.push(nom + ' : touche le téléphone'); break; }
+    }
+  });
+  return { soucis };
+}
+</script>
+</body>
+</html>

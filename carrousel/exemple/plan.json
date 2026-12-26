@@ -1,0 +1,22 @@
+{
+ "charte": "serie", "nom": "Mes plantes", "logo": "appli/icone.svg", "vague": true, "telephone": {"heure": "08:30"},
+ "pages": [
+  {"fond": "#BFE6B4", "encre": "#10291D",
+   "blocs": [{"type": "intro", "texte": "Une feuille pique du nez."},
+             {"type": "citation", "texte": "« Elle a soif,|ou elle boude ? »", "taille": 94, "ecart": 34},
+             {"type": "texte", "texte": "Ici, la plante|répond.", "bas": true}],
+   "telephone": {"video": "travail/soif.mp4", "haut": 560, "largeur": 520, "x": 746},
+   "sons": [["pop", 0.8, 0.22]]},
+  {"fond": "#F9B79F", "encre": "#10291D",
+   "blocs": [{"type": "titre", "texte": "Maintenez|la goutte.", "taille": 84},
+             {"type": "intro", "texte": "Le basilic boit,|puis se relève."},
+             {"type": "texte", "texte": "Un rappel tombera|le jour venu.", "taille": 36, "bas": true}],
+   "telephone": {"video": "travail/goutte.mp4", "angle": -3, "heure": [[0, "08:30"], [3.93, ""]]},
+   "sons": [["pop", 2.2, 0.26], ["clochette", 5.0, 0.28]]},
+  {"fond": "#12372A", "encre": "#F2F8E8", "accent": "#FFD25E",
+   "blocs": [{"type": "titre", "texte": "Et si|c'était|votre *appli* ?", "taille": 80},
+             {"type": "pastille", "texte": "votre-site.fr", "ecart": 44},
+             {"type": "texte", "texte": "Mes plantes n'existe pas :|c'est l'exemple du kit.", "taille": 32, "bas": true}],
+   "telephone": {"video": "travail/jardin.mp4", "haut": 470}}
+ ]
+}
