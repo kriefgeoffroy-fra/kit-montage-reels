@@ -147,7 +147,8 @@
       });
     }
     function rendre() { renderer.clear(); renderer.render(scene, camera); }
-    return { poser: poser, rendre: rendre, peau: peau, renderer: renderer };
+    // scene, camera et cle (la lumière principale) : pour une page qui pose elle-même des ballons par centaines (ballons.html)
+    return { poser: poser, rendre: rendre, peau: peau, renderer: renderer, scene: scene, camera: camera, cle: cle };
   }
   window.Balles = { creer: creer, sports: Object.keys(PEINTRES), couleurs: COUL };
 })();

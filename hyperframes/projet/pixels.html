@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"elements","type":"string","role":"content","label":"Ce qui se dessine, dans l&apos;ordre (JSON, voir pixels.js)","default":"[{\"fx\":\"ui/combo-counter\",\"t\":0.2,\"x\":540,\"y\":760,\"options\":{\"count\":3,\"label\":\"COMBO\"}}]"},
+  {"id":"pixel","type":"number","role":"style","label":"Côté d&apos;un gros pixel (px) : 3, 4, 5, 6 ou 8","default":4},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Contour des lettres","default":"#15171C"},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/lib/pixelfx.js"></script>
+<script src="assets/js/effets.js"></script>
+<script src="assets/js/pixels.js"></script>
+<style>#apercu, #pixels { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #pixels { z-index: 1; }</style>
+</head>
+<body>
+<div id="root" data-composition-id="pixels" data-start="0" data-duration="3" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="3" data-track-index="0"></canvas>
+  <canvas id="pixels" class="clip" width="1080" height="1920" data-start="0" data-duration="3" data-track-index="1"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  var F = window.Effets, V = F.variables(), C = F.charte(V), W = 1080, H = 1920;
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration")), PX = +(V.pixel || 4);
+  if ([3, 4, 5, 6, 8].indexOf(PX) < 0) PX = 4;               // des côtés qui divisent 1080 et 1920 sans reste
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d");
+  var defaut = '[{"fx":"ui/combo-counter","t":0.2,"x":540,"y":760,"options":{"count":3,"label":"COMBO"}}]';
+  var dessin = window.Pixels.creer(document.getElementById("pixels"), JSON.parse(V.elements || defaut), C, PX);
+  function dessiner(t) {
+    ga.clearRect(0, 0, W, H); if (V.fond === "apercu") F.apercu(ga, t, W, H);
+    dessin(t);
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["pixels"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

@@ -331,6 +331,72 @@
    "licence": "cc0",
    "page": "https://freesound.org/people/qubodup/sounds/60002",
    "openverse": "7843f159-6886-426c-9d36-85f0d8d775f9"
+  },
+  {
+   "role": "points",
+   "fichier": "points-1.wav",
+   "duree": 0.362,
+   "attaque": 0.0,
+   "gain": 0.2195,
+   "titre": "trois notes de jeu d'arcade, points marqués",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-1.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.2385,
+   "titre": "arpège de jeu d'arcade, marche 1 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-2.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.23,
+   "titre": "arpège de jeu d'arcade, marche 2 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-3.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.2154,
+   "titre": "arpège de jeu d'arcade, marche 3 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-4.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.2035,
+   "titre": "arpège de jeu d'arcade, marche 4 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "perdu",
+   "fichier": "perdu-1.wav",
+   "duree": 0.654,
+   "attaque": 0.0,
+   "gain": 0.0973,
+   "titre": "gamme qui dégringole, puis un souffle : combo perdu",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
   }
  ]
 }

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"sport","type":"string","role":"content","label":"Ballon : foot, tennis ou ping","default":"foot"},
+  {"id":"texte","type":"string","role":"content","label":"Le chiffre, tel quel (vide : pas de chiffre)","default":""},
+  {"id":"libelle","type":"string","role":"content","label":"Ce que compte le chiffre (vide : pas d&apos;étiquette)","default":""},
+  {"id":"mise","type":"string","role":"content","label":"Mise en place du chiffre et de l&apos;étiquette, calculée par physique.py (JSON)","default":"{}"},
+  {"id":"voile","type":"number","role":"style","label":"Voile sombre derrière (0 : aucun ; 1 : noir)","default":0.35},
+  {"id":"t_sortie","type":"number","role":"content","label":"Instant où le sol s&apos;ouvre (s), -1 sans sortie","default":-1},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent (l&apos;étiquette)","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Chiffre","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Contour du chiffre et texte de l&apos;étiquette","default":"#15171C"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Anton et Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/lib/three.min.js"></script>
+<script src="assets/js/effets.js"></script>
+<script src="assets/js/balles.js"></script>
+<!--CHUTE-->
+<style>
+#apercu, #voile, #scene, #chiffre { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #voile { z-index: 1; } #scene { z-index: 2; } #chiffre { z-index: 3; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="ballons" data-start="0" data-duration="5" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="5" data-track-index="0"></canvas>
+  <canvas id="voile" class="clip" width="1080" height="1920" data-start="0" data-duration="5" data-track-index="1"></canvas>
+  <canvas id="scene" class="clip" width="1080" height="1920" data-start="0" data-duration="5" data-track-index="2"></canvas>
+  <canvas id="chiffre" class="clip" width="1080" height="1920" data-start="0" data-duration="5" data-track-index="3"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  /* Pluie de ballons : ils tombent, se cognent, rebondissent sur le chiffre et s'entassent. La chute est calculée avant le
+     rendu par physique.mjs (moteur Rapier) et lue ici image par image : la page ne simule rien, elle dessine. Les ballons
+     sont ceux de balles.js, en un seul lot (InstancedMesh), avec l'ombre des uns sur les autres. Le chiffre tient le devant :
+     des ballons rebondissent sur lui, d'autres passent derrière, aucun ne le cache. */
+  var F = window.Effets, V = F.variables(), C = F.charte(V), W = 1080, H = 1920;
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  function num(k, d) { return (V[k] === undefined || V[k] === null || V[k] === "") ? d : +V[k]; }
+  var SPORT = String(V.sport || "foot"), TEXTE = String(V.texte || ""), LIB = String(V.libelle || ""), M = JSON.parse(V.mise || "{}");
+  var VOILE = F.borne(num("voile", 0.35), 0, 1), TS = num("t_sortie", -1), D = window.CHUTE;
+  var recul = F.courbe("back.out(1.6)");
+  if (V.fond === "apercu") document.getElementById("apercu").style.display = "block";
+  var ga = document.getElementById("apercu").getContext("2d"), g = document.getElementById("chiffre").getContext("2d"), gv = document.getElementById("voile").getContext("2d");
+
+  // --- la chute : entiers sur 16 bits, dans l'ordre image, ballon, x y z (ou x y z w)
+  function entiers(b64) { var s = atob(b64), n = s.length, o = new Uint8Array(n); for (var i = 0; i < n; i++) o[i] = s.charCodeAt(i); return new Int16Array(o.buffer); }
+  var POS = entiers(D.pos), ROT = entiers(D.rot), HORS = -32768, RAYON = D.rayon / 100;
+
+  // --- la scène de balles.js, avec des ombres portées
+  var b = Balles.creer(document.getElementById("scene"), W, H);
+  b.renderer.shadowMap.enabled = true; b.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  b.cle.intensity = 2.0; b.scene.add(new THREE.HemisphereLight(0xffffff, 0xb9c4d6, 0.7)); b.cle.castShadow = true; b.cle.position.set(-5, 13, 9);
+  b.cle.shadow.mapSize.set(2048, 2048); b.cle.shadow.bias = -0.0006; b.cle.shadow.normalBias = 0.02;
+  var oc = b.cle.shadow.camera; oc.left = -10; oc.right = 10; oc.top = 12; oc.bottom = -12; oc.near = 1; oc.far = 45; oc.updateProjectionMatrix();
+  // assez de facettes pour que le bord d'un ballon s'écarte du cercle de moins d'un demi-pixel, pas plus : tout se dessine au processeur
+  var fin = Math.max(16, Math.ceil(Math.PI / Math.acos(1 - 0.45 / D.rayon)));
+  var lot = new THREE.InstancedMesh(new THREE.SphereGeometry(1, fin, Math.ceil(fin * 0.62)), b.peau(SPORT), D.n);
+  lot.castShadow = lot.receiveShadow = true; lot.frustumCulled = false; b.scene.add(lot);
+  var ovale = new THREE.Vector3(1, 1, 1);           // un ballon ovale : (0.64, 1.08, 0.64)
+  var q = new THREE.Quaternion(), qd = new THREE.Quaternion(), HAUT = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+  var m = new THREE.Matrix4(), mr = new THREE.Matrix4(), mi = new THREE.Matrix4(), me = new THREE.Matrix4(), NUL = new THREE.Matrix4().makeScale(0, 0, 0);
+
+  function ballons(t) {
+    var im = F.borne(Math.round(t * D.fps), 0, D.images - 1), n = D.n, u = D.unite, ordre = [];
+    for (var o = 0; o < n; o++) ordre.push(o);
+    // ceux de devant d'abord : ce qu'ils cachent n'est pas calculé pour rien
+    ordre.sort(function (i, j) { return POS[(im * n + j) * 3 + 2] - POS[(im * n + i) * 3 + 2] || i - j; });
+    for (var k = 0; k < n; k++) {
+      var i = ordre[k], a = (im * n + i) * 3, c = (im * n + i) * 4;
+      if (POS[a] === HORS) { lot.setMatrixAt(k, NUL); continue; }
+      var x = POS[a] / u, y = POS[a + 1] / u, z = POS[a + 2] / u;
+      q.set(ROT[c], ROT[c + 1], ROT[c + 2], ROT[c + 3]).normalize();
+      m.makeRotationFromQuaternion(q); mi.makeScale(RAYON * ovale.x, RAYON * ovale.y, RAYON * ovale.z); m.multiply(mi);
+      // un ballon rapide s'étire dans le sens de sa course, comme sur une image filmée
+      var av = im > 0 && POS[a - 3 * n] !== HORS ? a - 3 * n : a, ap = av === a && im < D.images - 1 ? a + 3 * n : a;
+      dir.set((POS[ap] - POS[av]) / u, (POS[ap + 1] - POS[av + 1]) / u, (POS[ap + 2] - POS[av + 2]) / u);
+      var pas = dir.length(), e = 1 + Math.min(0.42, Math.max(0, pas * 0.5 / (2 * RAYON) - 0.08) * 0.6);
+      if (e > 1.01) {
+        qd.setFromUnitVectors(HAUT, dir.normalize());
+        mr.makeRotationFromQuaternion(qd); me.makeScale(1 / Math.sqrt(e), e, 1 / Math.sqrt(e));
+        mi.copy(mr).invert(); m.premultiply(mi).premultiply(me).premultiply(mr);
+      }
+      m.setPosition(x, y, z);
+      lot.setMatrixAt(k, m);
+    }
+    lot.instanceMatrix.needsUpdate = true;
+    b.rendre();
+  }
+
+  // --- le chiffre et son étiquette : posés là où physique.py les a mis, ce sont eux que les ballons touchent
+  function chute(t, retard) { var s = Math.max(0, t - TS - retard); return TS < 0 ? 0 : 0.5 * 6100 * s * s; }
+  function chiffre(t) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    var entree = F.part(t, 0, 0.3), sortie = TS >= 0 ? F.part(t, TS + 0.25, TS + 0.75) : 0;
+    gv.clearRect(0, 0, W, H);
+    if (VOILE > 0) { gv.fillStyle = "rgba(4,8,14," + (VOILE * entree * (1 - sortie)).toFixed(4) + ")"; gv.fillRect(0, 0, W, H); }
+    if (TEXTE && M.taille) {
+      var p = F.part(t, 0.02, 0.36), k = 0.6 + 0.4 * recul(p), dy = chute(t, 0.045);
+      g.save(); g.translate(M.x, M.milieu + dy); g.rotate(dy * -0.00006); g.scale(k, k); g.globalAlpha = F.part(t, 0.02, 0.12);
+      g.font = C.graisseTitre + " " + M.taille + "px " + C.titre; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.lineJoin = "round";
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillText(TEXTE, 0, M.base - M.milieu + 14);
+      g.strokeStyle = C.encre; g.lineWidth = Math.max(10, M.taille * 0.055); g.strokeText(TEXTE, 0, M.base - M.milieu);
+      g.fillStyle = C.texte; g.fillText(TEXTE, 0, M.base - M.milieu); g.restore();
+    }
+    if (LIB && M.etiquette) {
+      var e = M.etiquette, pe = F.part(t, 0.16, 0.46), ke = 0.5 + 0.5 * recul(pe), de = chute(t, 0);
+      g.save(); g.translate(e.x + e.w / 2, e.y + e.h / 2 + de); g.rotate(de * 0.00008); g.scale(ke, ke); g.globalAlpha = F.part(t, 0.16, 0.24);
+      g.fillStyle = C.accent; g.beginPath(); g.roundRect(-e.w / 2, -e.h / 2, e.w, e.h, Math.min(26, e.h * 0.3)); g.fill();
+      g.fillStyle = M.clair ? "#FFFFFF" : C.encre; g.font = "700 " + e.taille + "px " + C.corps; g.textAlign = "center"; g.textBaseline = "alphabetic";
+      if ("letterSpacing" in g) g.letterSpacing = "2px";
+      (e.lignes || [LIB]).forEach(function (l, n, tout) { g.fillText(l, 1, e.taille * (0.355 + 1.22 * (n - (tout.length - 1) / 2))); });
+      g.restore();
+      if ("letterSpacing" in g) g.letterSpacing = "0px";
+    }
+  }
+
+  function pret() { return !document.fonts || ((!TEXTE || document.fonts.check(C.graisseTitre + " 100px " + C.titre)) && (!LIB || document.fonts.check("700 40px " + C.corps))); }
+  function dessiner(t) {
+    ga.clearRect(0, 0, W, H); if (V.fond === "apercu") F.apercu(ga, t, W, H);
+    if (pret()) chiffre(t);
+    ballons(t);
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {};
+  window.__timelines["ballons"] = tl;
+  tl.seek(0);
+})();
+</script>
+</body>
+</html>

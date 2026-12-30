@@ -24,15 +24,17 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 - Poser sept effets animés sur une vidéo, avec leurs bruitages : navigateur animé, téléphone en 3D, titre en éclat de verre, orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran. Un plan JSON les décrit, hyperframes/effets.py les rend et les pose. Et un glitch, l'image qui saute avec son petit son, à poser depuis un script de montage (hyperframes/glitch.py).
 - Rejouer une action comme les consultants à la télévision, avec le même plan : retour en arrière, ralenti, arrêts éclairés, trajectoire tracée, anneau sous les pieds du joueur, étiquettes et chrono mesuré sur les images. Le joueur et la balle sont suivis d'après quelques clics (hyperframes/LISEZ-MOI.md, "La palette télé").
 - Poser six animations avec le même plan : texte animé (cinq façons d'amener un titre), graphique animé qui n'arrondit aucun chiffre, chiffre ou logo en particules, loupe de verre sur un document, transition entre deux plans, écran partagé avant/après.
+- Habiller une vidéo de skate ou de BMX comme un jeu d'arcade, en gros pixels : le nom de chaque figure, ses points qui filent vers le score, le combo qui monte, la chute (hyperframes/LISEZ-MOI.md, "Les gros pixels"). Le même outil pose n'importe lequel des 244 effets de pixelFX.
+- Montrer un chiffre avec une pluie de ballons, un par licencié ou par match : ils tombent, rebondissent sur le chiffre et s'entassent, avec un bruit par rebond (hyperframes/LISEZ-MOI.md, "La pluie de ballons").
 - Faire des pages de carrousel où le texte ne bouge pas et où l'écran d'un téléphone est une vidéo : une appli filmée image par image, un site qui défile, quelqu'un qui parle.
-- Poser des bruitages libres de droits (CC0), calés sur l'impact.
+- Poser des bruitages libres de droits, calés sur l'impact.
 - Écouter les sons à la place de l'agent, avec earshot : classer des bruitages candidats, en fabriquer en code, et vérifier sur la vidéo finie que chacun tombe à moins de 40 ms de l'image.
 
 ## Ce qu'il faut
 
 - Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
 - Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus ; les oreilles du kit, earshot, en option : 1,4 Go de plus ; le calage des mots, WhisperX, en option : 1,5 Go de plus).
-- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, sept effets, animations), Node.js et npm pour les calques Remotion, Playwright et son Chrome sans écran pour les pages de carrousel (carrousel/LISEZ-MOI.md), un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
+- En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, effets et animations), Node.js et npm pour les calques Remotion, Playwright et son Chrome sans écran pour les pages de carrousel (carrousel/LISEZ-MOI.md), un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
 
 ## Installer
 
@@ -76,12 +78,12 @@ Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, text
 | skills/montage-reels | Le skill de l'agent : procédure, réglages, pièges, format du plan. |
 | exemples | Un plan d'exemple pour une prise de parole. |
 | serie | Une série d'épisodes à partir de plusieurs rushs : liste de montage, plans de coupe, charte, signature, teaser, miniature. |
-| hyperframes | Les calques animés, rendus avec HyperFrames : ouverture et signature de la série en vagues, compteurs, pastilles, et les sept effets, les six animations et la palette télé à poser sur une vidéo. |
+| hyperframes | Les calques animés, rendus avec HyperFrames : ouverture et signature de la série en vagues, compteurs, pastilles, et les sept effets, les six animations, la palette télé, les gros pixels et la pluie de ballons à poser sur une vidéo. |
 | carrousel | Des pages de carrousel en vidéo : un texte immobile, et un téléphone dont l'écran joue une appli, un site ou un extrait. Un exemple complet, avec une petite appli inventée. |
 | recettes | Les trucages, scripts commentés à adapter à chaque plan. |
 | remotion | Les mêmes compteurs et pastilles en Remotion, pour les vidéos qui en ont déjà. |
 | ia | Générer des plans (WanGP, Gemini) et des voix (VoiceStudio). |
-| sfx | Les bruitages CC0 et leur calage. |
+| sfx | Les bruitages libres de droits et leur calage. |
 | outils | Chercher, mesurer, écouter et ranger de nouveaux bruitages ; contrôler leur synchro (earshot) ; refaire les listes de paquets (verrou.py). |
 
 ## Mettre vos couleurs
@@ -98,7 +100,7 @@ Les couleurs livrées sont neutres, à remplacer par les vôtres.
 
 ## Bruitages
 
-`sfx` contient seize bruitages trouvés sur Openverse, sous licence CC0, onze fabriqués par earshot (`foule-2`, `verre-1`, `clavier-1`, `clic-1`, `obturateur-1`, `feutre-1`, `vague-1`, `interrupteur-1`, `ping-1`, `rebond-1`, `buzzer-1`) et un calculé pour le kit (`neon-1`) : aucun crédit à mettre dans les vidéos. Un plan les appelle par leur rôle : boom, buzzer (la mauvaise réponse d'un jeu télévisé), clavier, clic, clochette, feutre, foule, interrupteur (un tableau électrique qu'on coupe), neon (un tube qui hoquette puis tient), obturateur, ping (une balle de ping-pong sur la raquette), pop, porte, rebond (la même balle sur la table), sifflet, tampon, toc, vague (elle enfle, casse et se retire), verre et whoosh. `sfx/sons.json` donne pour chacun son gain et l'instant de son impact, pour qu'un boom ou un pop tombe pile sur l'image. Pour en ajouter, fabriquez-le d'abord avec earshot (section suivante). S'il n'a pas ce son, ou que ses prises ne conviennent pas : ajoutez un rôle dans `sfx/commande.json`, puis `python3 outils/openverse.py commande sfx/commande.json candidats`, `python3 outils/sons.py analyser candidats --planches planches` et `python3 outils/sons.py ranger candidats ROLE NUMERO`. Si votre agent ne joint pas api.openverse.org, l'action GitHub "Sons Openverse" fait la recherche à sa place et dépose les candidats sur la branche depot-sons.
+`sfx` contient seize bruitages trouvés sur Openverse, sous licence CC0, onze fabriqués par earshot (`foule-2`, `verre-1`, `clavier-1`, `clic-1`, `obturateur-1`, `feutre-1`, `vague-1`, `interrupteur-1`, `ping-1`, `rebond-1`, `buzzer-1`) et sept calculés pour le kit (`neon-1`, et les sons de jeu d'arcade de `outils/sons_arcade.py` : `points-1`, `combo-1` à `combo-4`, `perdu-1`) : aucun crédit à mettre dans les vidéos. Un plan les appelle par leur rôle : boom, buzzer (la mauvaise réponse d'un jeu télévisé), clavier, clic, clochette, combo (un arpège, plus haut à chaque figure), feutre, foule, interrupteur (un tableau électrique qu'on coupe), neon (un tube qui hoquette puis tient), obturateur, perdu (une gamme qui dégringole), ping (une balle de ping-pong sur la raquette), points (trois notes), pop, porte, rebond (la même balle sur la table), sifflet, tampon, toc, vague (elle enfle, casse et se retire), verre et whoosh. `sfx/sons.json` donne pour chacun son gain et l'instant de son impact, pour qu'un boom ou un pop tombe pile sur l'image. Pour en ajouter, fabriquez-le d'abord avec earshot (section suivante). S'il n'a pas ce son, ou que ses prises ne conviennent pas : ajoutez un rôle dans `sfx/commande.json`, puis `python3 outils/openverse.py commande sfx/commande.json candidats`, `python3 outils/sons.py analyser candidats --planches planches` et `python3 outils/sons.py ranger candidats ROLE NUMERO`. Si votre agent ne joint pas api.openverse.org, l'action GitHub "Sons Openverse" fait la recherche à sa place et dépose les candidats sur la branche depot-sons.
 
 ## Les oreilles du kit (earshot)
 

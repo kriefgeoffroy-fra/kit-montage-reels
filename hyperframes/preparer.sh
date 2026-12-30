@@ -18,6 +18,9 @@ for d in /usr/share/fonts/opentype/inter "$HOME/.fonts" "$HOME/models/inter"; do
 done
 ls projet/assets/fonts/InterDisplay-Black.otf >/dev/null 2>&1 || echo "Inter Display absente : lancer d'abord bash kit/setup.sh (les effets prendront une police de secours)"
 cp node_modules/@fontsource/caveat/files/caveat-latin-700-normal.woff2 projet/assets/fonts/Caveat-Bold.woff2
+# pixelFX, les effets en gros pixels : récupéré au commit de pixelfx.json, vérifié, assemblé en un seul script. Sans lui, tout
+# le reste marche ; seuls les types arcade et pixels de effets.py s'arrêtent.
+python3 pixels.py installer || echo "pixelFX absent : les effets arcade et pixels ne marcheront pas dans cette session"
 ./node_modules/.bin/hyperframes telemetry disable >/dev/null 2>&1 || true
 # une session ne télécharge pas le Chrome de HyperFrames : elle prend celui du système
 if [ -z "$PUPPETEER_EXECUTABLE_PATH" ]; then

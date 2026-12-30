@@ -1,0 +1,16 @@
+{
+ "source": "source.mp4",
+ "sortie": "Sortie_arcade.mp4",
+ "charte": {"c_fond": "#15171C", "c_accent": "#3EC6FF", "c_texte": "#FFFFFF", "c_encre": "#15171C", "police": "inter"},
+ "effets": [
+  {"type": "arcade", "t": 0.5, "figures": [
+    {"t": 0.8, "nom": "OLLIE", "points": 100, "x": 540, "y": 1300},
+    {"t": 2.4, "nom": "KICKFLIP", "points": 300, "x": 560, "y": 1300},
+    {"t": 4.0, "nom": "50-50", "points": 500, "x": 320, "y": 1060, "glisse": 0.8, "sol": 1300}],
+   "chute": {"t": 6.2, "x": 560, "y": 1310}},
+  {"type": "pixels", "t": 9.2, "elements": [
+    {"type": "mot", "texte": "PREMIÈRE|FOIS", "t": 0.1, "duree": 2.4, "x": 540, "y": 700},
+    {"fx": "ui/confetti", "t": 0.3, "x": 540, "y": 1500}]},
+  {"type": "ballons", "t": 13.0, "nombre": 120, "sport": "foot", "libelle": "LICENCIÉS, EXEMPLE"}
+ ]
+}
