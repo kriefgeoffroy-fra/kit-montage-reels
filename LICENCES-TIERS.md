@@ -19,7 +19,8 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | u2net_human_seg, publié avec rembg | détourage des personnes | rembg : MIT ; U-2-Net : Apache 2.0 | github.com/danielgatis/rembg |
 | DPDFNet (Ceva) | voix nette dans un lieu bruyant | Apache 2.0 | github.com/ceva-ip/DPDFNet |
 | GTCRN | réécoute des mots que le premier débruiteur efface | MIT | github.com/Xiaobin-Rong/gtcrn |
-| Robust Video Matting, en option | détourage vidéo quand il y a du monde, suivi d'un joueur pour la palette télé | GPL-3.0 | github.com/PeterL1n/RobustVideoMatting |
+| Robust Video Matting, en option | détourage vidéo quand il y a du monde, suivi d'un joueur pour la palette télé, éclairage d'une vidéo tournée le soir | GPL-3.0 | github.com/PeterL1n/RobustVideoMatting |
+| YuNet (Shiqi Yu, OpenCV Zoo), en option | repérage des visages à éclairer (kit/eclairer.py) | MIT | github.com/opencv/opencv_zoo |
 | pixelFX (Patch) | effets en gros pixels (hyperframes/pixels.py) | MIT ; une partie de son code vient de Sprite Fusion (Hugo Duprez) et de Hollow Crown, sous licence MIT aussi. La police Patch Pixel de sa galerie n'est pas couverte, le kit ne la prend pas | github.com/patch-gg/pixelfx |
 | Rapier (Dimforge), paquet npm @dimforge/rapier3d-compat | calcul des chocs de la pluie de ballons (hyperframes/physique.mjs) | Apache 2.0 | github.com/dimforge/rapier |
 | Police Inter | habillage des prises de parole, sept effets | SIL Open Font License 1.1 | github.com/rsms/inter |
@@ -54,7 +55,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 
 ## Robust Video Matting
 
-Son code est sous GPL-3.0. Le kit ne l'intègre pas : serie/derriere_rvm.py et hyperframes/suivi.py téléchargent le modèle ONNX publié par le projet et le font tourner avec onnxruntime. Si vous redistribuez le kit avec ce modèle, ou du code tiré de ce projet, vérifiez ce que la GPL vous demande.
+Son code est sous GPL-3.0. Le kit ne l'intègre pas : serie/derriere_rvm.py, hyperframes/suivi.py et kit/eclairer.py téléchargent le modèle ONNX publié par le projet et le font tourner avec onnxruntime. Si vous redistribuez le kit avec ce modèle, ou du code tiré de ce projet, vérifiez ce que la GPL vous demande.
 
 ## Recettes des animations
 

@@ -10,6 +10,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 
 - Monter une prise de parole en selfie : coupe des silences et des hésitations, zooms alternés, sous-titres mot à mot avec le mot prononcé en couleur, bandeaux bas de tiers, listes qui s'empilent au rythme de la voix, chapitres, barre de progression, titre d'accroche, chute (flash, boom, tampon), carte de fin, miniature.
 - Partir de la vidéo telle que le téléphone la donne (HDR, 4K, 60 images par seconde) : analyze.py le repère, kit/sdr.py la ramène au format du montage.
+- Éclairer une vidéo tournée le soir, quand les visages sont restés dans le noir : kit/eclairer.py les débouche et garde l'ambiance du décor, avec une image avant/après à regarder d'abord.
 - Choisir l'accroche : trois ouvertures de familles différentes, chacune en trois couches (première image, phrase dite, texte à l'écran), puis un contrôle des trois premières secondes du rendu.
 - Transcrire en français : Parakeet en plusieurs passes, qui garde le bloc le mieux transcrit quand le modèle bascule en anglais, et Whisper en relecture si besoin.
 - Caler chaque mot sur la voix avec WhisperX (alignement forcé), pour des sous-titres mot à mot qui s'allument au bon moment : sur un essai, l'écart aux bords des phrases passe de 236 ms à 20 ms.
@@ -32,7 +33,7 @@ Le kit a servi à monter de vraies vidéos publiées, et les réglages comme les
 
 ## Ce qu'il faut
 
-- Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass).
+- Python 3.12 ou plus récent, ffmpeg compilé avec libass (filtre ass) et zimg (filtre zscale, pour les vidéos HDR et pour éclairer une vidéo sombre).
 - Environ 1 Go de disque pour les modèles (Whisper en option : 1 Go de plus ; les oreilles du kit, earshot, en option : 1,4 Go de plus ; le calage des mots, WhisperX, en option : 1,5 Go de plus).
 - En option : Node.js 22 ou plus récent avec Chrome ou Chromium pour les calques HyperFrames (ouverture, signature, compteurs, pastilles, effets et animations), Node.js et npm pour les calques Remotion, Playwright et son Chrome sans écran pour les pages de carrousel (carrousel/LISEZ-MOI.md), un PC Windows avec carte NVIDIA pour générer des plans avec WanGP.
 
@@ -58,6 +59,7 @@ mkdir travail && cp ma_video.mp4 travail/source.mp4 && cd travail
 python3 ../kit/analyze.py source.mp4 .
 # vidéo de téléphone en HDR, 4K ou 60 i/s : analyze.py le dit, alors
 # python3 ../kit/sdr.py source.mp4 source_sdr.mp4, puis analyze.py et le plan sur source_sdr.mp4
+# visages dans le noir : python3 ../kit/eclairer.py source.mp4 à la place de sdr.py, puis tout sur source_eclairee.mp4
 python3 ../kit/transcribe.py audio16k.wav silences.json words.json ~/models
 cp ../exemples/prise-de-parole/plan.py plan.py      # puis l'adapter : temps, textes, coupes
 python3 ../kit/cut.py plan.py
@@ -70,11 +72,29 @@ python3 ../outils/oreilles.py synchro Ma_video.mp4      # avec les oreilles : ch
 
 Le plan (`plan.py`) décrit toute la vidéo : coupes, inserts à protéger, textes, chapitres, chute. Son format est détaillé dans le SKILL.md. Avec un agent, vous n'écrivez rien : vous donnez la vidéo et vos consignes, il écrit le plan.
 
+## Éclairer une vidéo tournée le soir
+
+Un entraînement sous les projecteurs, un selfie devant des illuminations : le téléphone règle l'image sur les lampes, et les visages restent dans le noir. `kit/eclairer.py` prend la vidéo sombre et rend la même, éclairée, avec le son d'origine.
+
+```
+python3 kit/eclairer.py ma_video.mp4 --essai      # une image avant/après, sur trois moments, en une minute environ
+python3 kit/eclairer.py ma_video.mp4              # toute la vidéo : ma_video_eclairee.mp4 et son avant/après
+```
+
+- Donnez-lui le fichier du téléphone. Une copie passée par une messagerie a perdu les détails des zones sombres ; l'original, souvent en HDR, en garde beaucoup.
+- Regardez l'image avant/après, puis réglez avec `--force` : 0,8 pour plus discret, 1,3 pour plus fort. Une peau foncée doit le rester : si un visage sort plus clair qu'en vrai, baissez.
+- Comptez trois quarts d'heure de calcul par minute de vidéo sur un ordinateur à deux cœurs. `--de 12 --a 40` n'éclaire que ce passage, en secondes.
+- La vidéo éclairée est déjà au format du montage (1080p, 30 images par seconde au plus, SDR) : ne la repassez pas par sdr.py, continuez avec analyze.py.
+
+Comment il fait : chaque image est fusionnée avec ses voisines pour effacer le grain ; les personnes sont détourées et leurs visages repérés ; la couleur que les lampes posent sur tout ce qui est sombre se mesure sur les cheveux et les vêtements, puis se retire ; enfin tous les visages montent du même nombre de crans. Le décor garde sa lumière, sauf s'il est dans le noir lui aussi : un terrain mal éclairé remonte avec les joueurs.
+
+Un visage flou reste flou, et au-delà de quinze fois la lumière d'origine, du grain reste dans les ombres : l'outil annonce de combien il éclaire. Si la vidéo n'est pas sombre, il le dit et ne touche à rien. Essayé sur un selfie à contre-jour devant des illuminations (onze à seize fois plus de lumière sur le visage), sur une interview au bord d'un terrain sous les projecteurs (deux à trois fois plus), et sur cette interview assombrie huit fois exprès (dix à treize fois plus).
+
 ## Les dossiers
 
 | Dossier | Contenu |
 | --- | --- |
-| kit | Le montage d'une prise de parole : analyse, transcription, coupe, habillage, rendu, contrôle, miniature. |
+| kit | Le montage d'une prise de parole : analyse, transcription, coupe, habillage, rendu, contrôle, miniature. Et l'éclairage d'une vidéo tournée le soir. |
 | skills/montage-reels | Le skill de l'agent : procédure, réglages, pièges, format du plan. |
 | exemples | Un plan d'exemple pour une prise de parole. |
 | serie | Une série d'épisodes à partir de plusieurs rushs : liste de montage, plans de coupe, charte, signature, teaser, miniature. |
