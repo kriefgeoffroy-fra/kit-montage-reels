@@ -6,6 +6,7 @@
     "hyperframes": "0.9.106",
     "gsap": "3.13.0",
     "three": "0.159.0",
+    "@dimforge/rapier3d-compat": "0.21.0",
     "@fontsource/caveat": "5.3.1"
   }
 }

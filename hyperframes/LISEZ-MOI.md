@@ -1,10 +1,10 @@
-# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations, palette télé
+# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations, palette télé, gros pixels, pluie de ballons
 
-HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets, six animations et une palette télé à poser sur n'importe quelle vidéo verticale (sections Les sept effets, Les animations et La palette télé).
+HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets, six animations, une palette télé, un habillage de jeu d'arcade et une pluie de ballons à poser sur n'importe quelle vidéo verticale (une section pour chacun, plus bas).
 
 Le compteur et le mot qui pope ont d'abord été faits avec Remotion (dossier remotion). Ils sont portés ici à l'identique : mêmes réglages, mêmes fichiers d'épisode, mêmes images à quelques pixels de bord près. Un seul moteur suffit donc pour tous les calques, et celui-ci est sous licence libre, ce que Remotion n'est pas.
 
-Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three 0.159.0 et la police Caveat (@fontsource/caveat 5.3.1, OFL) des annotations écrites à la main. Il faut Node.js 22 ou plus récent, ffmpeg, et Chrome ou Chromium. preparer.sh coupe la télémétrie de HyperFrames.
+Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three 0.159.0, le moteur physique Rapier (@dimforge/rapier3d-compat 0.21.0, Apache 2.0) et la police Caveat (@fontsource/caveat 5.3.1, OFL) des annotations écrites à la main ; dans pixelfx.json, pixelFX 0.3.1 (MIT). Il faut Node.js 22 ou plus récent, ffmpeg, et Chrome ou Chromium. preparer.sh coupe la télémétrie de HyperFrames.
 
 ## Ce qu'il y a
 
@@ -197,13 +197,94 @@ Dans une vidéo déjà finie : ../serie/incruster.py pose la palette, retire au 
 
 Calcul, sur deux cœurs : le détourage un tiers de seconde par image de l'action, gardé en cache ; en tout, deux à trois minutes pour une palette d'une dizaine de secondes.
 
+## Les gros pixels
+
+Un habillage de jeu d'arcade pour une vidéo de skate, de trottinette ou de BMX. À chaque figure, son nom claque en grosses lettres carrées, ses points jaillissent et filent vers le score, et le combo monte (x2, x3). Une chute casse tout : le sol se fend, "COMBO PERDU".
+
+Les effets viennent de pixelFX (patch-gg/pixelfx, licence MIT) : 244 petits effets de jeu en pixel art, écrits en code, sans dépendance ni appel au réseau. preparer.sh les récupère au commit noté dans pixelfx.json, vérifie la copie et l'assemble en un seul script (projet/assets/lib/pixelfx.js, qui n'entre pas dans le dépôt). S'il n'y arrive pas, il le dit, et les autres effets marchent quand même.
+
+| Fichier | Rôle |
+| --- | --- |
+| pixels.py | L'installation, la liste des effets, et deux types d'effets.py : `arcade`, la partie complète, et `pixels`, n'importe quel effet où l'on veut. |
+| projet/pixels.html et projet/assets/js/pixels.js | Le dessin. Écrits pour le kit : le nom de la figure, les points, le score, les étincelles d'une glissade, le combo perdu et les capitales accentuées que la police de pixelFX n'a pas. |
+| ../sfx (points-1, combo-1 à combo-4, perdu-1) | Les sons de la partie, calculés par ../outils/sons_arcade.py : aucun crédit à mettre. |
+
+```bash
+bash hyperframes/preparer.sh                       # une fois, avant le premier rendu
+cd hyperframes
+python3 pixels.py liste                            # les 244 effets : nom, durée, taille, ce qu'ils montrent
+python3 pixels.py liste confetti                   # ceux qui en parlent, avec leurs options
+python3 effets.py plan.json --apercu               # exemple complet : effets/exemple-arcade.json
+```
+
+Réglages de `arcade` :
+- `figures` : pour chacune, `t` (l'instant où la planche retouche le sol), `nom`, `points`, `x` et `y` (l'endroit où elle le touche, en pixels de l'image). Au besoin : `glisse` (la durée d'une glissade sur une barre ou un muret, avec des étincelles tant qu'elle dure ; `sens` 1 si elles partent vers la droite, `sol` la hauteur où elles rebondissent), `impact` non pour enlever la poussière, `couleur` du nom, `x_points` et `y_points`.
+- Le combo se compte seul : x2 à la deuxième figure, x3 à la troisième. `combo` non pour l'enlever, `mot_combo` pour un autre mot.
+- `chute` : `t`, `x`, `y` et `mot` ("COMBO|PERDU" ; vide pour une chute sans mot). Le score ne redescend jamais.
+- `score` : `x` 60, `y` 236, `titre` SCORE, `depart` 0, `chiffres` 5 ; `"score": false` pour s'en passer.
+- `x` 540 et `y` 640 : la place du nom, le combo juste dessous.
+- `couleurs` : `nom`, `points`, `combo`, `perdu`, `score`, `etincelles`, `poussiere`, `chute`. Sans consigne, l'accent du plan pour les points et le combo.
+- `sons` : un autre rôle de sfx pour `points`, `combo` ou `perdu`. `duree` : sans consigne, jusqu'à la fin du dernier effet.
+
+Réglages de `pixels` :
+- Un seul effet : `"fx": "ui/confetti", "x": 540, "y": 1400`. Plusieurs : `elements`, chacun avec son `t`, son `x`, son `y` et son `type` : `fx` (par défaut), `mot`, `points`, `score` ou `etincelles`.
+- Pour un `fx` : `palette` (une couleur, le nom d'une palette de pixelFX ou une liste), `options` (celles que donne `liste`), `miroir`, `angle`, `vitesse`, `graine`, `duree` (pour un effet qui boucle), `son` et `gain`.
+- `pixel` 4 : la taille d'un gros pixel, pour les deux types (3, 4, 5, 6 ou 8).
+
+Règles :
+- Les points sont un jeu : personne n'est noté sur sa figure, et la vidéo ne doit pas le laisser croire.
+- Le nom d'une figure se demande à celui qui l'a faite.
+- Une chute ne passe à l'écran qu'avec l'accord de celui qui tombe, jamais celle d'un enfant.
+- À filmer pour lui : téléphone fixe, de profil, le sol et la planche dans l'image, de la place au-dessus de la tête pour les textes, 60 images par seconde si possible.
+- 73 des 244 effets se dessinent autour d'un petit personnage de jeu : `liste` les marque [personnage], et effets.py prévient. Autour d'une personne filmée, ils tombent à côté.
+
+Pièges vus en les construisant :
+- pixelFX avance image après image, alors que HyperFrames demande les images dans le désordre (deux rendus en parallèle). Chaque effet se rejoue donc depuis son début, par pas de 1/120 s : deux rendus donnent la même image.
+- Entre deux figures à moins d'une seconde et demie, l'effet du combo chevauchait la suivante. Il va un peu plus vite quand la place manque.
+- Un mot long sort petit sur une seule ligne : une barre verticale va à la ligne.
+
+## La pluie de ballons
+
+Un chiffre s'écrit en grand et des ballons tombent, un par licencié, par match ou par but. Ils se cognent, rebondissent sur le chiffre, passent derrière lui et s'entassent en bas de l'image. Puis le sol s'ouvre et tout s'en va. Chaque rebond a son bruit, à l'instant et du côté où on le voit.
+
+La chute est une simulation, faite une fois avant le rendu par Rapier (paquet npm @dimforge/rapier3d-compat, licence Apache 2.0), le moteur physique qu'utilise aussi React Three Rapier. Le kit n'a pas de React : il appelle le moteur directement.
+
+| Fichier | Rôle |
+| --- | --- |
+| physique.py | Le type `ballons` d'effets.py : la place du chiffre, la taille des ballons, le contrôle, le son. |
+| physique.mjs | La chute (deux à trois secondes de calcul pour 400 ballons). Même plan, même graine : même chute, au bit près. |
+| projet/ballons.html | Le dessin, avec les ballons de balles.js. |
+
+```json
+{"type": "ballons", "t": 12.0, "nombre": 120, "sport": "foot", "libelle": "LICENCIÉS"}
+```
+
+Réglages :
+- `nombre` : de 1 à 1 200, et il y en a vraiment ce nombre à l'image. `sport` : foot, tennis ou ping (tennis de table). Un autre ballon demande une ligne dans SPORTS (physique.py) et sa texture dans balles.js.
+- `libelle` : l'étiquette sous le chiffre, sur deux lignes si elle est longue. `texte` : ce qui s'écrit si ce n'est pas le nombre ; `"chiffre": false` pour n'avoir que les ballons.
+- `x` 540, `y` 760, `largeur` 780, `taille` 430 et `taille_libelle` : la place et la taille du chiffre.
+- `duree` 5,5 ; `t_pluie` 0,35 et `d_pluie` (le début et la durée de la pluie) ; `t_sortie` (0,85 s avant la fin ; -1 : le tas reste jusqu'à la coupe).
+- `rayon` : calculé sans consigne, pour un tas d'environ `haut_tas` 560 pixels. `gravite`, `rebond` (celui du sport), `graine` (une autre chute), `sol` (la hauteur du sol, sinon le bas de l'image).
+- `voile` 0,35 : ce qui assombrit l'image derrière. `gain_sons` : environ 0,35 si quelqu'un parle en même temps.
+
+Règles :
+- Le chiffre se vérifie à sa source avant de s'écrire en grand. Si le texte dit autre chose que le nombre de ballons, le script prévient : "un ballon par personne" ne serait plus vrai.
+- Une fois par vidéo, sur le chiffre qui compte. Le compteur qui roule reste là pour les autres.
+- L'image garde un moment de calme avant la sortie, pour lire le chiffre : le script refuse une durée trop courte.
+
+Pièges vus en la construisant :
+- Des ballons s'arc-boutaient entre un chiffre large et le bord de l'image, et plus rien ne tombait. Le chiffre n'occupe donc que le devant du tas, un rang de ballons passe derrière, les bords sont lisses et la scène penche un peu vers le fond. S'il en reste trop au-dessus du chiffre, le script recommence avec des ballons un peu plus petits.
+- Quatre cents ballons bien ronds prenaient six minutes à rendre. Le nombre de facettes suit maintenant la taille du ballon, et ceux de devant se dessinent d'abord.
+
+Calcul, sur deux cœurs : une minute et demie pour huit secondes d'arcade ; quatre à cinq minutes pour 400 ballons pendant 5,7 s, moins s'il y en a moins. Un calque déjà rendu est repris du cache.
+
 ## Vos couleurs
 
 En tête de projet/ouverture.html et de projet/fin.html (`:root`) : les deux couleurs des vagues, l'encre des textes et la couleur de l'étiquette. Les valeurs livrées sont celles de serie/serie.json.
 
 Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE et PAROLE), sous les mêmes noms que remotion/src/charte.ts (couleur_1, couleur_2, etiquette, accent...). Un réglage peut aussi donner une couleur en hexadécimal.
 
-Pour les sept effets, les animations et la palette : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul.
+Pour les sept effets, les animations et la palette : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul. Les gros pixels et la pluie de ballons prennent aussi la charte du plan, ou celle de l'effet ; `arcade` a en plus sa clé `couleurs`.
 
 ## Pièges
 

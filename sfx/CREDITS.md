@@ -31,3 +31,9 @@ La liste reste ici pour retrouver chaque son et son auteur.
 - whoosh-1.wav : "Swosh swoosh whoosh air sound, free, high quality", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60026
 - whoosh-2.wav : "Swipe Whoosh", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60007
 - whoosh-3.wav : "Swoosh 15 Windy", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60002
+- points-1.wav : "trois notes de jeu d'arcade, points marqués", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-1.wav : "arpège de jeu d'arcade, marche 1 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-2.wav : "arpège de jeu d'arcade, marche 2 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-3.wav : "arpège de jeu d'arcade, marche 3 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-4.wav : "arpège de jeu d'arcade, marche 4 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- perdu-1.wav : "gamme qui dégringole, puis un souffle : combo perdu", calcul du kit, libre (calculé par le kit), sans page d'origine

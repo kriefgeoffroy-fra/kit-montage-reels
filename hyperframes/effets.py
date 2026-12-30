@@ -1,8 +1,9 @@
 """Pose les effets du kit sur une vidéo verticale : navigateur animé, téléphone 3D, titre en éclat de verre,
 orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran ; et, depuis
 le 23 décembre 2026, les animations : texte animé, graphique animé, chiffre ou logo en particules, loupe de verre sur un
-document, transition entre deux plans, écran partagé avant/après ; et, depuis le 24, la palette télé (palette.py) : une
-action qui revient, se fige et se commente au marqueur, comme chez les consultants de foot.
+document, transition entre deux plans, écran partagé avant/après ; depuis le 24, la palette télé (palette.py) : une
+action qui revient, se fige et se commente au marqueur, comme chez les consultants de foot ; et, depuis le 30, les gros
+pixels façon jeu d'arcade (pixels.py) et la pluie de ballons, un par licencié (physique.py).
 
 Usage : python3 effets.py plan.json            (un exemple complet : effets/exemple.json)
         python3 effets.py plan.json --apercu   (rendu rapide : CRF 26, sans le nettoyage final)
@@ -28,7 +29,10 @@ Le plan (JSON) :
     {"type": "loupe", "t": 44.0, "duree": 3.6, "image": "document.png", "zones": [{"x": 110, "y": 536, "w": 800, "h": 56}]},
     {"type": "transition", "t": 48.0, "style": "volet"},
     {"type": "compare", "t": 50.0, "duree": 4.0, "avant": "avant.jpg"},
-    {"type": "palette", "t": 58.0, "action": [56.4, 57.9], "suivis": [...], "arrets": [...]}      (voir palette.py)
+    {"type": "palette", "t": 58.0, "action": [56.4, 57.9], "suivis": [...], "arrets": [...]},     (voir palette.py)
+    {"type": "arcade", "t": 70.0, "figures": [{"t": 0.8, "nom": "OLLIE", "points": 100, "x": 540, "y": 1300}]},   (pixels.py)
+    {"type": "pixels", "t": 80.0, "fx": "ui/confetti", "x": 540, "y": 1400},                       (voir pixels.py)
+    {"type": "ballons", "t": 84.0, "nombre": 120, "sport": "foot", "libelle": "LICENCIÉS"}        (voir physique.py)
   ]
 }
 
@@ -36,7 +40,8 @@ Tous les « t » des effets sont des temps de la source. Un arrêt en mode « pa
 sa durée : la vidéo s'allonge d'autant, et tout ce qui suit est décalé tout seul. En mode « voix », l'image se fige
 mais le son continue, puis l'image reprend à l'instant où en est la voix.
 Ce que chaque effet accepte en plus (centre de l'orbite ou du zoom, décor flou sous le navigateur et le téléphone, etc.) :
-LISEZ-MOI.md, « Les sept effets », « Les animations » et « La palette télé ». Pour une transition, « t » est l'instant de la
+LISEZ-MOI.md, « Les sept effets », « Les animations », « La palette télé », « Les gros pixels » et « La pluie de
+ballons ». Pour une transition, « t » est l'instant de la
 coupe ; pour une palette, celui où elle s'insère (la vidéo s'allonge d'autant, comme pour un arrêt en pause). Le
 centre du snap zoom et de l'orbite se trouve seul (détection du visage) si le plan ne le donne pas.
 Les bruitages viennent du kit (~/sfx ou le dossier sfx) et chaque son posé entre dans le journal
@@ -127,16 +132,17 @@ def rendre(page, variables, duree, sortie, remplacer=None):
     """Rend une page du projet en images PNG transparentes (une par image de la vidéo) ; renvoie leurs chemins.
     Un calque déjà rendu avec la même page, les mêmes variables et la même durée est repris du cache (~/.cache/kit-effets)."""
     import hashlib
+    import re
     html = open(os.path.join(PROJET, page + ".html"), encoding="utf-8").read()
-    cle = hashlib.sha1(json.dumps([html, open(os.path.join(PROJET, "assets", "js", "effets.js"), encoding="utf-8").read(),
-                                   variables, round(duree, 4), remplacer or {}], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    scripts = [hashlib.sha1(open(os.path.join(PROJET, f), "rb").read()).hexdigest() for f in re.findall(r'<script src="(assets/[^"]+)"', html)]
+    cle = hashlib.sha1(json.dumps([html, scripts, variables, round(duree, 4), remplacer or {}],
+                                  sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
     deja = os.path.join(CACHE, page + "-" + cle)
     attendu = int(round(duree * FPS))
     if os.path.isdir(deja) and len([f for f in os.listdir(deja) if f.endswith(".png")]) >= attendu:
         return [os.path.join(deja, f) for f in sorted(os.listdir(deja)) if f.endswith(".png")]
     sortie = deja
     os.makedirs(CACHE, exist_ok=True)
-    import re
     html = re.sub(r'data-duration="[0-9.]+"', 'data-duration="%s"' % ("%.4f" % duree).rstrip("0").rstrip("."), html)
     for a, b in (remplacer or {}).items():
         html = html.replace(a, b)
@@ -232,7 +238,7 @@ def entree_sortie3(p):
 
 IMAGES = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 # durée d'une animation quand le plan n'en donne pas (s)
-DUREES = {"texte": 2.6, "graphique": 4.0, "particules": 4.0, "loupe": 3.6, "transition": 0.7, "compare": 4.0}
+DUREES = {"texte": 2.6, "graphique": 4.0, "particules": 4.0, "loupe": 3.6, "transition": 0.7, "compare": 4.0, "ballons": 5.5}
 
 
 class Media:
@@ -323,7 +329,7 @@ def preparer(e, k, travail, charte, source, carte):
     """Rend les calques d'un effet et calcule ses instants (sortie) et ses bruitages. carte : temps source -> sortie."""
     typ, T = e["type"], carte(e["t"])
     e["_t"] = T
-    d = e.get("duree", DUREES.get(typ))
+    d = e["duree"] = e.get("duree", DUREES.get(typ))
     sons = []                       # (instant de sortie, rôle ou fichier, gain, ancre, debut, fin)
     variables = dict(charte)
     variables.update({k: e[k] for k in ("c_fond", "c_accent", "c_texte", "c_encre", "police") if k in e})   # charte propre à un effet
@@ -545,6 +551,14 @@ def preparer(e, k, travail, charte, source, carte):
         sons.append((T, "whoosh", 0.3, 0, 0, None))
         if e.get("fin", "milieu" if av != "source" and ap != "source" else "retour") != "milieu":
             sons.append((T + e.get("t_fin", d - 0.8), "whoosh", 0.26, 0, 0, None))
+    elif typ in ("arcade", "pixels"):         # les gros pixels : une partie de jeu d'arcade, ou un effet de pixelFX (pixels.py)
+        import pixels
+        sons += pixels.preparer(e, T, variables, rendre, dos)
+        d = e["duree"]
+    elif typ == "ballons":                    # la pluie de ballons, un par licencié (physique.py)
+        import physique
+        sons += physique.preparer(e, T, variables, rendre, dos, copier_asset, dossier_sons(), CACHE)
+        e["_fin"] = T + d
     elif typ == "palette":                    # la palette télé : une action revue, figée, commentée au marqueur (palette.py)
         import palette
         sons += palette.preparer(e, T, variables, source, sonde(source)[1], rendre, dos)
@@ -681,13 +695,17 @@ def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
     vus, journal = {}, []
     for e in effets:
         for (t, role, g, ancre, debut, fin) in e["_sons"]:
-            variantes = par_role.get(role)
+            if os.path.isabs(role):           # un son fabriqué pour cet effet (la pluie de ballons), déjà à son niveau
+                variantes, dossier = [{"fichier": os.path.basename(role)}], os.path.dirname(role)
+                role = os.path.basename(role).split("-")[0]
+            else:
+                variantes, dossier = par_role.get(role), sons_dir
             if not variantes:
                 print("bruitage absent du kit : %s (ignoré)" % role)
                 continue
             s = variantes[vus.get(role, 0) % len(variantes)]
             vus[role] = vus.get(role, 0) + 1
-            f = os.path.join(sons_dir, s["fichier"])
+            f = os.path.join(dossier, s["fichier"])
             x = lire_son(f, debut, fin) * s.get("gain", 1.0) * g
             if fin is not None and len(x) > 0:
                 fo = min(len(x) // 3, int(0.04 * SR))
@@ -699,7 +717,7 @@ def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
             i0 = max(0, i0)
             m = max(0, min(len(x) - a0, n - i0))
             out[i0:i0 + m] += x[a0:a0 + m]
-            journal.append({"t": round(t, 4), "role": role, "fichier": s["fichier"], "dossier": sons_dir, "ancre": round(ancre, 4),
+            journal.append({"t": round(t, 4), "role": role, "fichier": s["fichier"], "dossier": dossier, "ancre": round(ancre, 4),
                             "debut": debut, "fin": fin, "gain": round(g, 3), "etape": ETAPE})
         if e.get("_piste") is not None:       # le son d'une palette : celui de son action, à l'envers puis au ralenti
             i0 = int(round(e["_t"] * SR))

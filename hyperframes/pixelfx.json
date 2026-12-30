@@ -1,0 +1,6 @@
+{
+ "note": "Version épinglée de pixelFX (244 effets en pixel art, écrits en code), lue par pixels.py. Le commit fait foi : la préparation refuse une copie qui ne lui correspond pas. Licence MIT ; la police Patch Pixel de sa galerie n'est pas couverte et n'est pas reprise.",
+ "depot": "patch-gg/pixelfx",
+ "version": "0.3.1",
+ "commit": "5294518ce7c72e48b6100a744596e0acf57f2826"
+}
