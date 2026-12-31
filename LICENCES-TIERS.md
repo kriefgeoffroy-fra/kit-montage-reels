@@ -7,7 +7,8 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | Élément | Licence | Où |
 | --- | --- | --- |
 | Polices Poppins et Anton | SIL Open Font License 1.1 | serie/polices (fichiers OFL-*.txt) |
-| Bruitages | CC0 (domaine public), trouvés sur Openverse ; foule-2, verre-1, clavier-1, clic-1, obturateur-1, feutre-1, vague-1, interrupteur-1, ping-1 et buzzer-1 fabriqués par earshot (code MIT) ; neon-1, points-1, combo-1 à combo-4 et perdu-1 calculés pour le kit | sfx (auteurs et pages d'origine dans sfx/CREDITS.md) |
+| Police EMS Tech (Sheldon B. Michaels et Windell H. Oskay, d'après Architects Daughter de Kimberly Geswein) | SIL Open Font License 1.1 | hyperframes/polices-trait (fichier OFL-EMSTech.txt) |
+| Bruitages | CC0 (domaine public), trouvés sur Openverse ou pris dans le dépôt Barty-Bart/motion-graphics, qui n'a gardé que des sons CC0 de Freesound et de Kenney ; foule-2, verre-1, clavier-1, clic-1, obturateur-1, feutre-1, vague-1, interrupteur-1, ping-1, rebond-1, buzzer-1, craie-1 à craie-3, bombe-1 et bombe-2 fabriqués par earshot (code MIT) ; neon-1, points-1, combo-1 à combo-4 et perdu-1 calculés pour le kit | sfx (auteurs et pages d'origine dans sfx/CREDITS.md) |
 
 ## Téléchargé à l'installation
 
@@ -23,6 +24,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | YuNet (Shiqi Yu, OpenCV Zoo), en option | repérage des visages à éclairer (kit/eclairer.py) | MIT | github.com/opencv/opencv_zoo |
 | pixelFX (Patch) | effets en gros pixels (hyperframes/pixels.py) | MIT ; une partie de son code vient de Sprite Fusion (Hugo Duprez) et de Hollow Crown, sous licence MIT aussi. La police Patch Pixel de sa galerie n'est pas couverte, le kit ne la prend pas | github.com/patch-gg/pixelfx |
 | Rapier (Dimforge), paquet npm @dimforge/rapier3d-compat | calcul des chocs de la pluie de ballons (hyperframes/physique.mjs) | Apache 2.0 | github.com/dimforge/rapier |
+| p5.brush (Alejandro Campos Uribe) et simplex-noise (Jonas Wagner), paquets npm | grain de la craie et de la bombe de peinture (hyperframes/projet/craie.html) | MIT | github.com/acamposuribe/p5.brush, github.com/jwagner/simplex-noise.js |
 | Police Inter | habillage des prises de parole, sept effets | SIL Open Font License 1.1 | github.com/rsms/inter |
 | Police Caveat (paquet npm @fontsource/caveat) | écriture à la main des annotations (hyperframes) | SIL Open Font License 1.1 | github.com/googlefonts/caveat |
 | Noto Color Emoji (police du système) | émoji des arrêts sur image | SIL Open Font License 1.1 | github.com/googlefonts/noto-emoji |
@@ -45,7 +47,7 @@ Le code du kit est sous licence MIT. Il ne recopie le code d'aucun autre projet 
 | ffmpeg | décodage, filtres, encodage | LGPL ou GPL selon la compilation |
 | Remotion | calques animés (dossier remotion) | Licence Remotion : gratuite pour un particulier, même en usage commercial, et pour une structure de trois personnes au plus ; payante au-delà ; les organismes publics et les établissements d'enseignement ont besoin d'un accord écrit de Remotion. Voir remotion.dev/docs/license. La licence change avec la version 5.0. |
 | cinetic, en option (outils/cinetic.py) | films en code : lancement, teaser, motion design | MIT (github.com/Leonxlnx/cinetic). Depuis la version 3, le moteur de rendu est au choix ; seul le kit de la version 2, livré avec, rend avec Remotion (ligne ci-dessus). Les musiques et les sons de son catalogue ont leurs propres licences, à vérifier pour chaque fichier. |
-| HyperFrames (HeyGen) | ouverture et signature en vagues, compteurs, pastilles, sept effets, animations, palette télé, gros pixels et pluie de ballons (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
+| HyperFrames (HeyGen) | ouverture et signature en vagues, compteurs, pastilles, sept effets, animations, palette télé, gros pixels, pluie de ballons, craie et bombe (dossier hyperframes) | Apache 2.0. Installé par npm, à la version de hyperframes/package.json. Son rendu dans le nuage (HyperFrames Pro) est payant ; le kit ne s'en sert pas. |
 | GSAP | animation des textes de l'ouverture et de la signature HyperFrames, courbes d'accélération des animations | Licence GSAP standard "No Charge" (Webflow) : gratuite, y compris en usage commercial ; un outil qui permet de créer des animations sans code, en concurrence avec Webflow, demande l'accord écrit de Webflow. Voir gsap.com/standard-license. |
 | three.js | ballons en 3D de l'ouverture, de la signature et de la pluie de ballons, titre en éclat de verre | MIT |
 | WanGP | génération de plans vidéo sur le PC | WanGP Non-Commercial Evaluation License : logiciel réservé à un usage non commercial, vidéos produites libres d'usage. Le kit ne fait que l'installer depuis github.com/deepbeepmeep/Wan2GP. |

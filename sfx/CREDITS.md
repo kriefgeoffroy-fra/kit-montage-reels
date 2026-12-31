@@ -1,39 +1,65 @@
 # Crédits des bruitages
 
-Sons trouvés sur Openverse, sous licence CC0 (domaine public), ou fabriqués pour le kit, par earshot (outils/oreilles.py) ou par calcul : aucun crédit n'est exigé dans les vidéos.
+Sons trouvés sur Openverse ou pris dans le dépôt Barty-Bart/motion-graphics, sous licence CC0 (domaine public), ou fabriqués pour le kit, par earshot (outils/oreilles.py) ou par calcul : aucun crédit n'est exigé dans les vidéos.
 La liste reste ici pour retrouver chaque son et son auteur.
 
+- bombe-1.wav : "spray_can/spray (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- bombe-2.wav : "spray_can/spray (earshot, prise 2)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - boom-1.wav : "Cinematic Alarm Hit", Rizzard, CC0, https://freesound.org/people/Rizzard/sounds/560157
 - boom-2.wav : "Soft Cinematic Impact", Rizzard, CC0, https://freesound.org/people/Rizzard/sounds/560156
+- boom-3.wav : "fs524817", DeVern, CC0, https://freesound.org/people/DeVern/sounds/524817/
+- boom-4.wav : "kenney-impact-impactpunch-heavy-001", Kenney, CC0, https://kenney.nl/assets/impact-sounds
 - buzzer-1.wav : "buzzer/deny (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - clavier-1.wav : "keyboard/mechanical (earshot, prise 2)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- clavier-2.wav : "fs-447909-keyboard-typing", Breviceps, CC0, https://freesound.org/people/Breviceps/sounds/447909/
 - clic-1.wav : "click/mouse (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - clochette-1.wav : "Crystal Twinkle", LaurenPonder, CC0, https://freesound.org/people/LaurenPonder/sounds/639429
 - clochette-2.wav : "Sleigh Bell Long 01.wav", JoshuaPomeroy, CC0, https://freesound.org/people/JoshuaPomeroy/sounds/541354
+- combo-1.wav : "arpège de jeu d'arcade, marche 1 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-2.wav : "arpège de jeu d'arcade, marche 2 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-3.wav : "arpège de jeu d'arcade, marche 3 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- combo-4.wav : "arpège de jeu d'arcade, marche 4 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
+- craie-1.wav : "pencil/write (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- craie-2.wav : "pencil/write (earshot, prise 14)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- craie-3.wav : "pencil/write (earshot, prise 13)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- ding-1.wav : "fs-571513-soft-notifications-bell-ding-d", LegitCheese, CC0, https://freesound.org/people/LegitCheese/sounds/571513/
+- ding-2.wav : "kenney-interface-confirmation-001", Kenney, CC0, https://kenney.nl/assets/interface-sounds
+- ding-3.wav : "kenney-interface-confirmation-002", Kenney, CC0, https://kenney.nl/assets/interface-sounds
+- ding-4.wav : "kenney-interface-glass-001", Kenney, CC0, https://kenney.nl/assets/interface-sounds
 - feutre-1.wav : "marker/whiteboard (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - foule-1.wav : "Medium crowd cheering 02", misjoc, CC0, https://freesound.org/people/misjoc/sounds/400586
 - foule-2.wav : "crowd/cheer (earshot, prise 1)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - interrupteur-1.wav : "switch/industrial + switch/heater + switch/panel (earshot), et la lumière qui retombe", earshot (Leon Lin) et calcul du kit, libre (sons rendus par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- montee-1.wav : "Cinematic Riser #3 subtle", BeaconStudio, CC0, https://freesound.org/people/BeaconStudio/sounds/859482/
+- montee-2.wav : "fs-464250-echo-chromatic-riser-wav", DylanTheFish, CC0, https://freesound.org/people/DylanTheFish/sounds/464250/
 - neon-1.wav : "néon qui hoquette puis tient, calculé (100 Hz et harmoniques)", calcul du kit, libre (calculé par le kit), sans page d'origine
 - obturateur-1.wav : "camera/shutter (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- perdu-1.wav : "gamme qui dégringole, puis un souffle : combo perdu", calcul du kit, libre (calculé par le kit), sans page d'origine
 - ping-1.wav : "ping_pong/rally (earshot, prise 3), un seul rebond", earshot (Leon Lin) et calcul du kit, libre (sons rendus par earshot, code MIT), https://github.com/Leonxlnx/earshot
+- points-1.wav : "trois notes de jeu d'arcade, points marqués", calcul du kit, libre (calculé par le kit), sans page d'origine
 - pop-1.wav : "Mouth pop", fleurescence, CC0, https://freesound.org/people/fleurescence/sounds/573153
 - pop-2.wav : "Pop 5", greenvwbeetle, CC0, https://freesound.org/people/greenvwbeetle/sounds/244657
+- pop-3.wav : "fs-824189-pop-in-sfx", Sadiquecat, CC0, https://freesound.org/people/Sadiquecat/sounds/824189/
+- pop-4.wav : "fs527522", Narjara, CC0, https://freesound.org/people/Narjara/sounds/527522/
+- pop-5.wav : "POP SFX Neutral", ethernel0, CC0, https://freesound.org/people/ethernel0/sounds/776016/
+- pop-6.wav : "fs323738", Reitanna, CC0, https://freesound.org/people/Reitanna/sounds/323738/
+- pop-7.wav : "fs-447910-plop", Breviceps, CC0, https://freesound.org/people/Breviceps/sounds/447910/
 - porte-1.wav : "Wooden Door Open 1.wav", NicholasJudy567, CC0, https://freesound.org/people/NicholasJudy567/sounds/672517
 - porte-2.wav : "Door - Creak.wav", JarredGibb, CC0, https://freesound.org/people/JarredGibb/sounds/219499
 - rebond-1.wav : "ping_pong/rally (earshot, prise 3), le même coup plus clair et plus court : la balle sur la table", earshot (Leon Lin) et calcul du kit, libre (sons rendus par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - sifflet-1.wav : "Referee whistle sound.wav", Rosa-Orenes256, CC0, https://freesound.org/people/Rosa-Orenes256/sounds/538422
 - tampon-1.wav : "Stamp + Thump.mp3", kermite607 + mpuffenbarger, CC0 + CC0, https://freesound.org/people/kermite607/sounds/362624 + https://freesound.org/people/mpuffenbarger/sounds/683031
 - tampon-2.wav : "piecz_17.wav + hits_bathroomStom3.wav", radwoc + jasinski, CC0 + CC0, https://freesound.org/people/radwoc/sounds/256757 + https://freesound.org/people/jasinski/sounds/113150
+- tic-1.wav : "Click / Tick", Squirrel_404, CC0, https://freesound.org/people/Squirrel_404/sounds/683048/
+- tic-2.wav : "fs528561", Jummit, CC0, https://freesound.org/people/Jummit/sounds/528561/
+- tic-3.wav : "fs384187", malle99, CC0, https://freesound.org/people/malle99/sounds/384187/
 - toc-1.wav : "Door Knocking", rcproductions54, CC0, https://freesound.org/people/rcproductions54/sounds/265044
 - vague-1.wav : "waves/sand + waves/rocks (earshot), façonnés en une vague qui enfle, casse et se retire", earshot (Leon Lin) et calcul du kit, libre (sons rendus par earshot, code MIT), https://github.com/Leonxlnx/earshot
 - verre-1.wav : "glass/break (earshot, prise 1) + glass/break (earshot, prise 3)", earshot (Leon Lin), son rendu dans le kit + earshot (Leon Lin), son rendu dans le kit, libre (son rendu par earshot, code MIT) + libre (son rendu par earshot, code MIT), https://github.com/Leonxlnx/earshot + https://github.com/Leonxlnx/earshot
 - whoosh-1.wav : "Swosh swoosh whoosh air sound, free, high quality", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60026
 - whoosh-2.wav : "Swipe Whoosh", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60007
 - whoosh-3.wav : "Swoosh 15 Windy", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60002
-- points-1.wav : "trois notes de jeu d'arcade, points marqués", calcul du kit, libre (calculé par le kit), sans page d'origine
-- combo-1.wav : "arpège de jeu d'arcade, marche 1 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
-- combo-2.wav : "arpège de jeu d'arcade, marche 2 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
-- combo-3.wav : "arpège de jeu d'arcade, marche 3 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
-- combo-4.wav : "arpège de jeu d'arcade, marche 4 sur 4", calcul du kit, libre (calculé par le kit), sans page d'origine
-- perdu-1.wav : "gamme qui dégringole, puis un souffle : combo perdu", calcul du kit, libre (calculé par le kit), sans page d'origine
+- whoosh-4.wav : "Whoosh", qubodup, CC0, https://freesound.org/people/qubodup/sounds/60013/
+- whoosh-5.wav : "fs-683101-quick-woosh", florianreichelt, CC0, https://freesound.org/people/florianreichelt/sounds/683101/
+- whoosh-6.wav : "fs393811", deleted_user_6479820, CC0, https://freesound.org/people/deleted_user_6479820/sounds/393811/
+- whoosh-7.wav : "fs-127197-fast-simple-chop-5-aif", dave.des, CC0, https://freesound.org/people/dave.des/sounds/127197/

@@ -7,7 +7,7 @@ ICI="$(cd "$(dirname "$0")" && pwd)"
 cd "$ICI"
 npm install --no-audit --no-fund --silent
 mkdir -p projet/assets/lib projet/assets/fonts
-cp node_modules/gsap/dist/gsap.min.js node_modules/three/build/three.min.js projet/assets/lib/
+cp node_modules/gsap/dist/gsap.min.js node_modules/three/build/three.min.js node_modules/p5.brush/dist/brush.js projet/assets/lib/
 cp ../serie/polices/*.ttf projet/assets/fonts/
 # polices des sept effets : Inter et Inter Display (prises d'une copie installée, setup.sh du kit les pose au besoin),
 # Caveat pour l'écriture à la main des annotations (paquet npm épinglé, licence OFL)

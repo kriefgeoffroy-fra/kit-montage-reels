@@ -2,6 +2,30 @@
  "note": "Bruitages du kit de montage, rangés par outils/sons.py. gain : calage sur la sonie de l'ancien bruitage synthétisé du même rôle. attaque : instant de l'impact dans le fichier, en secondes ; au montage, l'impact d'un boom, d'un pop ou d'un tampon tombe pile sur l'instant demandé.",
  "sons": [
   {
+   "role": "bombe",
+   "fichier": "bombe-1.wav",
+   "duree": 0.453,
+   "attaque": 0.037,
+   "gain": 0.399,
+   "titre": "spray_can/spray (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:spray_can/spray:3"
+  },
+  {
+   "role": "bombe",
+   "fichier": "bombe-2.wav",
+   "duree": 1.343,
+   "attaque": 1.153,
+   "gain": 0.3094,
+   "titre": "spray_can/spray (earshot, prise 2)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:spray_can/spray:2"
+  },
+  {
    "role": "boom",
    "fichier": "boom-1.wav",
    "duree": 1.6,
@@ -26,6 +50,30 @@
    "openverse": "10342426-5513-47bd-9c73-635b2e2db687"
   },
   {
+   "role": "boom",
+   "fichier": "boom-3.wav",
+   "duree": 0.747,
+   "attaque": 0.033,
+   "gain": 2.34,
+   "titre": "fs524817",
+   "auteur": "DeVern",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/DeVern/sounds/524817/",
+   "banque": "banque:impact/fs524817.ogg"
+  },
+  {
+   "role": "boom",
+   "fichier": "boom-4.wav",
+   "duree": 0.439,
+   "attaque": 0.028,
+   "gain": 2.34,
+   "titre": "kenney-impact-impactpunch-heavy-001",
+   "auteur": "Kenney",
+   "licence": "cc0",
+   "page": "https://kenney.nl/assets/impact-sounds",
+   "banque": "banque:impact/kenney-impact-impactpunch-heavy-001.ogg"
+  },
+  {
    "role": "buzzer",
    "fichier": "buzzer-1.wav",
    "duree": 0.372,
@@ -48,6 +96,18 @@
    "licence": "libre (son rendu par earshot, code MIT)",
    "page": "https://github.com/Leonxlnx/earshot",
    "earshot": "earshot:keyboard/mechanical:2"
+  },
+  {
+   "role": "clavier",
+   "fichier": "clavier-2.wav",
+   "duree": 3.4,
+   "attaque": 3.02,
+   "gain": 0.952,
+   "titre": "fs-447909-keyboard-typing",
+   "auteur": "Breviceps",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Breviceps/sounds/447909/",
+   "banque": "banque:typing/fs-447909-keyboard-typing.ogg"
   },
   {
    "role": "clic",
@@ -84,6 +144,134 @@
    "licence": "cc0",
    "page": "https://freesound.org/people/JoshuaPomeroy/sounds/541354",
    "openverse": "e41c4083-47c0-420b-afa9-ccab62636c5f"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-1.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.2385,
+   "titre": "arpège de jeu d'arcade, marche 1 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-2.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.23,
+   "titre": "arpège de jeu d'arcade, marche 2 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-3.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.2154,
+   "titre": "arpège de jeu d'arcade, marche 3 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "combo",
+   "fichier": "combo-4.wav",
+   "duree": 0.456,
+   "attaque": 0.0,
+   "gain": 0.2035,
+   "titre": "arpège de jeu d'arcade, marche 4 sur 4",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
+   "role": "craie",
+   "fichier": "craie-1.wav",
+   "duree": 3.095,
+   "attaque": 2.72,
+   "gain": 0.3447,
+   "titre": "pencil/write (earshot, prise 3)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:pencil/write:3"
+  },
+  {
+   "role": "craie",
+   "fichier": "craie-2.wav",
+   "duree": 1.351,
+   "attaque": 0.748,
+   "gain": 0.415,
+   "titre": "pencil/write (earshot, prise 14)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:pencil/write:14"
+  },
+  {
+   "role": "craie",
+   "fichier": "craie-3.wav",
+   "duree": 2.693,
+   "attaque": 2.27,
+   "gain": 0.5836,
+   "titre": "pencil/write (earshot, prise 13)",
+   "auteur": "earshot (Leon Lin), son rendu dans le kit",
+   "licence": "libre (son rendu par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot",
+   "earshot": "earshot:pencil/write:13"
+  },
+  {
+   "role": "ding",
+   "fichier": "ding-1.wav",
+   "duree": 0.692,
+   "attaque": 0.15,
+   "gain": 0.5212,
+   "titre": "fs-571513-soft-notifications-bell-ding-d",
+   "auteur": "LegitCheese",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/LegitCheese/sounds/571513/",
+   "banque": "banque:ding/fs-571513-soft-notifications-bell-ding-d.ogg"
+  },
+  {
+   "role": "ding",
+   "fichier": "ding-2.wav",
+   "duree": 0.285,
+   "attaque": 0.003,
+   "gain": 0.2895,
+   "titre": "kenney-interface-confirmation-001",
+   "auteur": "Kenney",
+   "licence": "cc0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "banque": "banque:ding/kenney-interface-confirmation-001.ogg"
+  },
+  {
+   "role": "ding",
+   "fichier": "ding-3.wav",
+   "duree": 0.537,
+   "attaque": 0.003,
+   "gain": 0.2503,
+   "titre": "kenney-interface-confirmation-002",
+   "auteur": "Kenney",
+   "licence": "cc0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "banque": "banque:ding/kenney-interface-confirmation-002.ogg"
+  },
+  {
+   "role": "ding",
+   "fichier": "ding-4.wav",
+   "duree": 0.273,
+   "attaque": 0.0,
+   "gain": 0.4144,
+   "titre": "kenney-interface-glass-001",
+   "auteur": "Kenney",
+   "licence": "cc0",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "banque": "banque:ding/kenney-interface-glass-001.ogg"
   },
   {
    "role": "feutre",
@@ -133,6 +321,30 @@
    "page": "https://github.com/Leonxlnx/earshot"
   },
   {
+   "role": "montee",
+   "fichier": "montee-1.wav",
+   "duree": 2.014,
+   "attaque": 1.95,
+   "gain": 0.2699,
+   "titre": "Cinematic Riser #3 subtle",
+   "auteur": "BeaconStudio",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/BeaconStudio/sounds/859482/",
+   "banque": "banque:kit/riser.ogg"
+  },
+  {
+   "role": "montee",
+   "fichier": "montee-2.wav",
+   "duree": 2.8,
+   "attaque": 2.05,
+   "gain": 0.4147,
+   "titre": "fs-464250-echo-chromatic-riser-wav",
+   "auteur": "DylanTheFish",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/DylanTheFish/sounds/464250/",
+   "banque": "banque:riser/fs-464250-echo-chromatic-riser-wav.ogg"
+  },
+  {
    "role": "neon",
    "fichier": "neon-1.wav",
    "duree": 1.15,
@@ -156,6 +368,17 @@
    "earshot": "earshot:camera/shutter:3"
   },
   {
+   "role": "perdu",
+   "fichier": "perdu-1.wav",
+   "duree": 0.654,
+   "attaque": 0.0,
+   "gain": 0.0973,
+   "titre": "gamme qui dégringole, puis un souffle : combo perdu",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
+  },
+  {
    "role": "ping",
    "fichier": "ping-1.wav",
    "duree": 0.3,
@@ -167,15 +390,15 @@
    "page": "https://github.com/Leonxlnx/earshot"
   },
   {
-   "role": "rebond",
-   "fichier": "rebond-1.wav",
-   "duree": 0.19,
-   "attaque": 0.024,
-   "gain": 1.4093,
-   "titre": "ping_pong/rally (earshot, prise 3), le même coup plus clair et plus court : la balle sur la table",
-   "auteur": "earshot (Leon Lin) et calcul du kit",
-   "licence": "libre (sons rendus par earshot, code MIT)",
-   "page": "https://github.com/Leonxlnx/earshot"
+   "role": "points",
+   "fichier": "points-1.wav",
+   "duree": 0.362,
+   "attaque": 0.0,
+   "gain": 0.2195,
+   "titre": "trois notes de jeu d'arcade, points marqués",
+   "auteur": "calcul du kit",
+   "licence": "libre (calculé par le kit)",
+   "page": "sans page d'origine"
   },
   {
    "role": "pop",
@@ -202,6 +425,66 @@
    "openverse": "6ff2d0e8-8713-4190-931c-6e66b3daa6eb"
   },
   {
+   "role": "pop",
+   "fichier": "pop-3.wav",
+   "duree": 0.208,
+   "attaque": 0.062,
+   "gain": 1.0903,
+   "titre": "fs-824189-pop-in-sfx",
+   "auteur": "Sadiquecat",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Sadiquecat/sounds/824189/",
+   "banque": "banque:pop/fs-824189-pop-in-sfx.ogg"
+  },
+  {
+   "role": "pop",
+   "fichier": "pop-4.wav",
+   "duree": 0.092,
+   "attaque": 0.003,
+   "gain": 0.7961,
+   "titre": "fs527522",
+   "auteur": "Narjara",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Narjara/sounds/527522/",
+   "banque": "banque:pop/fs527522.ogg"
+  },
+  {
+   "role": "pop",
+   "fichier": "pop-5.wav",
+   "duree": 0.113,
+   "attaque": 0.003,
+   "gain": 0.804,
+   "titre": "POP SFX Neutral",
+   "auteur": "ethernel0",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/ethernel0/sounds/776016/",
+   "banque": "banque:kit/pop.ogg"
+  },
+  {
+   "role": "pop",
+   "fichier": "pop-6.wav",
+   "duree": 0.078,
+   "attaque": 0.022,
+   "gain": 0.9106,
+   "titre": "fs323738",
+   "auteur": "Reitanna",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Reitanna/sounds/323738/",
+   "banque": "banque:pop/fs323738.ogg"
+  },
+  {
+   "role": "pop",
+   "fichier": "pop-7.wav",
+   "duree": 0.235,
+   "attaque": 0.003,
+   "gain": 0.5891,
+   "titre": "fs-447910-plop",
+   "auteur": "Breviceps",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Breviceps/sounds/447910/",
+   "banque": "banque:pop/fs-447910-plop.ogg"
+  },
+  {
    "role": "porte",
    "fichier": "porte-1.wav",
    "duree": 0.906,
@@ -224,6 +507,17 @@
    "licence": "cc0",
    "page": "https://freesound.org/people/JarredGibb/sounds/219499",
    "openverse": "132a382d-5a82-4d69-8fb8-11b174fb35a4"
+  },
+  {
+   "role": "rebond",
+   "fichier": "rebond-1.wav",
+   "duree": 0.19,
+   "attaque": 0.024,
+   "gain": 1.4093,
+   "titre": "ping_pong/rally (earshot, prise 3), le même coup plus clair et plus court : la balle sur la table",
+   "auteur": "earshot (Leon Lin) et calcul du kit",
+   "licence": "libre (sons rendus par earshot, code MIT)",
+   "page": "https://github.com/Leonxlnx/earshot"
   },
   {
    "role": "sifflet",
@@ -260,6 +554,42 @@
    "licence": "cc0 + cc0",
    "page": "https://freesound.org/people/radwoc/sounds/256757 + https://freesound.org/people/jasinski/sounds/113150",
    "openverse": "f65d8f39-9338-4c8b-a581-ac5c1ed72e80 + 8012aa76-5be2-4a3e-8325-ac7f1250dc40"
+  },
+  {
+   "role": "tic",
+   "fichier": "tic-1.wav",
+   "duree": 0.021,
+   "attaque": 0.0,
+   "gain": 1.0665,
+   "titre": "Click / Tick",
+   "auteur": "Squirrel_404",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Squirrel_404/sounds/683048/",
+   "banque": "banque:kit/tick.ogg"
+  },
+  {
+   "role": "tic",
+   "fichier": "tic-2.wav",
+   "duree": 0.073,
+   "attaque": 0.005,
+   "gain": 0.6746,
+   "titre": "fs528561",
+   "auteur": "Jummit",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/Jummit/sounds/528561/",
+   "banque": "banque:tick/fs528561.ogg"
+  },
+  {
+   "role": "tic",
+   "fichier": "tic-3.wav",
+   "duree": 0.075,
+   "attaque": 0.025,
+   "gain": 0.908,
+   "titre": "fs384187",
+   "auteur": "malle99",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/malle99/sounds/384187/",
+   "banque": "banque:tick/fs384187.ogg"
   },
   {
    "role": "toc",
@@ -333,70 +663,52 @@
    "openverse": "7843f159-6886-426c-9d36-85f0d8d775f9"
   },
   {
-   "role": "points",
-   "fichier": "points-1.wav",
-   "duree": 0.362,
-   "attaque": 0.0,
-   "gain": 0.2195,
-   "titre": "trois notes de jeu d'arcade, points marqués",
-   "auteur": "calcul du kit",
-   "licence": "libre (calculé par le kit)",
-   "page": "sans page d'origine"
+   "role": "whoosh",
+   "fichier": "whoosh-4.wav",
+   "duree": 0.424,
+   "attaque": 0.083,
+   "gain": 0.6254,
+   "titre": "Whoosh",
+   "auteur": "qubodup",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/qubodup/sounds/60013/",
+   "banque": "banque:kit/whoosh.ogg"
   },
   {
-   "role": "combo",
-   "fichier": "combo-1.wav",
-   "duree": 0.456,
-   "attaque": 0.0,
-   "gain": 0.2385,
-   "titre": "arpège de jeu d'arcade, marche 1 sur 4",
-   "auteur": "calcul du kit",
-   "licence": "libre (calculé par le kit)",
-   "page": "sans page d'origine"
+   "role": "whoosh",
+   "fichier": "whoosh-5.wav",
+   "duree": 0.27,
+   "attaque": 0.025,
+   "gain": 0.9943,
+   "titre": "fs-683101-quick-woosh",
+   "auteur": "florianreichelt",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/florianreichelt/sounds/683101/",
+   "banque": "banque:whoosh/fs-683101-quick-woosh.ogg"
   },
   {
-   "role": "combo",
-   "fichier": "combo-2.wav",
-   "duree": 0.456,
-   "attaque": 0.0,
-   "gain": 0.23,
-   "titre": "arpège de jeu d'arcade, marche 2 sur 4",
-   "auteur": "calcul du kit",
-   "licence": "libre (calculé par le kit)",
-   "page": "sans page d'origine"
+   "role": "whoosh",
+   "fichier": "whoosh-6.wav",
+   "duree": 0.17,
+   "attaque": 0.035,
+   "gain": 0.4682,
+   "titre": "fs393811",
+   "auteur": "deleted_user_6479820",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/deleted_user_6479820/sounds/393811/",
+   "banque": "banque:whoosh/fs393811.ogg"
   },
   {
-   "role": "combo",
-   "fichier": "combo-3.wav",
-   "duree": 0.456,
-   "attaque": 0.0,
-   "gain": 0.2154,
-   "titre": "arpège de jeu d'arcade, marche 3 sur 4",
-   "auteur": "calcul du kit",
-   "licence": "libre (calculé par le kit)",
-   "page": "sans page d'origine"
-  },
-  {
-   "role": "combo",
-   "fichier": "combo-4.wav",
-   "duree": 0.456,
-   "attaque": 0.0,
-   "gain": 0.2035,
-   "titre": "arpège de jeu d'arcade, marche 4 sur 4",
-   "auteur": "calcul du kit",
-   "licence": "libre (calculé par le kit)",
-   "page": "sans page d'origine"
-  },
-  {
-   "role": "perdu",
-   "fichier": "perdu-1.wav",
-   "duree": 0.654,
-   "attaque": 0.0,
-   "gain": 0.0973,
-   "titre": "gamme qui dégringole, puis un souffle : combo perdu",
-   "auteur": "calcul du kit",
-   "licence": "libre (calculé par le kit)",
-   "page": "sans page d'origine"
+   "role": "whoosh",
+   "fichier": "whoosh-7.wav",
+   "duree": 0.477,
+   "attaque": 0.087,
+   "gain": 0.6993,
+   "titre": "fs-127197-fast-simple-chop-5-aif",
+   "auteur": "dave.des",
+   "licence": "cc0",
+   "page": "https://freesound.org/people/dave.des/sounds/127197/",
+   "banque": "banque:whoosh/fs-127197-fast-simple-chop-5-aif.ogg"
   }
  ]
 }

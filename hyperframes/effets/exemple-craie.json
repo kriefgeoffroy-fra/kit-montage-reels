@@ -1,0 +1,24 @@
+{
+ "source": "source.mp4",
+ "sortie": "Sortie_craie.mp4",
+ "charte": {"c_fond": "#1A1A2E", "c_accent": "#FF6B6B", "c_texte": "#FFFFFF", "c_encre": "#1A1A2E", "police": "poppins"},
+ "effets": [
+  {"type": "craie", "t": 0.6, "duree": 2.7, "fond": "image", "gestes": [
+    {"type": "texte", "texte": "Bravo !", "x": 455, "y": 420, "taille": 300, "t": 0.1},
+    {"type": "souligne", "x": 455, "y": 462, "largeur": 600, "t": 0.95}]},
+  {"type": "craie", "t": 3.6, "duree": 6.6, "terrain": "foot", "titre": "LE TABLEAU DU COACH",
+   "joueurs": [
+    {"x": 22, "y": 32, "nom": "10"}, {"x": 37, "y": 26, "nom": "9"}, {"x": 57, "y": 26, "nom": "7"}, {"x": 9, "y": 23, "nom": "11"},
+    {"x": 34, "y": 1.6, "camp": "defense"}, {"x": 25, "y": 13, "camp": "defense"}, {"x": 41, "y": 14, "camp": "defense"},
+    {"x": 52, "y": 19, "camp": "defense"}, {"x": 14, "y": 17, "camp": "defense"}],
+   "gestes": [
+    {"type": "passe", "points": [[25.5, 31.5], [40, 32], [54, 27.5]]},
+    {"type": "course", "points": [[35.5, 22.5], [31.5, 17], [33, 12.5]]},
+    {"type": "dribble", "points": [[58, 22.5], [61, 13], [57, 5.5]]},
+    {"type": "passe", "points": [[54.5, 4.5], [46, 4.5], [38.5, 7]]},
+    {"type": "entoure", "x": 33.5, "y": 8, "r": 3.6}]},
+  {"type": "craie", "t": 10.6, "duree": 4.6, "matiere": "bombe", "fond": "mur", "gestes": [
+    {"type": "texte", "texte": "PLACE|AU JEU", "x": 455, "y": 760, "taille": 340, "couleur": "#FF6B6B"},
+    {"type": "souligne", "x": 455, "y": 1200, "largeur": 700, "couleur": "#FFFFFF"}]}
+ ]
+}
