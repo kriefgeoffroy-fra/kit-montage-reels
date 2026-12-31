@@ -1,10 +1,10 @@
-# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations, palette télé, gros pixels, pluie de ballons
+# Calques animés (HyperFrames) : vagues, compteur, mot qui pope, sept effets, animations, palette télé, gros pixels, pluie de ballons, craie et bombe
 
-HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets, six animations, une palette télé, un habillage de jeu d'arcade et une pluie de ballons à poser sur n'importe quelle vidéo verticale (une section pour chacun, plus bas).
+HyperFrames (HeyGen, licence Apache 2.0) rend une vidéo à partir d'une page HTML, image par image, toujours à l'identique. Ce dossier s'en sert pour tous les calques animés d'une série d'épisodes (dossier serie) : l'ouverture et la signature de fin, avec deux vagues qui ondulent et un ballon en 3D qui rebondit dessus, et le compteur et le mot qui pope des épisodes. Il rend aussi sept effets, six animations, une palette télé, un habillage de jeu d'arcade, une pluie de ballons et un dessin à la craie ou à la bombe à poser sur n'importe quelle vidéo verticale (une section pour chacun, plus bas).
 
 Le compteur et le mot qui pope ont d'abord été faits avec Remotion (dossier remotion). Ils sont portés ici à l'identique : mêmes réglages, mêmes fichiers d'épisode, mêmes images à quelques pixels de bord près. Un seul moteur suffit donc pour tous les calques, et celui-ci est sous licence libre, ce que Remotion n'est pas.
 
-Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three 0.159.0, le moteur physique Rapier (@dimforge/rapier3d-compat 0.21.0, Apache 2.0) et la police Caveat (@fontsource/caveat 5.3.1, OFL) des annotations écrites à la main ; dans pixelfx.json, pixelFX 0.3.1 (MIT). Il faut Node.js 22 ou plus récent, ffmpeg, et Chrome ou Chromium. preparer.sh coupe la télémétrie de HyperFrames.
+Versions épinglées dans package.json : hyperframes 0.9.106, gsap 3.13.0, three 0.159.0, le moteur physique Rapier (@dimforge/rapier3d-compat 0.21.0, Apache 2.0), les pinceaux de p5.brush (3.3.2, MIT) et la police Caveat (@fontsource/caveat 5.3.1, OFL) des annotations écrites à la main ; dans pixelfx.json, pixelFX 0.3.1 (MIT). Il faut Node.js 22 ou plus récent, ffmpeg, et Chrome ou Chromium. preparer.sh coupe la télémétrie de HyperFrames.
 
 ## Ce qu'il y a
 
@@ -278,13 +278,66 @@ Pièges vus en la construisant :
 
 Calcul, sur deux cœurs : une minute et demie pour huit secondes d'arcade ; quatre à cinq minutes pour 400 ballons pendant 5,7 s, moins s'il y en a moins. Un calque déjà rendu est repris du cache.
 
+## La craie et la bombe
+
+Un entraîneur explique une action et son schéma se dessine pendant qu'il parle. Une ardoise descend, le terrain se trace, puis les joueurs, puis les flèches ; un coup d'éponge rend la vidéo. Le même outil écrit un mot, un chiffre, un cercle ou une flèche directement sur l'image. Et avec la bombe de peinture, il écrit sur l'image ou sur un mur de béton dessiné, avec ses gouttelettes et ses coulures. Les lettres sont vraiment écrites, trait après trait, et chaque trait a son bruit.
+
+Le grain vient de p5.brush (acamposuribe/p5.brush, licence MIT), des pinceaux qui déposent la matière comme les vrais, dans la carte graphique du navigateur. preparer.sh l'installe avec le reste.
+
+| Fichier | Rôle |
+| --- | --- |
+| craie.py | Le type `craie` d'effets.py : les terrains, les joueurs, les flèches, l'écriture, l'horaire de chaque trait, le bruit. |
+| projet/craie.html | Le dessin : l'ardoise, le mur, la craie, la bombe, l'éponge. |
+| polices-trait/EMSTech.svg | L'écriture à la main : une police où chaque lettre est une ligne, pas un contour (licence OFL, à côté). |
+| ../sfx (craie-1 à craie-3, bombe-1, bombe-2) | Les prises d'earshot dont craie.py tire le bruit de chaque trait. |
+
+```json
+{"type": "craie", "t": 12.0, "terrain": "foot", "titre": "LE TABLEAU DU COACH",
+ "joueurs": [{"x": 22, "y": 32, "nom": "10"}, {"x": 36, "y": 21, "nom": "9"}, {"x": 34, "y": 15, "camp": "defense"}],
+ "gestes": [{"type": "passe", "points": [[25, 30], [42, 11]]}, {"type": "tir", "points": [[42, 9], [35, 1]]}]}
+{"type": "craie", "t": 20.0, "fond": "image", "gestes": [{"type": "texte", "texte": "Bravo !", "x": 455, "y": 420, "taille": 300}]}
+{"type": "craie", "t": 25.0, "matiere": "bombe", "fond": "mur", "gestes": [{"type": "texte", "texte": "PLACE|AU JEU", "x": 455, "y": 760, "taille": 340}]}
+```
+
+Exemple complet, les trois à la suite : effets/exemple-craie.json.
+
+Réglages :
+- `fond` : `ardoise` (par défaut), `image` (on écrit sur la vidéo, assombrie par `voile` 0,34) ou `mur`. `matiere` : `craie` ou `bombe` (elle s'écrit sur l'image si `fond` ne dit rien).
+- `terrain` : foot (la moitié du terrain, but en haut), tennis, padel, pickleball, badminton (le terrain entier) ou ping (la table). Les points se donnent alors en mètres, depuis le coin en haut à gauche, et tout se met à l'échelle : `x` 460, `y` 930, `largeur` 776, `hauteur` 940. Sans terrain, les points sont en pixels. Un autre terrain s'ajoute dans `_terrain` (craie.py), avec ses cotes en mètres.
+- `joueurs` : `x`, `y`, `camp` (attaque ou defense), `nom` (un ou deux signes dans le rond, plus long à côté), `marque` (rond, croix, triangle, aucune), `couleur`, `taille`. `marques` change la marque de tout un camp.
+- `gestes` à points (la courbe passe par tous ; `souple` non pour des angles) : `course`, `dribble`, `passe`, `tir`, `ecran`, `ligne`.
+- `gestes` à une place (`x`, `y`) : `texte` (`taille` 110, `ancre` centre, gauche ou droite, `largeur` 780 ; une barre verticale va à la ligne, y est la ligne du bas des lettres), `entoure` (`r`, ou `rx` et `ry`), `souligne` et `barre` (`largeur`), `rond`, `croix`, `coche` (`r`). Partout : `couleur`, `epaisseur`.
+- Un `t` sur un geste ou un joueur, compté depuis le début de l'effet, le cale sur un mot de celui qui parle. Sans `t`, tout se suit : terrain (`t_terrain`), joueurs (`t_joueurs`), gestes. `duree` se calcule seule ; donnée trop courte, elle fait dessiner plus vite, jusqu'au double, puis le script s'arrête et dit pourquoi. `vitesse` 1.
+- `titre` : l'étiquette du haut, à la couleur de celles de la série si la charte est en Poppins, à l'accent sinon (`c_etiquette`, `y_titre` 318). `c_tableau` : une autre couleur de tableau. `couleurs` : terrain, attaque, defense, geste, passe, texte.
+- `sortie` : `eponge` (par défaut), `glisse` (le tableau remonte) ou `aucune`, et `t_sortie`.
+- `sons` : `auto` par défaut. Personne ne parle : toute la craie s'entend. Quelqu'un parle : il ne reste que la première demi-seconde de chaque geste, une quinzaine de décibels sous la voix. `tous`, `discrets` ou `aucun` pour décider soi-même.
+- Pour arrêter la vidéo pendant le dessin : un `arret` au même `t`, de la même `duree`, avec `"style": "simple", "gain_sons": 0, "eclair": false`, écrit juste avant dans le plan.
+
+Règles :
+- Le schéma vient de l'entraîneur. Recopiez la photo de son tableau ou ce qu'il dessine, ne lui inventez pas une tactique, et montrez-lui le résultat avant de publier : ses joueurs, eux, sauront.
+- Les signes sont ceux des manuels d'entraîneurs : défense en croix, passe en tirets, dribble en zigzag, course en trait plein, écran en barre au bout de la course. Si l'entraîneur a les siens, ils passent avant (`marque`, `couleurs`).
+- Un chiffre écrit à la craie se vérifie à sa source avant de s'écrire en grand.
+- La bombe s'écrit sur le mur dessiné, ou dans un vide de l'image. Sur un vrai bâtiment filmé, on croirait à un vrai tag.
+- Un seul habillage de ce genre par vidéo.
+
+Pièges vus en la construisant :
+- p5.brush mélange ses couleurs pour un papier blanc : en couleur sur du vide, chaque trait gardait un liseré clair. Il dessine donc en blanc, et la couleur exacte se pose après.
+- Deux traits qui se croisent dans la même passe se découvraient ensemble, le second trop tôt. La page range les traits par passes où rien ne se touche.
+- npm voulait installer p5 et quinze paquets avec p5.brush, alors que sa version autonome s'en passe : c'est ce qu'évite le fichier .npmrc.
+- La police n'a ni œ ni apostrophe courbe : craie.py les fabrique. Un signe qu'elle n'a pas arrête le script, plutôt que de disparaître du mot.
+- Le bruit de la bombe découpé trait par trait s'entendait comme un bug numérique. C'est maintenant un seul souffle, qui baisse entre deux lettres sans se couper.
+
+Calcul, sur deux cœurs : trois minutes pour les quatorze secondes de l'exemple.
+
+Un bruitage seul se pose aussi depuis le plan : `{"type": "son", "t": 9.0, "role": "ding", "gain": 0.3}`. Partout où un rôle est attendu, le nom d'un son précis marche aussi (`pop-3`).
+
 ## Vos couleurs
 
 En tête de projet/ouverture.html et de projet/fin.html (`:root`) : les deux couleurs des vagues, l'encre des textes et la couleur de l'étiquette. Les valeurs livrées sont celles de serie/serie.json.
 
 Pour le compteur et la pastille : en tête de projet/assets/js/serie.js (SERIE et PAROLE), sous les mêmes noms que remotion/src/charte.ts (couleur_1, couleur_2, etiquette, accent...). Un réglage peut aussi donner une couleur en hexadécimal.
 
-Pour les sept effets, les animations et la palette : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul. Les gros pixels et la pluie de ballons prennent aussi la charte du plan, ou celle de l'effet ; `arcade` a en plus sa clé `couleurs`.
+Pour les sept effets, les animations et la palette : en tête de projet/assets/js/effets.js (CHARTE), dans la clé `charte` du plan, ou dans un effet pour lui seul. Les gros pixels, la pluie de ballons et la craie prennent aussi la charte du plan, ou celle de l'effet ; `arcade` et `craie` ont en plus leur clé `couleurs`. Les couleurs de craie livrées (blanc, turquoise, corail, jaune) sont en tête de craie.py.
 
 ## Pièges
 

@@ -2,8 +2,9 @@
 orbite 3D autour de la tête, arrêt sur image annoté, snap zoom avec whoosh, conversation qui envahit l'écran ; et, depuis
 le 23 décembre 2026, les animations : texte animé, graphique animé, chiffre ou logo en particules, loupe de verre sur un
 document, transition entre deux plans, écran partagé avant/après ; depuis le 24, la palette télé (palette.py) : une
-action qui revient, se fige et se commente au marqueur, comme chez les consultants de foot ; et, depuis le 30, les gros
-pixels façon jeu d'arcade (pixels.py) et la pluie de ballons, un par licencié (physique.py).
+action qui revient, se fige et se commente au marqueur, comme chez les consultants de foot ; depuis le 30, les gros
+pixels façon jeu d'arcade (pixels.py) et la pluie de ballons, un par licencié (physique.py) ; et, depuis le 31, la craie
+(craie.py) : le tableau d'un coach, ou un chiffre et trois mots écrits à la main.
 
 Usage : python3 effets.py plan.json            (un exemple complet : effets/exemple.json)
         python3 effets.py plan.json --apercu   (rendu rapide : CRF 26, sans le nettoyage final)
@@ -32,7 +33,9 @@ Le plan (JSON) :
     {"type": "palette", "t": 58.0, "action": [56.4, 57.9], "suivis": [...], "arrets": [...]},     (voir palette.py)
     {"type": "arcade", "t": 70.0, "figures": [{"t": 0.8, "nom": "OLLIE", "points": 100, "x": 540, "y": 1300}]},   (pixels.py)
     {"type": "pixels", "t": 80.0, "fx": "ui/confetti", "x": 540, "y": 1400},                       (voir pixels.py)
-    {"type": "ballons", "t": 84.0, "nombre": 120, "sport": "foot", "libelle": "LICENCIÉS"}        (voir physique.py)
+    {"type": "ballons", "t": 84.0, "nombre": 120, "sport": "foot", "libelle": "LICENCIÉS"},       (voir physique.py)
+    {"type": "craie", "t": 92.0, "terrain": "foot", "joueurs": [...], "gestes": [...]},           (voir craie.py)
+    {"type": "son", "t": 99.0, "role": "ding", "gain": 0.3}                                       (un bruitage seul)
   ]
 }
 
@@ -40,8 +43,8 @@ Tous les « t » des effets sont des temps de la source. Un arrêt en mode « pa
 sa durée : la vidéo s'allonge d'autant, et tout ce qui suit est décalé tout seul. En mode « voix », l'image se fige
 mais le son continue, puis l'image reprend à l'instant où en est la voix.
 Ce que chaque effet accepte en plus (centre de l'orbite ou du zoom, décor flou sous le navigateur et le téléphone, etc.) :
-LISEZ-MOI.md, « Les sept effets », « Les animations », « La palette télé », « Les gros pixels » et « La pluie de
-ballons ». Pour une transition, « t » est l'instant de la
+LISEZ-MOI.md, « Les sept effets », « Les animations », « La palette télé », « Les gros pixels », « La pluie de
+ballons » et « La craie ». Pour une transition, « t » est l'instant de la
 coupe ; pour une palette, celui où elle s'insère (la vidéo s'allonge d'autant, comme pour un arrêt en pause). Le
 centre du snap zoom et de l'orbite se trouve seul (détection du visage) si le plan ne le donne pas.
 Les bruitages viennent du kit (~/sfx ou le dossier sfx) et chaque son posé entre dans le journal
@@ -559,6 +562,15 @@ def preparer(e, k, travail, charte, source, carte):
         import physique
         sons += physique.preparer(e, T, variables, rendre, dos, copier_asset, dossier_sons(), CACHE)
         e["_fin"] = T + d
+    elif typ == "craie":                      # le tableau du coach, ou un mot écrit à la craie sur l'image (craie.py)
+        import craie
+        sons += craie.preparer(e, T, variables, rendre, dos, source, dossier_sons(), CACHE)
+        d = e["duree"]
+    elif typ == "son":                        # un bruitage seul : un rôle du kit, un son précis (« pop-3 ») ou un fichier
+        if not (e.get("role") or e.get("fichier")):
+            sys.exit("son : il faut le bruitage (role, ou fichier)")
+        sons.append((T, e.get("fichier") or e["role"], e.get("gain", 0.3), None if e.get("role") else 0, e.get("debut", 0), e.get("fin")))
+        e["_fin"] = T
     elif typ == "palette":                    # la palette télé : une action revue, figée, commentée au marqueur (palette.py)
         import palette
         sons += palette.preparer(e, T, variables, source, sonde(source)[1], rendre, dos)
@@ -567,7 +579,7 @@ def preparer(e, k, travail, charte, source, carte):
         sys.exit("effet inconnu : %s" % typ)
     e["duree"] = d
     g = float(e.get("gain_sons", 1.0))          # plus fort ou plus doux : tous les bruitages de l'effet d'un coup
-    e["_sons"] = [(t, r, gain * g, an, de, fi) for (t, r, gain, an, de, fi) in sons]
+    e["_sons"] = [(t, r, gain * g, an, de, fi) for (t, r, gain, an, de, fi) in sons if gain * g > 0]      # à 0 : aucun, ni au journal
 
 
 # ------------------------------------------------------------------ image par image
@@ -639,7 +651,7 @@ def arret(img, e, t, annot):
         M = np.float32([[z, 0, (1 - z) * W / 2], [0, z, (1 - z) * H / 2]])
         out = cv2.warpAffine(fig, M, (W, H), borderMode=cv2.BORDER_REFLECT)
         out = poser(out, annot)
-    if u < 0.1:                             # éclair de l'obturateur
+    if u < 0.1 and e.get("eclair", True):   # éclair de l'obturateur
         out = out + (255 - out) * (0.55 * (1 - u / 0.1))
     return out
 
@@ -691,15 +703,17 @@ def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
     par_role = {}
     for s in cat:
         par_role.setdefault(s["role"], []).append(s)
-    impacts = ("boom", "pop", "tampon", "toc", "verre", "clic", "obturateur", "feutre")
+    sys.path.insert(0, os.path.join(ICI, "..", "kit"))
+    from vidlib import IMPACTS
     vus, journal = {}, []
     for e in effets:
         for (t, role, g, ancre, debut, fin) in e["_sons"]:
             if os.path.isabs(role):           # un son fabriqué pour cet effet (la pluie de ballons), déjà à son niveau
                 variantes, dossier = [{"fichier": os.path.basename(role)}], os.path.dirname(role)
                 role = os.path.basename(role).split("-")[0]
-            else:
-                variantes, dossier = par_role.get(role), sons_dir
+            else:                             # un rôle (ses variantes à tour de rôle), ou un son précis : « pop-3 »
+                variantes, dossier = par_role.get(role) or [s for s in cat if s["fichier"] == role + ".wav"], sons_dir
+                role = variantes[0]["role"] if variantes else role
             if not variantes:
                 print("bruitage absent du kit : %s (ignoré)" % role)
                 continue
@@ -711,7 +725,7 @@ def piste(source, a_du_son, pauses, duree_sortie, effets, sons_dir):
                 fo = min(len(x) // 3, int(0.04 * SR))
                 x[-fo:] *= np.linspace(1, 0, fo)[:, None]
             if ancre is None:
-                ancre = max(0.0, s.get("attaque", 0.0) - debut) if role in impacts else 0.0
+                ancre = max(0.0, s.get("attaque", 0.0) - debut) if role in IMPACTS else 0.0
             i0 = int(round((t - ancre) * SR))
             a0 = max(0, -i0)
             i0 = max(0, i0)
@@ -741,7 +755,7 @@ def main():
         return x if os.path.isabs(x) else os.path.join(base_plan, x)
     source, sortie = chemin(plan["source"]), chemin(plan["sortie"])
     for e in plan["effets"]:
-        for cle in ("image", "video", "avant", "apres"):
+        for cle in ("image", "video", "avant", "apres", "fichier"):
             if e.get(cle) and e[cle] != "source":
                 e[cle] = chemin(e[cle])
         for m in e.get("messages", []):
@@ -775,6 +789,7 @@ def main():
     travail = tempfile.mkdtemp(prefix="effets-")
     print("calques : %d effets, rendus dans %s" % (len(effets), travail))
     for k, e in enumerate(effets):
+        e["_pauses"] = [(carte(t0), dp) for (t0, dp) in pauses]      # où le son de la source se tait, en temps de la sortie
         preparer(e, k, travail, charte, source, carte)
         print("  %-12s %6.2f s -> %6.2f s" % (e["type"], e["_t"], e["_fin"]))
 

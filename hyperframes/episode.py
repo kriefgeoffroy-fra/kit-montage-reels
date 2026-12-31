@@ -27,7 +27,7 @@ sys.path.insert(0, ICI)
 import reglages as R  # noqa: E402
 from rendre import rendre  # noqa: E402
 
-IMPACTS = ("boom", "pop", "tampon", "toc")
+IMPACTS = ("boom", "pop", "tampon", "toc", "tic", "montee")
 
 
 def dossier_sons():

@@ -51,7 +51,7 @@ TELECHARGES = os.path.abspath(os.path.expanduser(os.environ.get("OREILLES_TELECH
 SR = 48000
 TOLERANCE = 0.040          # 40 ms : un peu plus d'une image à 30 i/s
 CORRELATION_MIN = 0.15     # en dessous, le son n'est pas retrouvé dans la vidéo
-IMPACTS = ("boom", "pop", "tampon", "toc", "verre", "clic", "obturateur", "feutre", "interrupteur", "ping", "rebond")   # sons qui doivent frapper sur l'instant : leur impact, pas leur début
+IMPACTS = ("boom", "pop", "tampon", "toc", "verre", "clic", "obturateur", "feutre", "interrupteur", "ping", "rebond", "tic")   # sons qui doivent frapper sur l'instant : leur impact, pas leur début
 os.environ.setdefault("EARSHOT_HOME", ACCUEIL)
 
 
@@ -424,7 +424,8 @@ def correler(seg, gabarit):
         num = np.fft.irfft(np.fft.rfft(seg, taille) * np.fft.rfft(gabarit[::-1], taille), taille)[n - 1:len(seg)]
     c = np.concatenate([[0.0], np.cumsum(seg ** 2)])
     e = c[n:] - c[:-n]
-    return num / (np.sqrt(np.maximum(e, 1e-20)) * (np.linalg.norm(gabarit) + 1e-20))
+    rien = max(1e-12, 1e-6 * float(e.max(initial=0.0)))      # un silence complet ne ressemble à rien (la division y donnait 71 pour un maximum de 1)
+    return np.where(e > rien, num / (np.sqrt(np.maximum(e, rien)) * (np.linalg.norm(gabarit) + 1e-20)), 0.0)
 
 
 def mesurer(y, cretes, delta, rep, son, rayon, tolerance=TOLERANCE):
@@ -482,14 +483,20 @@ def sous_la_voix(y, delta, rep, son, ecart_ms=0.0, marge=14.0, mini=0.6):
     p = SR // 20
     if len(s) < mini * SR:
         return None
+    # au point près : l'écart est arrondi au dixième de milliseconde, et deux points de travers empêchent de retirer un son aigu
+    va = [k for k in range(-6, 7) if 0 <= j + k and j + k + len(s) <= len(y)]
+    j += max(va, key=lambda k: float(y[j + k: j + k + len(s)] @ s), default=0)
     m, n = 10 * p, len(s) // p                                          # une demi-seconde de mélange de chaque côté, pour juger la voix au bord du son
     x = np.concatenate([np.zeros(max(0, m - j)), y[max(0, j - m): j + n * p + m]]); x = np.concatenate([x, np.zeros((n + 20) * p - len(x))])
     x[m:m + n * p] -= float(x[m:m + n * p] @ s[:n * p]) / float(s[:n * p] @ s[:n * p] + 1e-20) * s[:n * p]
     a = float(y[j:j + n * p] @ s[:n * p]) / float(s[:n * p] @ s[:n * p] + 1e-20)
     puissance = lambda z: (z[:len(z) // p * p].reshape(-1, p) ** 2).mean(1) + 1e-12
     reste, bruit, tout = puissance(x), puissance(a * s[:n * p]), 10 * np.log10(puissance(y))
-    seuil = np.percentile(tout[tout > -60], 60) - 14 if (tout > -60).any() else 0
-    parle = np.convolve(10 * np.log10(reste) > seuil, np.ones(9), "same")[10:10 + n] > 0
+    seuil = max(-45.0, np.percentile(tout[tout > -60], 60) - 14) if (tout > -60).any() else 0      # plus bas, ce n'est pas une voix
+    quelqu_un = 10 * np.log10(reste) > seuil
+    autour = np.array([bruit[max(0, i - 3): i + 4].max() for i in range(n)])
+    quelqu_un[10:10 + n] &= reste[10:10 + n] > 0.25 * autour             # moins : la trace que l'encodage laisse du bruit, personne ne parle
+    parle = np.convolve(quelqu_un, np.ones(9), "same")[10:10 + n] > 0
     voix = np.convolve(reste, np.ones(21) / 21, "same")[10:10 + n]       # la voix, moyennée sur une seconde
     sous = parle & (10 * np.log10(bruit) > 10 * np.log10(voix) - marge)
     pire, i = None, 0

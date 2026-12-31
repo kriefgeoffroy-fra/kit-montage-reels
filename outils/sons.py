@@ -2,10 +2,10 @@
 """Tri et rangement des bruitages du kit de montage.
 
   python3 sons.py analyser DEPOT [--planches DOSSIER]   mesure chaque candidat de DEPOT/candidats.json, planches à lire
-  python3 sons.py ranger DEPOT ROLE NUMERO [--debut S] [--fin S] [--avec N] [--nom NOM]   range un candidat dans sfx
+  python3 sons.py ranger DEPOT ROLE NUMERO [--debut S] [--fin S] [--impact S] [--avec N] [--nom NOM]   range un candidat dans sfx
   python3 sons.py credits                               réécrit CREDITS.md depuis sons.json
 
-DEPOT : la branche depot-sons clonée (git clone --depth 1 --branch depot-sons ...).
+DEPOT : la branche depot-sons clonée (git clone --depth 1 --branch depot-sons ...), ou le dossier fabriques d'oreilles.py.
 Un son rangé est coupé au début de son attaque, allégé de sa traîne, normalisé à -1 dBFS en WAV 48 kHz sans
 métadonnées. Son « gain » dans sons.json le cale sur la sonie de l'ancien bruitage synthétisé du même rôle :
 les gains des plans de montage (boom 0,45, whoosh 0,28, pop 0,35 à 0,40) restent valables tels quels.
@@ -18,6 +18,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 SFX = os.path.normpath(os.path.join(ICI, "..", "sfx"))
 # Sonie momentanée maximale (LUFS, stéréo) des bruitages synthétisés de vidlib.py, à gain 1 : la référence de calage.
 REF = {"boom": -4.55, "whoosh": -19.45, "pop": -21.16, "tampon": -21.16}
+# Un boom bref aurait besoin de plus : au gain 0,45 des plans, sa crête passerait 0,94 et grésillerait.
+PLAFOND = {"boom": 2.34}
 _K = (([1.53512485958697, -2.69169618940638, 1.19839281085285], [1.0, -1.69065929318241, 0.73248077421585]),
       ([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621]))
 
@@ -193,8 +195,9 @@ def _pic(x):
     return int(np.argmax(env) * pas * SR)
 
 
-def ranger(depot, role, num, debut=None, fin=None, nom=None, avec=None, avec_gain=-6.0):
-    """avec : numéro d'un second candidat du même rôle, glissé dessous (pics alignés), avec_gain dB plus bas."""
+def ranger(depot, role, num, debut=None, fin=None, nom=None, avec=None, avec_gain=-6.0, impact=None):
+    """avec : numéro d'un second candidat du même rôle, glissé dessous (pics alignés), avec_gain dB plus bas.
+    impact : l'instant qui compte, en secondes, quand ce n'est pas le pic mesuré (une montée : là où elle arrive)."""
     cands = json.load(open(f"{depot}/candidats.json", encoding="utf-8"))["candidats"]
     sources = [_candidat(cands, role, num)]
     x, franche = _detoure(lire(f"{depot}/{sources[0]['fichier']}"), debut, fin)
@@ -223,11 +226,11 @@ def ranger(depot, role, num, debut=None, fin=None, nom=None, avec=None, avec_gai
     fichier = f"{nom}.wav"
     ecrire_wav(x.astype(np.float32), f"{SFX}/{fichier}")
     joint = lambda cle: " + ".join(str(s.get(cle)) for s in sources) if any(s.get(cle) for s in sources) else None
-    son = {"role": role, "fichier": fichier, "duree": round(len(x) / SR, 3), "attaque": round(_pic(x) / SR, 3),
-           "gain": round(10 ** ((REF.get(role, REF["pop"]) - sonie_max(x)) / 20), 4),
+    son = {"role": role, "fichier": fichier, "duree": round(len(x) / SR, 3), "attaque": round(_pic(x) / SR if impact is None else impact, 3),
+           "gain": round(min(PLAFOND.get(role, 99.0), 10 ** ((REF.get(role, REF["pop"]) - sonie_max(x)) / 20)), 4),
            "titre": joint("titre"), "auteur": joint("auteur"), "licence": joint("licence"),
            "page": joint("page"),
-           ("earshot" if str(sources[0].get("id", "")).startswith("earshot:") else "openverse"): joint("id")}
+           {"earshot": "earshot", "banque": "banque"}.get(str(sources[0].get("id", "")).split(":")[0], "openverse"): joint("id")}
     cat["sons"] = [s for s in cat["sons"] if s["fichier"] != fichier] + [{k: v for k, v in son.items() if v is not None}]
     cat["sons"].sort(key=lambda s: (s["role"], s["fichier"]))
     with open(f"{SFX}/sons.json", "w", encoding="utf-8") as f:
@@ -240,8 +243,8 @@ def ranger(depot, role, num, debut=None, fin=None, nom=None, avec=None, avec_gai
 def credits():
     cat = catalogue()
     lignes = ["# Crédits des bruitages", "",
-              "Sons trouvés sur Openverse, sous licence CC0 (domaine public), ou fabriqués pour le kit, par earshot (outils/oreilles.py) "
-              "ou par calcul : aucun crédit n'est exigé dans les vidéos.",
+              "Sons trouvés sur Openverse ou pris dans le dépôt Barty-Bart/motion-graphics, sous licence CC0 (domaine public), ou "
+              "fabriqués pour le kit, par earshot (outils/oreilles.py) ou par calcul : aucun crédit n'est exigé dans les vidéos.",
               "La liste reste ici pour retrouver chaque son et son auteur.", ""]
     for s in cat["sons"]:
         lic = s.get("licence") or "?"
@@ -257,6 +260,7 @@ def main():
     a = sub.add_parser("analyser"); a.add_argument("depot"); a.add_argument("--planches", default=None)
     r = sub.add_parser("ranger"); r.add_argument("depot"); r.add_argument("role"); r.add_argument("numero", type=int)
     r.add_argument("--debut", type=float); r.add_argument("--fin", type=float); r.add_argument("--nom")
+    r.add_argument("--impact", type=float, help="l'instant qui compte dans le fichier rangé, quand ce n'est pas le pic mesuré")
     r.add_argument("--avec", type=int, help="second candidat du même rôle glissé dessous, impacts alignés")
     r.add_argument("--avec-gain", type=float, default=-6.0, help="niveau du second candidat, en dB (défaut -6)")
     sub.add_parser("credits")
@@ -264,7 +268,7 @@ def main():
     if p.action == "analyser":
         analyser(p.depot, p.planches)
     elif p.action == "ranger":
-        ranger(p.depot, p.role, p.numero, p.debut, p.fin, p.nom, p.avec, p.avec_gain)
+        ranger(p.depot, p.role, p.numero, p.debut, p.fin, p.nom, p.avec, p.avec_gain, p.impact)
     else:
         credits()
 

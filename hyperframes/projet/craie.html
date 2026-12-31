@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr" data-resolution="portrait" data-composition-variables='[
+  {"id":"traits","type":"string","role":"content","label":"Les traits, calculés par craie.py (JSON : c couleur, e épaisseur, t instant, d durée, p points)","default":"[{\"c\":\"#F6F4EE\",\"e\":4.8,\"t\":0.4,\"d\":0.8,\"p\":[200,900,460,860,720,900]}]"},
+  {"id":"matiere","type":"enum","role":"style","label":"Matière","default":"craie","options":[{"value":"craie","label":"Craie"},{"value":"bombe","label":"Bombe de peinture"}]},
+  {"id":"tableau","type":"enum","role":"content","label":"Où l&apos;on écrit","default":"ardoise","options":[{"value":"ardoise","label":"Un tableau noir, qui descend"},{"value":"mur","label":"Un mur de béton (pour la bombe)"},{"value":"image","label":"Sur l&apos;image"}]},
+  {"id":"titre","type":"string","role":"content","label":"Étiquette du haut (facultative)","default":""},
+  {"id":"y_titre","type":"number","role":"content","label":"Haut de l&apos;étiquette (px)","default":318},
+  {"id":"t_sortie","type":"number","role":"content","label":"Début de la sortie (s), -1 sans sortie","default":-1},
+  {"id":"fermeture","type":"enum","role":"content","label":"Sortie","default":"eponge","options":[{"value":"eponge","label":"Un coup d&apos;éponge"},{"value":"glisse","label":"Le tableau remonte"},{"value":"aucune","label":"Aucune"}]},
+  {"id":"voile","type":"number","role":"style","label":"Sur l&apos;image : force du voile sombre (0 à 1)","default":0.34},
+  {"id":"graine","type":"number","role":"style","label":"Graine du hasard","default":2027},
+  {"id":"c_tableau","type":"string","role":"style","label":"Couleur du tableau (vide : le fond de la charte, éclairci)","default":""},
+  {"id":"c_etiquette","type":"string","role":"style","label":"Couleur de l&apos;étiquette (vide : celle de la série, ou l&apos;accent)","default":""},
+  {"id":"c_fond","type":"color","role":"style","label":"Fond","default":"#15171C"},
+  {"id":"c_accent","type":"color","role":"style","label":"Accent","default":"#3EC6FF"},
+  {"id":"c_texte","type":"color","role":"style","label":"Texte","default":"#FFFFFF"},
+  {"id":"c_encre","type":"color","role":"style","label":"Texte sur l&apos;accent","default":"#15171C"},
+  {"id":"police","type":"enum","role":"style","label":"Police","default":"inter","options":[{"value":"inter","label":"Inter Display"},{"value":"poppins","label":"Poppins"}]},
+  {"id":"fond","type":"enum","role":"style","label":"Fond","default":"transparent","options":[{"value":"transparent","label":"Transparent (à poser sur le montage)"},{"value":"apercu","label":"Fond d&apos;aperçu"}]}
+]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<link rel="stylesheet" href="assets/css/effets.css" />
+<script src="assets/lib/gsap.min.js"></script>
+<script src="assets/lib/brush.js"></script>
+<script src="assets/js/effets.js"></script>
+<style>#apercu, #craie { width: 1080px; height: 1920px; } #apercu { z-index: 0; } #craie { z-index: 1; }</style>
+</head>
+<body>
+<div id="root" data-composition-id="craie" data-start="0" data-duration="4" data-width="1080" data-height="1920">
+  <canvas id="apercu" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="0"></canvas>
+  <canvas id="craie" class="clip" width="1080" height="1920" data-start="0" data-duration="4" data-track-index="1"></canvas>
+</div>
+<script>
+(function () {
+  "use strict";
+  // La craie (ou la bombe) : craie.py donne les traits (points, instants, couleurs), p5.brush leur donne la matière, une fois au
+  // chargement ; chaque image ne fait ensuite que découvrir cette matière le long du trait. Tout est fonction du temps.
+  var F = window.Effets, V = F.variables(), C = F.charte(V), E = F.E, W = 1080, H = 1920, RAIL = 30;
+  var DUREE = parseFloat(document.getElementById("root").getAttribute("data-duration"));
+  var g = document.getElementById("craie").getContext("2d"), ga = document.getElementById("apercu").getContext("2d");
+  var ARDOISE = V.tableau !== "image", MUR = V.tableau === "mur", TS = +(V.t_sortie === undefined ? -1 : V.t_sortie), FERME = V.fermeture || "eponge";
+  var VOILE = +(V.voile === undefined ? 0.34 : V.voile), GRAINE = Math.round(+(V.graine || 2027)), BOMBE = V.matiere === "bombe";
+  function toile(w, h) { var c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+
+  var T = JSON.parse(V.traits || '[{"c":"#F6F4EE","e":4.8,"t":0.4,"d":0.8,"p":[200,900,460,860,720,900]}]').map(function (o) {
+    var p = [], s = [0], i, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, m = BOMBE ? o.e * 9 + 24 : o.e * 3 + 10;
+    for (i = 0; i < o.p.length; i += 2) p.push([o.p[i], o.p[i + 1]]);
+    for (i = 0; i < p.length; i++) {
+      if (i) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+      x0 = Math.min(x0, p[i][0]); y0 = Math.min(y0, p[i][1]); x1 = Math.max(x1, p[i][0]); y1 = Math.max(y1, p[i][1]);
+    }
+    x0 = Math.max(0, Math.floor(x0 - m)); y0 = Math.max(0, Math.floor(y0 - m)); x1 = Math.min(W, Math.ceil(x1 + m)); y1 = Math.min(H, Math.ceil(y1 + m));
+    return { c: o.c, e: o.e, t: o.t, d: Math.max(0.01, o.d), p: p, s: s, L: s[s.length - 1], x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }).filter(function (o) { return o.w > 0 && o.h > 0 && o.p.length > 1; });
+
+  // la matière : une passe de p5.brush dessine en blanc les traits qui ne se touchent pas ; chacun repart avec son morceau, teint
+  // à la couleur exacte (dessiné en couleur sur du vide, le trait garderait un liseré blanc)
+  (function () {
+    var passes = [];
+    T.forEach(function (o) {
+      var place = passes.filter(function (q) { return q.every(function (r) { return o.x >= r.x + r.w || r.x >= o.x + o.w || o.y >= r.y + r.h || r.y >= o.y + o.h; }); })[0];
+      if (place) place.push(o); else passes.push([o]);
+    });
+    brush.createCanvas(W, H, { pixelDensity: 2 });
+    var gl = Array.prototype.filter.call(document.querySelectorAll("canvas"), function (c) { return c.id !== "craie" && c.id !== "apercu"; }).pop();
+    gl.style.display = "none";
+    brush.seed(GRAINE); brush.noiseSeed(GRAINE); brush.scaleBrushes(1);
+    var plein = toile(W, H), x = plein.getContext("2d"); x.imageSmoothingQuality = "high";
+    passes.forEach(function (q) {
+      brush.clear();
+      q.forEach(function (o) { brush.set(BOMBE ? "spray" : "crayon", "#ffffff", o.e); brush.spline(o.p.map(function (k) { return [k[0] - W / 2, k[1] - H / 2, 1]; }), 0.4); });
+      brush.render();
+      x.clearRect(0, 0, W, H); x.drawImage(gl, 0, 0, W, H);
+      q.forEach(function (o) {
+        o.tex = toile(o.w, o.h); var k = o.tex.getContext("2d");
+        k.drawImage(plein, o.x, o.y, o.w, o.h, 0, 0, o.w, o.h);
+        k.globalCompositeOperation = "source-in"; k.fillStyle = o.c; k.fillRect(0, 0, o.w, o.h);
+      });
+    });
+  })();
+
+  // le tableau : une ardoise, des traces d'éponge, un peu de poussière, et la baguette de bois du bas, qu'on voit quand il glisse
+  var tableau = null;
+  if (MUR) (function () {                                      // béton banché : nuages, grain, joints des banches, trous de serrage
+    RAIL = 0; tableau = toile(W, H);
+    var x = tableau.getContext("2d"), r = F.graine(GRAINE + 31), i, j, gr = x.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, "#A3A5A3"); gr.addColorStop(0.55, "#8F9291"); gr.addColorStop(1, "#7C7F7F"); x.fillStyle = V.c_tableau || gr; x.fillRect(0, 0, W, H);
+    [[5, 9, 0.16], [14, 25, 0.13], [54, 96, 0.10], [270, 480, 0.09], [1080, 1920, 0.10]].forEach(function (c) {
+      var n = toile(c[0], c[1]), y = n.getContext("2d"), d = y.createImageData(c[0], c[1]);
+      for (i = 0; i < d.data.length; i += 4) { var v = r() < 0.5 ? 20 : 235; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255 * r(); }
+      y.putImageData(d, 0, 0); x.save(); x.globalAlpha = c[2]; x.imageSmoothingQuality = "high"; x.drawImage(n, 0, 0, W, H); x.restore();
+    });
+    for (i = 0; i < 260; i++) { var px = r() * W, py = r() * H, pr = 0.8 + 3.2 * r() * r(); x.fillStyle = "rgba(30,32,33," + (0.25 + 0.35 * r()) + ")"; x.beginPath(); x.arc(px, py, pr, 0, 7); x.fill(); x.fillStyle = "rgba(255,255,255,0.16)"; x.beginPath(); x.arc(px + pr * 0.5, py + pr * 0.7, pr * 0.8, 0, 7); x.fill(); }
+    for (i = 0; i < 26; i++) { var cx = r() * W, l = 30 + 90 * r(), h = 160 + 620 * r(), y0 = 640 * Math.floor(r() * 3); gr = x.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, "rgba(40,43,44," + (0.05 + 0.09 * r()) + ")"); gr.addColorStop(1, "rgba(40,43,44,0)"); x.fillStyle = gr; x.fillRect(cx, y0, l, h); }
+    function joint(a, b, c, d) { x.lineWidth = 5; x.strokeStyle = "rgba(38,41,42,0.62)"; x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.lineWidth = 2; x.strokeStyle = "rgba(255,255,255,0.28)"; x.beginPath(); x.moveTo(a + 3, b + 3); x.lineTo(c + 3, d + 3); x.stroke(); }
+    joint(0, 640, W, 640); joint(0, 1280, W, 1280); joint(720, 0, 720, H);
+    [[150, 130], [570, 130], [870, 130], [150, 510], [570, 510], [870, 510]].forEach(function (c) {
+      for (j = 0; j < 3; j++) {
+        var hx = c[0], hy = c[1] + 640 * j, hg = x.createRadialGradient(hx - 4, hy - 5, 2, hx, hy, 17);
+        hg.addColorStop(0, "#2B2E2F"); hg.addColorStop(0.75, "#4A4E4F"); hg.addColorStop(1, "#5E6263"); x.fillStyle = "rgba(255,255,255,0.3)"; x.beginPath(); x.arc(hx + 1.5, hy + 2, 18.5, 0, 7); x.fill();
+        x.fillStyle = hg; x.beginPath(); x.arc(hx, hy, 17, 0, 7); x.fill();
+      }
+    });
+    gr = x.createRadialGradient(W / 2, H * 0.42, 480, W / 2, H * 0.45, 1300); gr.addColorStop(0, "rgba(10,12,14,0)"); gr.addColorStop(1, "rgba(10,12,14,0.55)"); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  })();
+  if (ARDOISE && !MUR) (function () {
+    tableau = toile(W, H + RAIL);
+    var x = tableau.getContext("2d"), r = F.graine(GRAINE + 99), i, gr, n = parseInt(C.fond.slice(1), 16);
+    var base = V.c_tableau || "rgb(" + [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v, k) { return Math.round(v + (255 - v) * [0.03, 0.05, 0.05][k]); }).join(",") + ")";
+    x.fillStyle = base; x.fillRect(0, 0, W, H);
+    for (i = 0; i < 46; i++) {
+      x.save(); x.translate(r() * W, r() * H); x.rotate((r() - 0.5) * 0.5);
+      var l = 260 + r() * 420, a = 0.010 + r() * 0.024; gr = x.createLinearGradient(0, -70, 0, 70);
+      gr.addColorStop(0, "rgba(230,240,245,0)"); gr.addColorStop(0.5, "rgba(230,240,245," + a + ")"); gr.addColorStop(1, "rgba(230,240,245,0)");
+      x.fillStyle = gr; x.fillRect(-l, -70, 2 * l, 140); x.restore();
+    }
+    for (i = 0; i < 2600; i++) { x.fillStyle = "rgba(235,240,240," + (0.03 + r() * 0.09) + ")"; x.fillRect(r() * W, r() * H, 1 + r() * 1.6, 1 + r() * 1.6); }
+    gr = x.createRadialGradient(W / 2, H * 0.45, 500, W / 2, H * 0.45, 1250); gr.addColorStop(0, "rgba(4,9,14,0)"); gr.addColorStop(1, "rgba(4,9,14,0.62)");
+    x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    gr = x.createLinearGradient(0, H, 0, H + RAIL); gr.addColorStop(0, "#C79A63"); gr.addColorStop(0.3, "#9A6E3E"); gr.addColorStop(1, "#5E4022");
+    x.fillStyle = gr; x.fillRect(0, H, W, RAIL);
+  })();
+
+  function doux(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+  function avance(o, p) { return o.L * (o.L > 150 ? doux(p) : p); }
+  function bout(o, l) {                                       // la position de la craie, à la distance l du départ
+    for (var i = 1; i < o.p.length; i++) if (o.s[i] >= l) {
+      var f = (l - o.s[i - 1]) / Math.max(1e-6, o.s[i] - o.s[i - 1]);
+      return [o.p[i - 1][0] + (o.p[i][0] - o.p[i - 1][0]) * f, o.p[i - 1][1] + (o.p[i][1] - o.p[i - 1][1]) * f, i];
+    }
+    var q = o.p[o.p.length - 1]; return [q[0], q[1], o.p.length - 1];
+  }
+
+  function chemin(x, o, q) {                                  // le trait, de son départ jusqu'à la pointe q
+    x.beginPath(); x.moveTo(o.p[0][0], o.p[0][1]); for (var i = 1; i < q[2]; i++) x.lineTo(o.p[i][0], o.p[i][1]); x.lineTo(q[0], q[1]); x.stroke();
+  }
+
+  var couche = toile(W, H), k = couche.getContext("2d"), brouillon = toile(W, H), b = brouillon.getContext("2d");
+  // la bombe : le nuage de gouttelettes de p5.brush autour, un cœur plein aux bords doux, et la peinture qui coule où la main s'attarde
+  if (BOMBE) T.forEach(function (o, j) {
+    var r = F.graine(900 + j + GRAINE), n = Math.min(3, Math.floor(o.L / 260 + r() * 1.25)), l = o.e * 4.4, i;
+    o.coulures = [];
+    for (i = 0; i < n; i++) {
+      var u = i === 0 && r() < 0.6 ? 1 : r(), a = r();
+      o.coulures.push({ u: u, dx: (r() - 0.5) * l * 0.5, l: l * (1.1 + 4.2 * a * a), e: l * (0.19 + 0.15 * r()), t: 0.10 + 0.3 * r(), d: 0.7 + 1.0 * r() });
+    }
+  });
+  function jet(o, q) {                                         // le jet jusqu'à la pointe q, dans le brouillon (coin du trait en 0, 0)
+    var e = o.e * 4.4;
+    b.globalCompositeOperation = "source-over"; b.clearRect(0, 0, o.w, o.h);
+    b.save(); b.translate(-o.x, -o.y); b.lineCap = b.lineJoin = "round"; b.filter = "blur(14px)"; b.strokeStyle = "#fff"; b.lineWidth = e + 74; chemin(b, o, q); b.restore();
+    b.globalCompositeOperation = "source-in"; b.drawImage(o.tex, 0, 0); b.globalCompositeOperation = "source-over";
+    b.save(); b.translate(-o.x, -o.y); b.lineCap = b.lineJoin = "round"; b.strokeStyle = o.c; b.filter = "blur(5px)"; b.globalAlpha = 0.55; b.lineWidth = e * 1.12; chemin(b, o, q);
+    b.filter = "blur(1.6px)"; b.globalAlpha = 0.97; b.lineWidth = e * 0.92; chemin(b, o, q); b.restore();
+  }
+  if (BOMBE) T.forEach(function (o) {                          // le trait fini ne change plus : une seule fois
+    jet(o, bout(o, o.L)); o.fini = toile(o.w, o.h); o.fini.getContext("2d").drawImage(brouillon, 0, 0, o.w, o.h, 0, 0, o.w, o.h);
+  });
+  function bombe(t) {
+    k.globalAlpha = 1; k.clearRect(0, 0, W, H); k.lineCap = k.lineJoin = "round";
+    T.forEach(function (o) {
+      var p = F.borne((t - o.t) / o.d, 0, 1), e = o.e * 4.4; if (p <= 0) return;
+      if (p >= 1) k.drawImage(o.fini, o.x, o.y);
+      else { jet(o, bout(o, avance(o, p))); k.drawImage(brouillon, 0, 0, o.w, o.h, o.x, o.y, o.w, o.h); }
+      o.coulures.forEach(function (c) {
+        var g0 = bout(o, o.L * c.u), t0 = o.t + o.d * (o.L > 150 ? inverse(c.u) : c.u) + c.t, h = c.l * E.sortie3((t - t0) / c.d); if (t <= t0) return;
+        k.strokeStyle = k.fillStyle = o.c; k.lineWidth = c.e; k.beginPath(); k.moveTo(g0[0] + c.dx, g0[1]); k.lineTo(g0[0] + c.dx, g0[1] + e * 0.4 + h); k.stroke();
+        k.beginPath(); k.arc(g0[0] + c.dx, g0[1] + e * 0.4 + h, c.e * 0.66, 0, 2 * Math.PI); k.fill();
+      });
+    });
+  }
+  function inverse(u) { var a = 0, z = 1, i, m; for (i = 0; i < 24; i++) { m = (a + z) / 2; if (doux(m) < u) a = m; else z = m; } return z; }
+  function craie(t) {
+    k.globalAlpha = 1; k.clearRect(0, 0, W, H);
+    T.forEach(function (o) {
+      var p = F.borne((t - o.t) / o.d, 0, 1); if (p <= 0) return;
+      if (p >= 1) { k.drawImage(o.tex, o.x, o.y); return; }
+      var q = bout(o, avance(o, p));
+      b.globalCompositeOperation = "source-over"; b.clearRect(0, 0, o.w, o.h);
+      b.save(); b.translate(-o.x, -o.y); b.strokeStyle = "#fff"; b.lineCap = b.lineJoin = "round"; b.lineWidth = o.e * 7; chemin(b, o, q); b.restore();
+      b.globalCompositeOperation = "source-in"; b.drawImage(o.tex, 0, 0);
+      k.drawImage(brouillon, 0, 0, o.w, o.h, o.x, o.y, o.w, o.h);
+    });
+    T.forEach(function (o, j) {                               // la poussière qui tombe de la craie
+      if (t < o.t || t > o.t + o.d + 0.7) return;
+      var r = F.graine(500 + j + GRAINE), n = Math.min(60, Math.round(o.L / 14)), i;
+      for (i = 0; i < n; i++) {
+        var u = r(), vx = (r() - 0.5) * 60, ta = r() * 1.7 + 0.7, dx = r() * 8 - 4, age = t - (o.t + o.d * u); if (age < 0 || age > 0.62) continue;
+        var q = bout(o, avance(o, u)); k.fillStyle = o.c; k.globalAlpha = 0.75 * (1 - age / 0.62);
+        k.fillRect(q[0] + dx + vx * age, q[1] + 30 * age + 420 * age * age, ta, ta);
+      }
+    });
+    k.globalAlpha = 1;
+  }
+
+  // l'étiquette : la couleur de celles de la série en Poppins, l'accent de la charte sinon
+  var POPPINS = C.police === "poppins", TITRE = String(V.titre || ""), FAMILLE = POPPINS ? "800 40px Poppins" : '800 40px "Inter Display"';
+  var c_et = V.c_etiquette || (POPPINS ? "#6C5CE7" : C.accent);
+  function clair(h) { var n = parseInt(String(h).slice(1), 16); return 0.2126 * Math.pow((n >> 16 & 255) / 255, 2.2) + 0.7152 * Math.pow((n >> 8 & 255) / 255, 2.2) + 0.0722 * Math.pow((n & 255) / 255, 2.2) > 0.36; }
+  function etiquette(t) {
+    if (!TITRE) return;
+    var s = E.sortie3((t - (ARDOISE ? 0.24 : 0.05)) / 0.35), y = +(V.y_titre || 318); if (s <= 0) return;
+    g.save(); g.globalAlpha = s; g.translate((1 - s) * -60, 0); g.font = FAMILLE; g.textBaseline = "middle";
+    var l = g.measureText(TITRE).width, r = Math.min(1, (850 - 82 - 56) / l);
+    g.fillStyle = c_et; g.fillRect(82, y, l * r + 56, 84); g.fillStyle = clair(c_et) ? C.encre : "#FFFFFF";
+    g.translate(110, y + 44); g.scale(r, r); g.fillText(TITRE, 0, 0); g.restore();
+  }
+
+  // le coup d'éponge : quatre allers-retours, une quarantaine de brins qui n'avancent pas tous pareil ; on revoit la vidéo derrière
+  function eponge(p) {
+    if (p <= 0) return;
+    if (p >= 1) { g.clearRect(0, 0, W, H); return; }
+    var r = F.graine(GRAINE + 7), n = 42, l = 720, j, i, N = 90;
+    g.save(); g.globalCompositeOperation = "destination-out"; g.lineCap = "round"; g.lineJoin = "round";
+    for (j = 0; j < n; j++) {
+      var dy = (j / (n - 1) - 0.5) * l, q = F.borne(p * 1.12 - r() * 0.05, 0, 1), a = 0.55 + 0.45 * r(); g.globalAlpha = a; g.lineWidth = l / n * (1.1 + r() * 1.3);
+      g.beginPath();
+      for (i = 0; i <= N * q; i++) { var u = i / N, x = 540 + 780 * Math.cos(Math.PI * 4 * u), y = 90 + 1760 * u + dy; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = E.lisse((p - 0.78) / 0.22); g.fillRect(0, 0, W, H);
+    g.restore();
+  }
+
+  function dessiner(t) {
+    ga.clearRect(0, 0, W, H); if (V.fond === "apercu") F.apercu(ga, t, W, H);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H);
+    var ps = TS >= 0 && FERME !== "aucune" ? (t - TS) / Math.max(0.1, DUREE - TS) : -1;
+    if (BOMBE) bombe(t); else craie(t);
+    if (ARDOISE) {
+      var y = -(H + RAIL) * (1 - E.sortie5(t / 0.36)); if (FERME === "glisse" && ps > 0) y = -(H + RAIL) * E.entree3(ps);
+      if (MUR) { k.save(); k.globalCompositeOperation = "source-atop"; k.globalAlpha = 0.16; k.drawImage(tableau, 0, 0); k.restore(); }   // la peinture prend le grain du mur
+      g.save(); g.translate(0, Math.round(y)); g.drawImage(tableau, 0, 0); g.drawImage(couche, 0, 0); etiquette(t); g.restore();
+    } else {
+      g.save(); g.globalAlpha = VOILE * E.lisse(t / 0.3); g.fillStyle = C.fond; g.fillRect(0, 0, W, H); g.restore();
+      g.save(); g.globalAlpha = 0.6; g.filter = "brightness(0) blur(7px)"; g.drawImage(couche, 0, 3); g.restore();
+      g.drawImage(couche, 0, 0); etiquette(t);
+    }
+    if (FERME === "eponge" || (FERME === "glisse" && !ARDOISE)) eponge(ps);
+  }
+  window.addEventListener("hf-seek", function (e) { dessiner(e.detail.time); });
+  if (document.fonts) document.fonts.load(FAMILLE).then(function () { dessiner(0); });
+  dessiner(0);
+  var tl = gsap.timeline({ paused: true }); tl.to({}, { duration: DUREE });
+  window.__timelines = window.__timelines || {}; window.__timelines["craie"] = tl; tl.seek(0);
+  window.dessiner = dessiner; window.PRET = 1;
+})();
+</script>
+</body>
+</html>
